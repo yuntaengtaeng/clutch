@@ -31,10 +31,11 @@ const renderHtml = (
   webview: vscode.Webview,
   extensionUri: vscode.Uri,
 ): string => {
+  // 버전이 같으면 주소도 같아 웹뷰가 이전 빌드의 CSS를 재사용, 로드마다 다른 쿼리로 새로 읽기
   const asset = (name: string): vscode.Uri =>
-    webview.asWebviewUri(
-      vscode.Uri.joinPath(extensionUri, 'dist', 'webview', name),
-    );
+    webview
+      .asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', 'webview', name))
+      .with({ query: `v=${Date.now()}` });
   const nonce = createNonce();
   return `<!DOCTYPE html>
 <html lang="ko">
