@@ -32,6 +32,30 @@ button:disabled {
   color: var(--clutch-color-text-muted);
 }
 
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--clutch-space-2);
+}
+
+.section-header .section-title {
+  margin: 0;
+}
+
+.icon-button {
+  padding: var(--clutch-space-1);
+  border: none;
+  border-radius: var(--clutch-radius-md);
+  background: transparent;
+  color: var(--clutch-color-text-muted);
+}
+
+.icon-button:hover {
+  background: var(--clutch-color-surface-hover);
+  color: var(--clutch-color-accent);
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -292,6 +316,20 @@ button:disabled {
   color: var(--clutch-color-accent);
 }
 
+.skeleton-row {
+  height: var(--clutch-space-4);
+  padding: var(--clutch-space-2) var(--clutch-space-3);
+  border-radius: var(--clutch-radius-md);
+  background: var(--clutch-color-surface);
+  animation: skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    background: var(--clutch-color-surface-hover);
+  }
+}
+
 .list-detail {
   flex: none;
   color: var(--clutch-color-text-muted);
@@ -305,11 +343,6 @@ button:disabled {
 
 .env-group .list {
   margin-bottom: var(--clutch-space-2);
-}
-
-.list + .row-action,
-.empty + .row-action {
-  margin-top: var(--clutch-space-2);
 }
 
 .session-folder {

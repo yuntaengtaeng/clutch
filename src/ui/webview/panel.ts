@@ -9,6 +9,7 @@ import type {
   ProjectMenuContext,
   ServerCard,
   SessionCard,
+  SessionMenuContext,
   ToWebview,
 } from '../panel/messages';
 
@@ -55,8 +56,33 @@ const el = <K extends keyof HTMLElementTagNameMap>(
   return node;
 };
 
+/** 수 초 걸리는 목록을 읽는 동안 자리 표시 */
+const skeleton = (rows: number): HTMLElement =>
+  el(
+    'div',
+    'list',
+    ...Array.from({ length: rows }, () => el('div', 'skeleton-row')),
+  );
+
 const section = (title: string, ...children: Node[]): HTMLElement =>
   el('section', 'section', el('h2', 'section-title', title), ...children);
+
+/** 제목 오른쪽에 새로고침 아이콘이 있는 섹션 */
+const refreshableSection = (
+  title: string,
+  onRefresh: () => void,
+  ...children: Node[]
+): HTMLElement => {
+  const refresh = el('button', 'icon-button codicon codicon-refresh');
+  refresh.title = '새로고침';
+  refresh.addEventListener('click', onRefresh);
+  return el(
+    'section',
+    'section',
+    el('div', 'section-header', el('h2', 'section-title', title), refresh),
+    ...children,
+  );
+};
 
 const renderChips = (categories: string[]): HTMLElement =>
   el(
@@ -164,17 +190,41 @@ const renderMcpRow = (server: McpCard): HTMLElement => {
   return row;
 };
 
+/** 출처별 접힌 그룹, 제목에 연결된 수와 전체 수 */
+const groupMcp = (servers: McpCard[]): HTMLElement[] => {
+  const groups = new Map<string, McpCard[]>();
+  for (const server of servers) {
+    const key = server.sourceLabel ?? '기타';
+    groups.set(key, [...(groups.get(key) ?? []), server]);
+  }
+  return [...groups].map(([title, items]) => {
+    const connected = items.filter((item) => item.status === 'connected');
+    const counts = items.some((item) => item.status !== undefined)
+      ? `${connected.length}/${items.length}`
+      : String(items.length);
+    return el(
+      'details',
+      'env-group',
+      el('summary', 'env-summary', `${title} ${counts}`),
+      el('div', 'list', ...items.map(renderMcpRow)),
+    );
+  });
+};
+
 const renderMcp = (servers: McpCard[] | undefined): void => {
-  const reload = actionButton('새로고침', () =>
-    vscode.postMessage({ type: 'refreshMcp' }),
-  );
   const body =
     servers === undefined
-      ? el('p', 'empty', '읽는 중 (서버마다 연결을 확인해 몇 초 걸림)')
+      ? skeleton(4)
       : servers.length === 0
         ? el('p', 'empty', '활성화된 MCP 서버 없음')
-        : el('div', 'list', ...servers.map(renderMcpRow));
-  mcpArea.replaceChildren(section('MCP', body, reload));
+        : el('div', 'list', ...groupMcp(servers));
+  mcpArea.replaceChildren(
+    refreshableSection(
+      'MCP',
+      () => vscode.postMessage({ type: 'refreshMcp' }),
+      body,
+    ),
+  );
 };
 
 const render = (): void => {
@@ -232,6 +282,13 @@ const renderSessionRow = (session: SessionCard): HTMLElement => {
       el('span', 'session-folder', session.folder),
     ),
   );
+  const menu: SessionMenuContext = {
+    webviewSection: 'session',
+    terminalId: session.terminalId,
+    title: session.title,
+    preventDefaultContextMenuItems: true,
+  };
+  row.dataset.vscodeContext = JSON.stringify(menu);
   row.addEventListener('click', () =>
     vscode.postMessage({
       type: 'showTerminal',
@@ -337,16 +394,13 @@ const renderEnvGroup = (group: EnvGroupCard): HTMLElement =>
   );
 
 const renderEnvironment = (groups: EnvGroupCard[] | undefined): void => {
-  const reload = actionButton('새로고침', () =>
-    vscode.postMessage({ type: 'refreshEnvironment' }),
-  );
   envArea.replaceChildren(
-    section(
+    refreshableSection(
       '환경',
+      () => vscode.postMessage({ type: 'refreshEnvironment' }),
       groups === undefined
-        ? el('p', 'empty', '읽는 중')
+        ? skeleton(3)
         : el('div', 'list', ...groups.map(renderEnvGroup)),
-      reload,
     ),
   );
 };
@@ -371,5 +425,13 @@ window.addEventListener('message', (event: MessageEvent<ToWebview>) => {
       return;
   }
 });
+
+for (const [area, title, rows] of [
+  [serverArea, '서버', 2],
+  [mcpArea, 'MCP', 4],
+  [envArea, '환경', 3],
+] as const) {
+  area.replaceChildren(section(title, skeleton(rows)));
+}
 
 vscode.postMessage({ type: 'ready' });
