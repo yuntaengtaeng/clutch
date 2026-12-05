@@ -68,7 +68,7 @@ const renderProjectCard = (project: ProjectCard): HTMLElement => {
     el('span', 'card-name', project.name),
     el('span', 'card-sub', project.missing ? '폴더 없음' : project.category),
   );
-  card.title = '클릭: 현재 창, Ctrl/Cmd+클릭 또는 가운데 클릭: 새 창';
+  card.title = '클릭: 열린 창으로 이동, 없으면 새 창. Ctrl/Cmd+클릭: 현재 창';
   const menu: ProjectMenuContext = {
     webviewSection: 'project',
     projectId: project.id,
@@ -80,15 +80,7 @@ const renderProjectCard = (project: ProjectCard): HTMLElement => {
     vscode.postMessage({
       type: 'openProject',
       id: project.id,
-      newWindow: event.ctrlKey || event.metaKey,
-    });
-  });
-  card.addEventListener('auxclick', (event) => {
-    if (event.button !== 1) return;
-    vscode.postMessage({
-      type: 'openProject',
-      id: project.id,
-      newWindow: true,
+      newWindow: !(event.ctrlKey || event.metaKey),
     });
   });
   return card;

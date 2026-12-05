@@ -41,7 +41,7 @@ VS Code를 떠나지 않고 아래를 한 곳에서 처리한다.
 
 - 카테고리 칩(예: 앱 / 웹 / 서버 / 전체)을 누르면 해당 카테고리의 프로젝트 카드가 한 줄로 나온다.
 - 카드 줄은 가로 스크롤. 프로젝트는 8개 안팎을 가정.
-- 카드 클릭: 현재 창에서 열기. 보조 클릭(또는 Cmd+클릭): 새 창으로 열기.
+- 카드 클릭: 그 프로젝트가 열린 창이 있으면 그 창으로 이동, 없으면 새 창으로 열기. Ctrl/Cmd+클릭: 현재 창에서 열기.
 - 지금 열려 있는 프로젝트는 테두리로 표시.
 - **등록은 그 컴퓨터에서 폴더 선택기로 한다.** `+ 프로젝트 추가` → 폴더 선택 → 이름(기본값: 폴더명)과 카테고리 지정. 경로를 손으로 적지 않는다.
 - 프로젝트 목록은 컴퓨터별 로컬 저장소에 두고 동기화하지 않는다. 경로가 컴퓨터마다 다르기 때문이다. 새 컴퓨터에서는 다시 등록한다.
@@ -306,12 +306,13 @@ clutch/
 |---|---|---|
 | 1 | 가능. `contributes.viewsContainers.secondarySidebar`가 지원됨. 이 키로 등록함 | VS Code 번들(workbench.desktop.main.js)의 뷰 컨테이너 스키마 |
 | 2 | 활성 터미널에만 적용됨(명령 제목 "Rename the Currently Active Terminal", 인자 `{ name }`). 특정 터미널은 먼저 활성으로 만든 뒤 이름 변경 | 같은 번들의 명령 정의 |
-| 3 | 미확인. 실제 터미널에서 확인 필요 | |
-| 4 | 미확인. 실제 터미널에서 확인 필요 | |
+| 3 | 미확인. 실제 터미널에서 확인 필요 (bash, PowerShell) | |
+| 4 | 내보냄. 직접 연 Git Bash 터미널에서 claude 실행 후 이름이 `✳ Patches 리뷰`로 바뀜. 덱으로 이름을 지정해 연 터미널에서도 바뀌는지는 미확인 | 실제 화면 |
 | 5 | `~/.claude.json`의 최상위 `mcpServers`(유저 스코프), `projects[<경로>].mcpServers`(로컬 스코프), `projects[<경로>].enabledMcpjsonServers` / `disabledMcpjsonServers`(프로젝트 `.mcp.json` 승인 기록) | 이 컴퓨터의 `~/.claude.json` 키 이름 |
 
 - 3.9의 내장 그래프 뷰 ID는 `workbench.scm.history` (같은 번들에서 확인, 포커스 명령은 6.5 단계에서 확인)
-- 패널이 실제로 오른쪽에 뜨는지는 F5(Run Extension)로 실행해 확인
+- 패널이 오른쪽 보조 사이드바에 뜨는 것을 `pnpm dev:host`로 확인
+- 이미 열린 폴더를 `vscode.openFolder`로 열면 `forceNewWindow`와 관계없이 그 창으로 포커스 이동 (VS Code main 프로세스 코드)
 
 ## 7. 진행 순서
 
