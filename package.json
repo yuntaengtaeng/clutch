@@ -85,6 +85,11 @@
         "command": "clutch.nextWaitingSession",
         "title": "답변이 필요한 Claude 세션으로 이동",
         "category": "Clutch"
+      },
+      {
+        "command": "clutch.session.close",
+        "title": "세션 종료 (터미널 닫기)",
+        "category": "Clutch"
       }
     ],
     "menus": {
@@ -108,6 +113,10 @@
           "command": "clutch.project.remove",
           "when": "webviewId == 'clutch.panel' && webviewSection == 'project'",
           "group": "2_remove"
+        },
+        {
+          "command": "clutch.session.close",
+          "when": "webviewId == 'clutch.panel' && webviewSection == 'session'"
         }
       ],
       "commandPalette": [
@@ -125,6 +134,10 @@
         },
         {
           "command": "clutch.project.remove",
+          "when": "false"
+        },
+        {
+          "command": "clutch.session.close",
           "when": "false"
         }
       ]

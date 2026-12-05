@@ -18,7 +18,10 @@ import { selectOsAdapters } from './composition/selectOsAdapters';
 import { createGitMode } from './core/git/gitMode';
 import { HOOK_SCRIPT_NAME } from './core/sessions/hookConfig';
 import { startTerminalNaming } from './core/terminals/terminalNaming';
-import type { ProjectMenuContext } from './ui/panel/messages';
+import type {
+  ProjectMenuContext,
+  SessionMenuContext,
+} from './ui/panel/messages';
 import { createPanelProvider, PANEL_VIEW_ID } from './ui/panel/PanelProvider';
 import { createProjectActions } from './ui/panel/projectActions';
 import {
@@ -28,7 +31,10 @@ import {
 } from './ui/sessions/installClaudeHooks';
 import { createSessionMonitor } from './ui/sessions/sessionMonitor';
 import { createStatusSummary } from './ui/statusSummary';
-import { renameTerminalByPrompt } from './ui/terminalActions';
+import {
+  closeSessionTerminal,
+  renameTerminalByPrompt,
+} from './ui/terminalActions';
 
 const VIEW_CONTAINER_ID = 'clutch';
 
@@ -130,6 +136,11 @@ export const activate = async (
         await panel.postSessions(sessions.current());
       }
     }),
+    vscode.commands.registerCommand(
+      'clutch.session.close',
+      (menu: SessionMenuContext) =>
+        closeSessionTerminal(terminals, menu.terminalId, menu.title),
+    ),
     vscode.commands.registerCommand('clutch.toggleGitMode', gitMode.toggle),
     vscode.commands.registerCommand('clutch.renameTerminal', () =>
       renameTerminalByPrompt({ terminals, manual: manualTerminalNames }),

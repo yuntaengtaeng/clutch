@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 
+import type { TerminalGateway } from '../core/ports/TerminalGateway';
 import type { TerminalNamingDeps } from '../core/terminals/terminalNaming';
 import { renameManually } from '../core/terminals/terminalNaming';
 
@@ -18,4 +19,18 @@ export const renameTerminalByPrompt = async (
   });
   if (!name) return;
   await renameManually(deps, picked.id, name);
+};
+
+export const closeSessionTerminal = async (
+  terminals: Pick<TerminalGateway, 'close'>,
+  terminalId: string,
+  title: string,
+): Promise<void> => {
+  const CLOSE = '종료';
+  const answer = await vscode.window.showWarningMessage(
+    `${title} 세션의 터미널을 닫을까요? 진행 중인 claude 작업도 함께 종료됩니다.`,
+    { modal: true },
+    CLOSE,
+  );
+  if (answer === CLOSE) terminals.close(terminalId);
 };

@@ -56,6 +56,13 @@ export interface ProjectMenuContext {
   preventDefaultContextMenuItems: true;
 }
 
+export interface SessionMenuContext {
+  webviewSection: 'session';
+  terminalId: string;
+  title: string;
+  preventDefaultContextMenuItems: true;
+}
+
 export type ToWebview =
   | { type: 'state'; state: PanelState }
   | { type: 'servers'; servers: ServerCard[]; failed: boolean }
