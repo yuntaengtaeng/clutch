@@ -103,7 +103,12 @@ const renderDeckButton = (button: DeckCard): HTMLElement => {
   const node = el(
     'button',
     'deck-button',
-    el('span', 'deck-icon', button.icon ?? ''),
+    el(
+      'span',
+      button.icon === undefined
+        ? 'deck-icon'
+        : `deck-icon codicon codicon-${button.icon}`,
+    ),
     el('span', 'deck-label', button.label),
     el('span', 'deck-hint', button.hint ?? ''),
   );

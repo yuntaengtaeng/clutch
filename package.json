@@ -143,7 +143,7 @@
               },
               "icon": {
                 "type": "string",
-                "description": "버튼 앞에 붙는 글자 아이콘"
+                "description": "버튼 아이콘. VS Code codicon 이름 (예: terminal, sparkle, device-mobile, git-branch). 목록: https://microsoft.github.io/vscode-codicons/dist/codicon.html"
               },
               "type": {
                 "enum": [
@@ -190,19 +190,19 @@
             {
               "label": "claude",
               "hint": "새 터미널",
-              "icon": ">_",
+              "icon": "sparkle",
               "type": "terminal",
               "run": "claude"
             },
             {
               "label": "iOS 실행",
-              "icon": ">_",
+              "icon": "device-mobile",
               "type": "device",
               "platform": "ios"
             },
             {
               "label": "Android 실행",
-              "icon": ">_",
+              "icon": "device-mobile",
               "type": "device",
               "platform": "android"
             }
@@ -227,6 +227,7 @@
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.7",
     "@types/vscode": "^1.146.0",
+    "@vscode/codicons": "0.0.46-24",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",

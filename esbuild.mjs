@@ -15,6 +15,8 @@ const targets = [
     outdir: 'dist/webview',
     platform: 'browser',
     format: 'iife',
+    loader: { '.ttf': 'file' },
+    assetNames: '[name]',
   },
 ];
 

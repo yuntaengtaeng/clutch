@@ -1,3 +1,4 @@
+@import '@vscode/codicons/dist/codicon.css';
 @import './tokens.css';
 
 body {
@@ -126,7 +127,7 @@ button:disabled {
 }
 
 .deck-icon {
-  font-family: var(--vscode-editor-font-family);
+  font-size: var(--clutch-font-size-md);
   color: var(--clutch-color-accent);
 }
 

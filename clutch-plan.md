@@ -147,11 +147,11 @@ VS Code를 떠나지 않고 아래를 한 곳에서 처리한다.
 {
   "clutch.categories": ["앱", "웹", "서버"],
   "clutch.deck": [
-    { "label": "claude", "hint": "새 터미널", "icon": ">_", "type": "terminal",
+    { "label": "claude", "hint": "새 터미널", "icon": "sparkle", "type": "terminal",
       "run": "claude" },
-    { "label": "iOS 실행", "icon": ">_", "type": "device", "platform": "ios" },
-    { "label": "Android 실행", "icon": ">_", "type": "device", "platform": "android" },
-    { "label": "Git", "icon": "±", "type": "command", "command": "clutch.toggleGitMode" }
+    { "label": "iOS 실행", "icon": "device-mobile", "type": "device", "platform": "ios" },
+    { "label": "Android 실행", "icon": "device-mobile", "type": "device", "platform": "android" },
+    { "label": "Git", "icon": "git-branch", "type": "command", "command": "clutch.toggleGitMode" }
   ],
   "clutch.devices": {
     "ios": { "iPhone": "iPhone 16 Pro", "iPad": "iPad Air 11-inch (M2)" },
