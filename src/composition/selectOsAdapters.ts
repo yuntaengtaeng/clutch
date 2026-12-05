@@ -1,11 +1,17 @@
+import { homedir } from 'node:os';
+
+import type { DevicePlatform } from '../core/devices/runDevice';
 import type { AppLauncher } from '../core/ports/AppLauncher';
+import type { DeviceCatalog } from '../core/ports/DeviceCatalog';
 import type { PortScanner } from '../core/ports/PortScanner';
 import type { ProcessControl } from '../core/ports/ProcessControl';
 import type { TerminalShell } from '../core/ports/TerminalShell';
+import { createAvdDeviceCatalog } from '../adapters/androidSdk/AvdDeviceCatalog';
 import { createLsofPortScanner } from '../adapters/macos/LsofPortScanner';
 import { createMacAppLauncher } from '../adapters/macos/MacAppLauncher';
 import { createMacProcessControl } from '../adapters/macos/MacProcessControl';
 import { createMacTerminalShell } from '../adapters/macos/MacTerminalShell';
+import { createSimctlDeviceCatalog } from '../adapters/macos/SimctlDeviceCatalog';
 import { createNetstatPortScanner } from '../adapters/windows/NetstatPortScanner';
 import { createWindowsAppLauncher } from '../adapters/windows/WindowsAppLauncher';
 import { createWindowsProcessControl } from '../adapters/windows/WindowsProcessControl';
@@ -16,7 +22,13 @@ export interface OsAdapters {
   shell: TerminalShell;
   scanner: PortScanner;
   processes: ProcessControl;
+  /** 이 OS에서 쓸 수 있는 플랫폼만 포함 */
+  devices: Partial<Record<DevicePlatform, DeviceCatalog>>;
 }
+
+/** Android Studio가 SDK를 설치하는 기본 위치, ANDROID_HOME이 있으면 우선 */
+const androidSdkRoot = (defaultRoot: string): string =>
+  process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT ?? defaultRoot;
 
 export const selectOsAdapters = (): OsAdapters => {
   switch (process.platform) {
@@ -26,6 +38,12 @@ export const selectOsAdapters = (): OsAdapters => {
         shell: createMacTerminalShell(),
         scanner: createLsofPortScanner(),
         processes: createMacProcessControl(),
+        devices: {
+          ios: createSimctlDeviceCatalog(),
+          android: createAvdDeviceCatalog(
+            androidSdkRoot(`${homedir()}/Library/Android/sdk`),
+          ),
+        },
       };
     case 'win32':
       return {
@@ -33,6 +51,13 @@ export const selectOsAdapters = (): OsAdapters => {
         shell: createWindowsTerminalShell(),
         scanner: createNetstatPortScanner(),
         processes: createWindowsProcessControl(),
+        devices: {
+          android: createAvdDeviceCatalog(
+            androidSdkRoot(
+              `${process.env.LOCALAPPDATA ?? homedir()}/Android/Sdk`,
+            ),
+          ),
+        },
       };
     default:
       throw new Error(`Clutch는 ${process.platform}을 지원하지 않음`);

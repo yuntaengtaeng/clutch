@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -28,3 +28,8 @@ export const runCommand = (
       resolve(stdout);
     });
   });
+
+/** 끝을 기다리지 않는 프로그램 실행 (에뮬레이터 창 등), 익스텐션이 꺼져도 계속 실행 */
+export const startDetached = (file: string, args: readonly string[]): void => {
+  spawn(file, args, { detached: true, stdio: 'ignore' }).unref();
+};

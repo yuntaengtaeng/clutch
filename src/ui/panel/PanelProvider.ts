@@ -91,7 +91,7 @@ export const createPanelProvider = (deps: PanelDeps) => {
         missing: missing[index] ?? false,
       })),
       deck: readDeck().map((button, index) => {
-        const availability = deckAvailability(button);
+        const availability = deckAvailability(button, deps.deck.devices);
         return {
           index,
           label: button.label,

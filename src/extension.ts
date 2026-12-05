@@ -4,6 +4,7 @@ import * as vscode from 'vscode';
 
 import { createNodeFileReader } from './adapters/node/NodeFileReader';
 import { createNodeSessionSource } from './adapters/node/NodeSessionSource';
+import { createVscodeChoicePrompt } from './adapters/vscode/VscodeChoicePrompt';
 import { createVscodeLayoutGateway } from './adapters/vscode/VscodeLayoutGateway';
 import { createVscodeManualTerminalNames } from './adapters/vscode/VscodeManualTerminalNames';
 import { createVscodeProjectStore } from './adapters/vscode/VscodeProjectStore';
@@ -63,6 +64,12 @@ export const activate = (context: vscode.ExtensionContext): void => {
       terminals,
       apps: os.apps,
       shell: os.shell,
+      devices: {
+        catalogs: os.devices,
+        prompt: createVscodeChoicePrompt(),
+        files,
+        settings,
+      },
     },
     servers: { scanner: os.scanner, processes: os.processes },
     sessions: {

@@ -1,3 +1,4 @@
+import { prepareDeviceRun, type DeviceDeps } from '../devices/runDevice';
 import type { AppLauncher } from '../ports/AppLauncher';
 import type { TerminalGateway } from '../ports/TerminalGateway';
 import type { TerminalShell } from '../ports/TerminalShell';
@@ -10,18 +11,34 @@ export interface DeckDeps {
   terminals: Pick<TerminalGateway, 'open'>;
   shell: TerminalShell;
   apps: AppLauncher;
+  devices: DeviceDeps;
 }
 
 export type DeckAvailability =
   { enabled: true } | { enabled: false; reason: string };
 
 const NO_FOLDER_NAME = '폴더 없음';
-const DEVICE_NOT_SUPPORTED = '기기 선택 실행은 아직 지원하지 않음';
+const MAC_ONLY = 'macOS에서만 가능';
 
-export const deckAvailability = (button: DeckButton): DeckAvailability =>
-  button.type === 'device'
-    ? { enabled: false, reason: DEVICE_NOT_SUPPORTED }
+export const deckAvailability = (
+  button: DeckButton,
+  devices: Pick<DeviceDeps, 'catalogs'>,
+): DeckAvailability =>
+  button.type === 'device' && devices.catalogs[button.platform] === undefined
+    ? { enabled: false, reason: MAC_ONLY }
     : { enabled: true };
+
+const openTerminal = async (
+  deps: DeckDeps,
+  options: { name: string | undefined; cwd: string | undefined; run: string },
+): Promise<void> => {
+  const shell = await deps.shell.resolve();
+  if (shell.kind === 'blocked') throw new Error(shell.guide);
+  deps.terminals.open({
+    ...options,
+    shellPath: shell.kind === 'custom' ? shell.shellPath : undefined,
+  });
+};
 
 export const runDeckButton = async (
   button: DeckButton,
@@ -29,10 +46,8 @@ export const runDeckButton = async (
 ): Promise<void> => {
   const folder = deps.workspace.currentFolder();
   switch (button.type) {
-    case 'terminal': {
-      const shell = await deps.shell.resolve();
-      if (shell.kind === 'blocked') throw new Error(shell.guide);
-      deps.terminals.open({
+    case 'terminal':
+      return openTerminal(deps, {
         name:
           button.terminalName === undefined
             ? undefined
@@ -41,10 +56,7 @@ export const runDeckButton = async (
               }),
         cwd: folder?.path,
         run: button.run,
-        shellPath: shell.kind === 'custom' ? shell.shellPath : undefined,
       });
-      return;
-    }
     case 'command':
       await deps.workspace.executeCommand(button.command, button.args);
       return;
@@ -54,7 +66,15 @@ export const runDeckButton = async (
     case 'openApp':
       await deps.apps.openApp(button.app);
       return;
-    case 'device':
-      throw new Error(DEVICE_NOT_SUPPORTED);
+    case 'device': {
+      if (folder === undefined) throw new Error('먼저 프로젝트 폴더를 열기');
+      const run = await prepareDeviceRun(button.platform, folder, deps.devices);
+      if (run === undefined) return;
+      return openTerminal(deps, {
+        name: `${button.platform} · ${run.device}`,
+        cwd: folder.path,
+        run: run.command,
+      });
+    }
   }
 };

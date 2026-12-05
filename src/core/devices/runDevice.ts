@@ -1,0 +1,151 @@
+import { isRecord } from '../isRecord';
+import type { Choice, ChoicePrompt } from '../ports/ChoicePrompt';
+import type { DeviceCatalog } from '../ports/DeviceCatalog';
+import type { FileReader } from '../ports/FileReader';
+import type { SettingsStore } from '../ports/SettingsStore';
+import type { FolderInfo } from '../ports/WorkspaceGateway';
+import { fillTemplate } from '../deck/fillTemplate';
+
+export type DevicePlatform = 'ios' | 'android';
+
+export interface DeviceDeps {
+  /** 이 컴퓨터에서 쓸 수 없는 플랫폼은 undefined */
+  catalogs: Partial<Record<DevicePlatform, DeviceCatalog>>;
+  prompt: ChoicePrompt;
+  files: Pick<FileReader, 'readText' | 'exists'>;
+  settings: SettingsStore;
+}
+
+export interface DeviceSettings {
+  /** 종류 이름과 기기 이름, 예: iPhone -> iPhone 16 Pro */
+  kinds: { kind: string; device: string }[];
+  command?: string;
+}
+
+export const parseDeviceSettings = (
+  raw: unknown,
+  platform: DevicePlatform,
+): DeviceSettings => {
+  if (!isRecord(raw)) return { kinds: [] };
+  const kinds = raw[platform];
+  const command = raw[`${platform}Command`];
+  return {
+    kinds: isRecord(kinds)
+      ? Object.entries(kinds).flatMap(([kind, device]) =>
+          typeof device === 'string' ? [{ kind, device }] : [],
+        )
+      : [],
+    command: typeof command === 'string' ? command : undefined,
+  };
+};
+
+/** 설정한 종류가 위, 그 아래에 나머지 실제 기기 */
+export const deviceChoices = (
+  settings: DeviceSettings,
+  available: readonly string[],
+): Choice<string>[] => [
+  ...settings.kinds.map(({ kind, device }) => ({
+    label: kind,
+    description: device,
+    value: device,
+  })),
+  ...available
+    .filter((name) => !settings.kinds.some(({ device }) => device === name))
+    .map((name) => ({ label: name, value: name })),
+];
+
+/** 이름을 :, -, _ 등으로 나눈 조각에 플랫폼 이름이 있는 스크립트, 예: pos:android */
+export const platformScripts = (
+  packageJson: string | undefined,
+  platform: DevicePlatform,
+): string[] => {
+  try {
+    const parsed: unknown = JSON.parse(packageJson ?? '');
+    if (!isRecord(parsed) || !isRecord(parsed.scripts)) return [];
+    return Object.keys(parsed.scripts).filter((name) =>
+      name
+        .toLowerCase()
+        .split(/[^a-z]+/)
+        .includes(platform),
+    );
+  } catch {
+    return [];
+  }
+};
+
+const LOCKFILES: readonly [string, string][] = [
+  ['pnpm-lock.yaml', 'pnpm'],
+  ['yarn.lock', 'yarn'],
+  ['bun.lock', 'bun'],
+  ['bun.lockb', 'bun'],
+];
+
+const packageManager = async (
+  folder: FolderInfo,
+  files: DeviceDeps['files'],
+): Promise<string> => {
+  for (const [lockfile, manager] of LOCKFILES) {
+    if (await files.exists(`${folder.path}/${lockfile}`)) return manager;
+  }
+  return 'npm';
+};
+
+const PLATFORM_LABEL: Record<DevicePlatform, string> = {
+  ios: 'iOS',
+  android: 'Android',
+};
+
+export interface DeviceRun {
+  device: string;
+  command: string;
+}
+
+/** 기기와 실행 명령을 고르고 기기를 부팅, 취소하면 undefined */
+export const prepareDeviceRun = async (
+  platform: DevicePlatform,
+  folder: FolderInfo,
+  deps: DeviceDeps,
+): Promise<DeviceRun | undefined> => {
+  const catalog = deps.catalogs[platform];
+  if (catalog === undefined) {
+    throw new Error(`${PLATFORM_LABEL[platform]} 실행은 macOS에서만 가능`);
+  }
+  const settings = parseDeviceSettings(deps.settings.read('devices'), platform);
+  const choices = deviceChoices(settings, await catalog.list());
+  if (choices.length === 0) {
+    throw new Error(
+      platform === 'ios'
+        ? 'iOS 시뮬레이터가 없음. Xcode에서 시뮬레이터를 추가한 뒤 다시 시도'
+        : 'Android 에뮬레이터가 없음. Android Studio의 Device Manager에서 만든 뒤 다시 시도',
+    );
+  }
+  const device = await deps.prompt.pick(choices, '실행할 기기');
+  if (device === undefined) return undefined;
+
+  let command = settings.command;
+  if (command === undefined) {
+    const scripts = platformScripts(
+      await deps.files.readText(`${folder.path}/package.json`),
+      platform,
+    );
+    if (scripts.length === 0) {
+      throw new Error(
+        `package.json에 ${platform} 스크립트가 없음. 설정 clutch.devices의 ${platform}Command로 실행 명령 지정`,
+      );
+    }
+    const script =
+      scripts.length === 1
+        ? scripts[0]
+        : await deps.prompt.pick(
+            scripts.map((name) => ({ label: name, value: name })),
+            '실행할 스크립트',
+          );
+    if (script === undefined) return undefined;
+    command = `${await packageManager(folder, deps.files)} run ${script}`;
+  }
+
+  await deps.prompt.withProgress(`${device} 부팅 중`, () =>
+    catalog.boot(device),
+  );
+  return { device, command: fillTemplate(command, { device }) };
+};

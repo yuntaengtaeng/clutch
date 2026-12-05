@@ -236,6 +236,35 @@
           ],
           "description": "덱 버튼 목록"
         },
+        "clutch.devices": {
+          "type": "object",
+          "properties": {
+            "ios": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "종류 이름과 시뮬레이터 이름. 예: { \"iPhone\": \"iPhone 16 Pro\", \"iPad\": \"iPad Air 11-inch (M2)\" }"
+            },
+            "android": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "종류 이름과 AVD 이름. 예: { \"폰\": \"Pixel_8\", \"태블릿\": \"Pixel_Tablet\" }"
+            },
+            "iosCommand": {
+              "type": "string",
+              "description": "기기 부팅 뒤 실행할 명령. ${device}는 고른 기기 이름. 비우면 package.json의 ios 스크립트 중에서 고름"
+            },
+            "androidCommand": {
+              "type": "string",
+              "description": "기기 부팅 뒤 실행할 명령. ${device}는 고른 기기 이름. 비우면 package.json의 android 스크립트 중에서 고름"
+            }
+          },
+          "default": {},
+          "description": "덱의 기기 실행 버튼 설정. 지정한 종류가 기기 선택 목록 맨 위에 나옴"
+        },
         "clutch.terminalNames": {
           "type": "array",
           "items": {

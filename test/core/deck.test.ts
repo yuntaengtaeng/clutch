@@ -7,6 +7,7 @@ import {
   runDeckButton,
   type DeckDeps,
 } from '../../src/core/deck/runDeckButton';
+import type { ChoicePrompt } from '../../src/core/ports/ChoicePrompt';
 import type { ShellChoice } from '../../src/core/ports/TerminalShell';
 
 const createDeps = (folder = { name: 'rn-mobile', path: '/work/rn' }) => {
@@ -24,6 +25,30 @@ const createDeps = (folder = { name: 'rn-mobile', path: '/work/rn' }) => {
       resolve: vi.fn(async (): Promise<ShellChoice> => ({ kind: 'default' })),
     },
     apps: { openApp: vi.fn(async () => {}) },
+    devices: {
+      catalogs: {
+        android: {
+          list: vi.fn(async () => ['Pixel_8']),
+          boot: vi.fn(async () => {}),
+        },
+      },
+      prompt: {
+        // vi.fn은 제네릭 시그니처를 잃어서 포트 타입으로 지정
+        pick: vi.fn(
+          async (choices: readonly { value: unknown }[]) => choices[0]?.value,
+        ) as ChoicePrompt['pick'],
+        withProgress: vi.fn((_title: string, task: () => Promise<unknown>) =>
+          task(),
+        ) as ChoicePrompt['withProgress'],
+      },
+      files: {
+        exists: vi.fn(async (path: string) => path.endsWith('pnpm-lock.yaml')),
+        readText: vi.fn(async (): Promise<string | undefined> =>
+          JSON.stringify({ scripts: { 'pos:android': 'x', start: 'y' } }),
+        ),
+      },
+      settings: { read: vi.fn((): unknown => undefined) },
+    },
   } satisfies DeckDeps;
   return deps;
 };
@@ -138,11 +163,44 @@ describe('runDeckButton', () => {
     expect(deps.workspace.executeCommand).toHaveBeenCalledWith('a.b', [1]);
   });
 
-  it('device: 비활성이고 실행하면 오류', async () => {
-    const [button] = parseDeck([
+  it('device: 이 OS에서 쓸 수 없는 플랫폼은 비활성', () => {
+    const deps = createDeps();
+    const [ios, android] = parseDeck([
       { label: 'iOS', type: 'device', platform: 'ios' },
+      { label: 'Android', type: 'device', platform: 'android' },
     ]);
-    expect(deckAvailability(button!).enabled).toBe(false);
-    await expect(runDeckButton(button!, createDeps())).rejects.toThrow();
+    expect(deckAvailability(ios!, deps.devices)).toEqual({
+      enabled: false,
+      reason: 'macOS에서만 가능',
+    });
+    expect(deckAvailability(android!, deps.devices).enabled).toBe(true);
+  });
+
+  it('device: 기기를 부팅하고 플랫폼 스크립트를 패키지 매니저로 실행', async () => {
+    const deps = createDeps();
+    const [button] = parseDeck([
+      { label: 'Android', type: 'device', platform: 'android' },
+    ]);
+    await runDeckButton(button!, deps);
+    expect(deps.devices.catalogs.android.boot).toHaveBeenCalledWith('Pixel_8');
+    expect(deps.terminals.open).toHaveBeenCalledWith({
+      name: 'android · Pixel_8',
+      cwd: '/work/rn',
+      run: 'pnpm run pos:android',
+      shellPath: undefined,
+    });
+  });
+
+  it('device: 기기 선택을 취소하면 부팅하지 않음', async () => {
+    const deps = createDeps();
+    vi.mocked(deps.devices.prompt.pick).mockImplementation(
+      async () => undefined,
+    );
+    const [button] = parseDeck([
+      { label: 'Android', type: 'device', platform: 'android' },
+    ]);
+    await runDeckButton(button!, deps);
+    expect(deps.devices.catalogs.android.boot).not.toHaveBeenCalled();
+    expect(deps.terminals.open).not.toHaveBeenCalled();
   });
 });

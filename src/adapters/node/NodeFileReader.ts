@@ -1,4 +1,4 @@
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 
 import type { FileReader } from '../../core/ports/FileReader';
 
@@ -9,6 +9,13 @@ export const createNodeFileReader = (): FileReader => ({
       return true;
     } catch {
       return false;
+    }
+  },
+  readText: async (path) => {
+    try {
+      return await readFile(path, 'utf8');
+    } catch {
+      return undefined;
     }
   },
 });
