@@ -300,6 +300,19 @@ clutch/
 9. **Claude Code hooks**: 현재 버전에서 쓸 수 있는 hook 이벤트 이름, hook에 전달되는 값(세션 ID, 폴더 등), 권한 대기 시점을 구분할 수 있는지. 공식 문서로 확인한다.
 8. **Settings Sync와 VSIX**: 로컬로 설치한 익스텐션이 동기화되는지. 안 되면 `.vsix` 파일을 비공개 레포에 보관.
 
+### 6.1 0단계 확인 결과 (2026-12-06, Windows, VS Code 1.148)
+
+| 번호 | 결과 | 확인 방법 |
+|---|---|---|
+| 1 | 가능. `contributes.viewsContainers.secondarySidebar`가 지원됨. 이 키로 등록함 | VS Code 번들(workbench.desktop.main.js)의 뷰 컨테이너 스키마 |
+| 2 | 활성 터미널에만 적용됨(명령 제목 "Rename the Currently Active Terminal", 인자 `{ name }`). 특정 터미널은 먼저 활성으로 만든 뒤 이름 변경 | 같은 번들의 명령 정의 |
+| 3 | 미확인. 실제 터미널에서 확인 필요 | |
+| 4 | 미확인. 실제 터미널에서 확인 필요 | |
+| 5 | `~/.claude.json`의 최상위 `mcpServers`(유저 스코프), `projects[<경로>].mcpServers`(로컬 스코프), `projects[<경로>].enabledMcpjsonServers` / `disabledMcpjsonServers`(프로젝트 `.mcp.json` 승인 기록) | 이 컴퓨터의 `~/.claude.json` 키 이름 |
+
+- 3.9의 내장 그래프 뷰 ID는 `workbench.scm.history` (같은 번들에서 확인, 포커스 명령은 6.5 단계에서 확인)
+- 패널이 실제로 오른쪽에 뜨는지는 F5(Run Extension)로 실행해 확인
+
 ## 7. 진행 순서
 
 | 단계 | 내용 | 완료 기준 |
