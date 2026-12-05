@@ -1,5 +1,6 @@
 import type { AppLauncher } from '../ports/AppLauncher';
 import type { TerminalGateway } from '../ports/TerminalGateway';
+import type { TerminalShell } from '../ports/TerminalShell';
 import type { WorkspaceGateway } from '../ports/WorkspaceGateway';
 import type { DeckButton } from './deckButton';
 import { fillTemplate } from './fillTemplate';
@@ -7,6 +8,7 @@ import { fillTemplate } from './fillTemplate';
 export interface DeckDeps {
   workspace: WorkspaceGateway;
   terminals: TerminalGateway;
+  shell: TerminalShell;
   apps: AppLauncher;
 }
 
@@ -27,15 +29,19 @@ export const runDeckButton = async (
 ): Promise<void> => {
   const folder = deps.workspace.currentFolder();
   switch (button.type) {
-    case 'terminal':
+    case 'terminal': {
+      const shell = await deps.shell.resolve();
+      if (shell.kind === 'blocked') throw new Error(shell.guide);
       deps.terminals.open({
         name: fillTemplate(button.terminalName ?? button.label, {
           folder: folder?.name ?? NO_FOLDER_NAME,
         }),
         cwd: folder?.path,
         run: button.run,
+        shellPath: shell.kind === 'custom' ? shell.shellPath : undefined,
       });
       return;
+    }
     case 'command':
       await deps.workspace.executeCommand(button.command, button.args);
       return;

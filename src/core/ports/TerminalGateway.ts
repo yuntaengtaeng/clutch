@@ -3,5 +3,6 @@ export interface TerminalGateway {
     name: string;
     cwd: string | undefined;
     run: string;
+    shellPath?: string;
   }) => void;
 }

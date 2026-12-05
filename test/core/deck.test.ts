@@ -7,6 +7,7 @@ import {
   runDeckButton,
   type DeckDeps,
 } from '../../src/core/deck/runDeckButton';
+import type { ShellChoice } from '../../src/core/ports/TerminalShell';
 
 const createDeps = (folder = { name: 'rn-mobile', path: '/work/rn' }) => {
   const deps = {
@@ -18,6 +19,9 @@ const createDeps = (folder = { name: 'rn-mobile', path: '/work/rn' }) => {
       executeCommand: vi.fn(async () => {}),
     },
     terminals: { open: vi.fn() },
+    shell: {
+      resolve: vi.fn(async (): Promise<ShellChoice> => ({ kind: 'default' })),
+    },
     apps: { openApp: vi.fn(async () => {}) },
   } satisfies DeckDeps;
   return deps;
@@ -84,7 +88,33 @@ describe('runDeckButton', () => {
       name: 'claude · rn-mobile',
       cwd: '/work/rn',
       run: 'claude',
+      shellPath: undefined,
     });
+  });
+
+  it('terminal: 다른 셸이 골라지면 그 셸로 실행', async () => {
+    const deps = createDeps();
+    deps.shell.resolve.mockResolvedValue({
+      kind: 'custom',
+      shellPath: 'C:/Git/bin/bash.exe',
+    });
+    const [button] = parseDeck([
+      { label: 'c', type: 'terminal', run: 'claude' },
+    ]);
+    await runDeckButton(button!, deps);
+    expect(deps.terminals.open).toHaveBeenCalledWith(
+      expect.objectContaining({ shellPath: 'C:/Git/bin/bash.exe' }),
+    );
+  });
+
+  it('terminal: 쓸 수 있는 셸이 없으면 안내 문구로 오류', async () => {
+    const deps = createDeps();
+    deps.shell.resolve.mockResolvedValue({ kind: 'blocked', guide: '안내' });
+    const [button] = parseDeck([
+      { label: 'c', type: 'terminal', run: 'claude' },
+    ]);
+    await expect(runDeckButton(button!, deps)).rejects.toThrow('안내');
+    expect(deps.terminals.open).not.toHaveBeenCalled();
   });
 
   it('terminal: 이름이 없으면 라벨 사용', async () => {

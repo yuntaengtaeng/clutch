@@ -13,6 +13,8 @@ import type { ProjectMenuContext } from './ui/panel/messages';
 import { createPanelProvider, PANEL_VIEW_ID } from './ui/panel/PanelProvider';
 import { createProjectActions } from './ui/panel/projectActions';
 
+const VIEW_CONTAINER_ID = 'clutch';
+
 export const activate = (context: vscode.ExtensionContext): void => {
   const os = selectOsAdapters();
   const settings = createVscodeSettingsStore();
@@ -35,6 +37,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
       workspace,
       terminals: createVscodeTerminalGateway(),
       apps: os.apps,
+      shell: os.shell,
     },
   });
 
@@ -67,5 +70,9 @@ export const activate = (context: vscode.ExtensionContext): void => {
     vscode.window.onDidChangeWindowState((state) => {
       if (state.focused) void panel.refresh();
     }),
+  );
+
+  void vscode.commands.executeCommand(
+    `workbench.view.extension.${VIEW_CONTAINER_ID}`,
   );
 };
