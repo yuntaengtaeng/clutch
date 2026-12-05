@@ -48,6 +48,8 @@ export interface PanelDeps {
     current: () => SessionView[];
     showTerminal: (terminalId: string) => void;
     showNextWaiting: () => void;
+    hooksInstalled: () => Promise<boolean>;
+    installHooks: () => Thenable<unknown>;
   };
 }
 
@@ -152,6 +154,7 @@ export const createPanelProvider = (deps: PanelDeps) => {
   const postSessions = async (sessions: SessionView[]): Promise<void> => {
     await post({
       type: 'sessions',
+      hooksInstalled: await deps.sessions.hooksInstalled(),
       sessions: sessions.map(({ terminalId, status, title, folder }) => ({
         terminalId,
         status,
@@ -268,6 +271,9 @@ export const createPanelProvider = (deps: PanelDeps) => {
         return deps.sessions.showTerminal(message.terminalId);
       case 'nextWaitingSession':
         return deps.sessions.showNextWaiting();
+      case 'installHooks':
+        await deps.sessions.installHooks();
+        return;
       case 'openFile':
         return deps.deck.workspace.openFile(message.path);
       case 'refreshEnvironment':

@@ -59,7 +59,7 @@ export interface ProjectMenuContext {
 export type ToWebview =
   | { type: 'state'; state: PanelState }
   | { type: 'servers'; servers: ServerCard[]; failed: boolean }
-  | { type: 'sessions'; sessions: SessionCard[] }
+  | { type: 'sessions'; sessions: SessionCard[]; hooksInstalled: boolean }
   /** servers가 undefined면 읽는 중 */
   | { type: 'mcp'; servers: McpCard[] | undefined }
   /** groups가 undefined면 읽는 중 */
@@ -76,4 +76,5 @@ export type FromWebview =
   | { type: 'nextWaitingSession' }
   | { type: 'openFile'; path: string }
   | { type: 'refreshEnvironment' }
-  | { type: 'refreshMcp' };
+  | { type: 'refreshMcp' }
+  | { type: 'installHooks' };

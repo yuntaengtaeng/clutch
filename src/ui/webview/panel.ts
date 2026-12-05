@@ -263,8 +263,28 @@ const renderBanner = (waiting: SessionCard[]): void => {
   bannerArea.replaceChildren(banner);
 };
 
-const renderSessions = (sessions: SessionCard[]): void => {
+const renderHookGuide = (): HTMLElement =>
+  section(
+    '세션',
+    el(
+      'p',
+      'empty',
+      'claude 세션의 작업 중, 입력 대기 상태를 보려면 Claude hooks 설치가 필요함 (~/.claude/settings.json에 Clutch 항목 추가, 기존 hooks 유지)',
+    ),
+    actionButton('hooks 설치', () =>
+      vscode.postMessage({ type: 'installHooks' }),
+    ),
+  );
+
+const renderSessions = (
+  sessions: SessionCard[],
+  hooksInstalled: boolean,
+): void => {
   renderBanner(sessions.filter((session) => session.status === 'waiting'));
+  if (!hooksInstalled) {
+    sessionArea.replaceChildren(renderHookGuide());
+    return;
+  }
   sessionArea.replaceChildren(
     sessions.length === 0
       ? ''
@@ -341,7 +361,7 @@ window.addEventListener('message', (event: MessageEvent<ToWebview>) => {
       renderServers(event.data.servers, event.data.failed);
       return;
     case 'sessions':
-      renderSessions(event.data.sessions);
+      renderSessions(event.data.sessions, event.data.hooksInstalled);
       return;
     case 'mcp':
       renderMcp(event.data.servers);

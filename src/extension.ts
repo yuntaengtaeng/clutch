@@ -21,14 +21,20 @@ import { startTerminalNaming } from './core/terminals/terminalNaming';
 import type { ProjectMenuContext } from './ui/panel/messages';
 import { createPanelProvider, PANEL_VIEW_ID } from './ui/panel/PanelProvider';
 import { createProjectActions } from './ui/panel/projectActions';
-import { installClaudeHooks } from './ui/sessions/installClaudeHooks';
+import {
+  hooksInstalled,
+  installClaudeHooks,
+  syncHookScript,
+} from './ui/sessions/installClaudeHooks';
 import { createSessionMonitor } from './ui/sessions/sessionMonitor';
 import { createStatusSummary } from './ui/statusSummary';
 import { renameTerminalByPrompt } from './ui/terminalActions';
 
 const VIEW_CONTAINER_ID = 'clutch';
 
-export const activate = (context: vscode.ExtensionContext): void => {
+export const activate = async (
+  context: vscode.ExtensionContext,
+): Promise<void> => {
   const os = selectOsAdapters();
   const settings = createVscodeSettingsStore();
   const files = createNodeFileReader();
@@ -38,15 +44,22 @@ export const activate = (context: vscode.ExtensionContext): void => {
     context.globalState,
   );
 
+  const claudeSettings = vscode.Uri.file(`${homedir()}/.claude/settings.json`);
+  const hookDeps = {
+    claudeSettings,
+    bundledHook: vscode.Uri.joinPath(
+      context.extensionUri,
+      'dist',
+      HOOK_SCRIPT_NAME,
+    ),
+    storage: context.globalStorageUri,
+    sessionStateDir: vscode.Uri.joinPath(context.globalStorageUri, 'sessions'),
+  };
   const summary = createStatusSummary(
     `workbench.view.extension.${VIEW_CONTAINER_ID}`,
   );
-  const sessionStateDir = vscode.Uri.joinPath(
-    context.globalStorageUri,
-    'sessions',
-  );
   const sessions = createSessionMonitor({
-    source: createNodeSessionSource(sessionStateDir.fsPath),
+    source: createNodeSessionSource(hookDeps.sessionStateDir.fsPath),
     terminals,
     onUpdate: (views) => {
       summary.update({ sessions: views.length });
@@ -86,6 +99,9 @@ export const activate = (context: vscode.ExtensionContext): void => {
       current: sessions.current,
       showTerminal: terminals.show,
       showNextWaiting: sessions.showNextWaiting,
+      hooksInstalled: () => hooksInstalled(claudeSettings),
+      installHooks: () =>
+        vscode.commands.executeCommand('clutch.installClaudeHooks'),
     },
   });
 
@@ -109,18 +125,11 @@ export const activate = (context: vscode.ExtensionContext): void => {
       'clutch.nextWaitingSession',
       sessions.showNextWaiting,
     ),
-    vscode.commands.registerCommand('clutch.installClaudeHooks', () =>
-      installClaudeHooks({
-        claudeSettings: vscode.Uri.file(`${homedir()}/.claude/settings.json`),
-        bundledHook: vscode.Uri.joinPath(
-          context.extensionUri,
-          'dist',
-          HOOK_SCRIPT_NAME,
-        ),
-        storage: context.globalStorageUri,
-        sessionStateDir,
-      }),
-    ),
+    vscode.commands.registerCommand('clutch.installClaudeHooks', async () => {
+      if (await installClaudeHooks(hookDeps)) {
+        await panel.postSessions(sessions.current());
+      }
+    }),
     vscode.commands.registerCommand('clutch.toggleGitMode', gitMode.toggle),
     vscode.commands.registerCommand('clutch.renameTerminal', () =>
       renameTerminalByPrompt({ terminals, manual: manualTerminalNames }),
@@ -151,6 +160,8 @@ export const activate = (context: vscode.ExtensionContext): void => {
     }),
   );
 
+  // 익스텐션을 업데이트하면 설치된 hook도 새 스크립트로 실행되도록 사본 교체
+  if (await hooksInstalled(claudeSettings)) await syncHookScript(hookDeps);
   void sessions.refresh();
   void vscode.commands.executeCommand(
     `workbench.view.extension.${VIEW_CONTAINER_ID}`,
