@@ -33,9 +33,12 @@ export const runDeckButton = async (
       const shell = await deps.shell.resolve();
       if (shell.kind === 'blocked') throw new Error(shell.guide);
       deps.terminals.open({
-        name: fillTemplate(button.terminalName ?? button.label, {
-          folder: folder?.name ?? NO_FOLDER_NAME,
-        }),
+        name:
+          button.terminalName === undefined
+            ? undefined
+            : fillTemplate(button.terminalName, {
+                folder: folder?.name ?? NO_FOLDER_NAME,
+              }),
         cwd: folder?.path,
         run: button.run,
         shellPath: shell.kind === 'custom' ? shell.shellPath : undefined,

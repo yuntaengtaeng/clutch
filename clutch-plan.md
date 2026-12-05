@@ -68,7 +68,7 @@ VS Code를 떠나지 않고 아래를 한 곳에서 처리한다.
 
 ### 3.4 터미널 이름
 
-- 덱 버튼으로 연 터미널: 버튼에서 정한 이름 (`claude · rn-mobile`).
+- 덱 버튼으로 연 터미널: 버튼에 `terminalName`이 있으면 그 이름, 없으면 이름을 정하지 않음. 이름을 정해 만든 터미널은 Claude가 붙이는 제목이 반영되지 않으므로 claude 버튼은 이름을 정하지 않는다.
 - 직접 연 터미널: 실행한 명령을 감지해 규칙에 따라 이름 부여 (`yarn start` → `metro`). 아무것도 실행하지 않았으면 `zsh · 폴더명`.
 - 수동 변경: 패널에서 이름을 직접 입력. 수동으로 지은 이름은 자동 규칙이 덮어쓰지 않는다.
 - **Claude Code 세션 터미널은 건드리지 않는다.** Claude Code가 세션 제목을 터미널 이름으로 직접 붙인다(실제 화면에서 `✳ DS Tooltip 설계 방식`처럼 표시되는 것을 확인함. 제목이 정해지기 전에는 `✳ Claude Code`). 익스텐션이 이 터미널의 이름을 고정하면 Claude가 붙이는 제목이 가려질 수 있다.
@@ -148,7 +148,7 @@ VS Code를 떠나지 않고 아래를 한 곳에서 처리한다.
   "clutch.categories": ["앱", "웹", "서버"],
   "clutch.deck": [
     { "label": "claude", "hint": "새 터미널", "icon": ">_", "type": "terminal",
-      "run": "claude", "terminalName": "claude · ${folder}" },
+      "run": "claude" },
     { "label": "iOS 실행", "icon": ">_", "type": "device", "platform": "ios" },
     { "label": "Android 실행", "icon": ">_", "type": "device", "platform": "android" },
     { "label": "Git", "icon": "±", "type": "command", "command": "clutch.toggleGitMode" }
@@ -307,7 +307,7 @@ clutch/
 | 1 | 가능. `contributes.viewsContainers.secondarySidebar`가 지원됨. 이 키로 등록함 | VS Code 번들(workbench.desktop.main.js)의 뷰 컨테이너 스키마 |
 | 2 | 활성 터미널에만 적용됨(명령 제목 "Rename the Currently Active Terminal", 인자 `{ name }`). 특정 터미널은 먼저 활성으로 만든 뒤 이름 변경 | 같은 번들의 명령 정의 |
 | 3 | 미확인. 실제 터미널에서 확인 필요 (bash, PowerShell) | |
-| 4 | 내보냄. 직접 연 Git Bash 터미널에서 claude 실행 후 이름이 `✳ Patches 리뷰`로 바뀜. 덱으로 이름을 지정해 연 터미널에서도 바뀌는지는 미확인 | 실제 화면 |
+| 4 | 내보냄. 직접 연 Git Bash 터미널에서 claude 실행 후 이름이 `✳ Patches 리뷰`로 바뀜. 덱이 이름을 지정해 연 터미널은 이름이 고정되어 바뀌지 않음 | 실제 화면 |
 | 5 | `~/.claude.json`의 최상위 `mcpServers`(유저 스코프), `projects[<경로>].mcpServers`(로컬 스코프), `projects[<경로>].enabledMcpjsonServers` / `disabledMcpjsonServers`(프로젝트 `.mcp.json` 승인 기록) | 이 컴퓨터의 `~/.claude.json` 키 이름 |
 
 - 3.9의 내장 그래프 뷰 ID는 `workbench.scm.history` (같은 번들에서 확인, 포커스 명령은 6.5 단계에서 확인)

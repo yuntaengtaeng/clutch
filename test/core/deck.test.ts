@@ -117,14 +117,14 @@ describe('runDeckButton', () => {
     expect(deps.terminals.open).not.toHaveBeenCalled();
   });
 
-  it('terminal: 이름이 없으면 라벨 사용', async () => {
+  it('terminal: 이름이 없으면 지정하지 않음', async () => {
     const deps = createDeps();
     const [button] = parseDeck([
       { label: 'metro', type: 'terminal', run: 'yarn start' },
     ]);
     await runDeckButton(button!, deps);
     expect(deps.terminals.open).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'metro' }),
+      expect.objectContaining({ name: undefined }),
     );
   });
 

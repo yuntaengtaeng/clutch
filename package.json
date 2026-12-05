@@ -35,7 +35,8 @@
         {
           "type": "webview",
           "id": "clutch.panel",
-          "name": "Clutch"
+          "name": "Clutch",
+          "icon": "media/clutch.svg"
         }
       ]
     },
@@ -158,7 +159,7 @@
               },
               "terminalName": {
                 "type": "string",
-                "description": "terminal: 터미널 이름. ${folder}는 열린 폴더 이름"
+                "description": "terminal: 터미널 이름. ${folder}는 열린 폴더 이름. 비우면 셸이나 프로그램이 정한 제목 사용 (claude는 세션 제목을 직접 붙이므로 비워 둠)"
               },
               "command": {
                 "type": "string",
@@ -191,8 +192,7 @@
               "hint": "새 터미널",
               "icon": ">_",
               "type": "terminal",
-              "run": "claude",
-              "terminalName": "claude · ${folder}"
+              "run": "claude"
             },
             {
               "label": "iOS 실행",
@@ -219,8 +219,9 @@
     "lint": "eslint . --max-warnings 0 && stylelint \"src/**/*.css\"",
     "lint:fix": "eslint . --fix && stylelint \"src/**/*.css\" --fix",
     "test": "vitest run",
-    "package": "pnpm build && vsce package --no-dependencies",
-    "dev:host": "pnpm build && node scripts/dev-host.mts"
+    "package": "pnpm build && vsce package --no-dependencies --out clutch.vsix",
+    "dev:host": "pnpm build && node scripts/dev-host.mts",
+    "install:local": "pnpm package && code --install-extension clutch.vsix --force"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
