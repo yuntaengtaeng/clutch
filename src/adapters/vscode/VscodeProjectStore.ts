@@ -4,7 +4,7 @@ import type { ProjectStore } from '../../core/ports/ProjectStore';
 
 const PROJECTS_KEY = 'clutch.projects';
 
-/** globalState는 setKeysForSync에 등록하지 않으면 동기화되지 않음 */
+/** setKeysForSync에 등록하지 않은 globalState 키는 동기화 대상 밖 */
 export const createVscodeProjectStore = (
   state: vscode.Memento,
 ): ProjectStore => ({
