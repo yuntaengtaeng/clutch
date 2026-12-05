@@ -52,6 +52,11 @@
         "category": "Clutch"
       },
       {
+        "command": "clutch.toggleGitMode",
+        "title": "Git 모드 전환",
+        "category": "Clutch"
+      },
+      {
         "command": "clutch.project.rename",
         "title": "이름 변경",
         "category": "Clutch"
@@ -210,6 +215,13 @@
               "icon": "device-mobile",
               "type": "device",
               "platform": "android"
+            },
+            {
+              "label": "Git",
+              "hint": "변경 사항 보기",
+              "icon": "git-branch",
+              "type": "command",
+              "command": "clutch.toggleGitMode"
             }
           ],
           "description": "덱 버튼 목록"

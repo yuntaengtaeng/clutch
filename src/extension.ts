@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import { createNodeFileReader } from './adapters/node/NodeFileReader';
+import { createVscodeLayoutGateway } from './adapters/vscode/VscodeLayoutGateway';
 import { createVscodeManualTerminalNames } from './adapters/vscode/VscodeManualTerminalNames';
 import { createVscodeProjectStore } from './adapters/vscode/VscodeProjectStore';
 import {
@@ -10,6 +11,7 @@ import {
 import { createVscodeTerminalGateway } from './adapters/vscode/VscodeTerminalGateway';
 import { createVscodeWorkspaceGateway } from './adapters/vscode/VscodeWorkspaceGateway';
 import { selectOsAdapters } from './composition/selectOsAdapters';
+import { createGitMode } from './core/git/gitMode';
 import { startTerminalNaming } from './core/terminals/terminalNaming';
 import type { ProjectMenuContext } from './ui/panel/messages';
 import { createPanelProvider, PANEL_VIEW_ID } from './ui/panel/PanelProvider';
@@ -49,6 +51,8 @@ export const activate = (context: vscode.ExtensionContext): void => {
     servers: { scanner: os.scanner, processes: os.processes },
   });
 
+  const gitMode = createGitMode(createVscodeLayoutGateway(VIEW_CONTAINER_ID));
+
   const projectCommand =
     (action: (id: string) => Promise<void>) => (menu: ProjectMenuContext) =>
       action(menu.projectId);
@@ -61,6 +65,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
       manual: manualTerminalNames,
       workspace,
     }),
+    vscode.commands.registerCommand('clutch.toggleGitMode', gitMode.toggle),
     vscode.commands.registerCommand('clutch.renameTerminal', () =>
       renameTerminalByPrompt({ terminals, manual: manualTerminalNames }),
     ),
