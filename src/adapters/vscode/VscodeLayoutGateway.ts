@@ -14,7 +14,6 @@ export const createVscodeLayoutGateway = (
   showGitLayout: () =>
     run([
       'workbench.view.scm',
-      'workbench.action.closeAuxiliaryBar',
       'workbench.action.closePanel',
       'git.viewChanges',
     ]),
