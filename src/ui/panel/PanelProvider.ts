@@ -6,6 +6,7 @@ import {
   runDeckButton,
   type DeckDeps,
 } from '../../core/deck/runDeckButton';
+import { loadEnvironment, type EnvDeps } from '../../core/env/environment';
 import {
   loadMcpRows,
   type McpDeps,
@@ -21,6 +22,7 @@ import type { FileReader } from '../../core/ports/FileReader';
 import type { SessionView } from '../../core/sessions/session';
 import type { SettingsStore } from '../../core/ports/SettingsStore';
 import type {
+  EnvGroupCard,
   FromWebview,
   PanelState,
   ServerCard,
@@ -38,6 +40,7 @@ export interface PanelDeps {
   deck: DeckDeps;
   servers: ServerListDeps;
   mcp: McpDeps;
+  env: EnvDeps;
   sessions: {
     current: () => SessionView[];
     showTerminal: (terminalId: string) => void;
@@ -193,6 +196,16 @@ export const createPanelProvider = (deps: PanelDeps) => {
     await refreshServers();
   };
 
+  // 설치 도구 목록은 몇 초 걸려 창마다 한 번 읽고 새로고침 버튼으로만 다시 읽기
+  let environment: Promise<EnvGroupCard[]> | undefined;
+  const postEnvironment = async (reload: boolean): Promise<void> => {
+    if (reload || environment === undefined) {
+      environment = loadEnvironment(deps.env);
+      await post({ type: 'environment', groups: undefined });
+    }
+    await post({ type: 'environment', groups: await environment });
+  };
+
   const runDeck = async (index: number): Promise<void> => {
     const button = readDeck()[index];
     if (button === undefined) return;
@@ -204,7 +217,8 @@ export const createPanelProvider = (deps: PanelDeps) => {
       case 'ready':
         startPolling();
         await postSessions(deps.sessions.current());
-        return refresh();
+        await refresh();
+        return postEnvironment(false);
       case 'addProject':
         return deps.projects.add();
       case 'openProject':
@@ -223,6 +237,8 @@ export const createPanelProvider = (deps: PanelDeps) => {
         return deps.sessions.showNextWaiting();
       case 'openFile':
         return deps.deck.workspace.openFile(message.path);
+      case 'refreshEnvironment':
+        return postEnvironment(true);
     }
   };
 

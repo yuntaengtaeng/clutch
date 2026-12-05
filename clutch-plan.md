@@ -93,6 +93,7 @@ VS Code를 떠나지 않고 아래를 한 곳에서 처리한다.
 - `~/.claude` 아래의 스킬, 커맨드, 에이전트 등 종류별 목록. 실제로 존재하는 폴더만 표시.
 - 전부 읽기 전용. 항목 클릭 시 파일이 있으면 연다.
 - 패널을 열 때 한 번 읽고 캐시, 새로고침 버튼 제공.
+- 구현 결정: Windows는 `winget list --source winget`(winget이 관리하는 앱만)과 npm 글로벌, macOS는 `brew leaves`, `brew list --cask`, npm 글로벌. 그룹은 접힌 상태로 건수만 보여 준다. 스킬은 `SKILL.md`가 있는 폴더만 표시한다.
 
 ### 3.7 세션 상태
 

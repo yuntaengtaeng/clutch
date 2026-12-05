@@ -1,6 +1,7 @@
 import { ALL_CATEGORY, filterByCategory } from '../../core/projects/project';
 import type {
   DeckCard,
+  EnvGroupCard,
   FromWebview,
   McpCard,
   PanelState,
@@ -28,9 +29,18 @@ const sessionArea = document.createElement('div');
 const deckArea = document.createElement('div');
 const serverArea = document.createElement('div');
 const mcpArea = document.createElement('div');
+const envArea = document.createElement('div');
 document
   .getElementById('root')
-  ?.append(bannerArea, projectArea, sessionArea, deckArea, serverArea, mcpArea);
+  ?.append(
+    bannerArea,
+    projectArea,
+    sessionArea,
+    deckArea,
+    serverArea,
+    mcpArea,
+    envArea,
+  );
 let panelState: PanelState | undefined;
 let category = vscode.getState()?.category ?? ALL_CATEGORY;
 
@@ -269,6 +279,50 @@ const renderServers = (servers: ServerCard[], failed: boolean): void => {
   );
 };
 
+const renderEnvItem = (item: EnvGroupCard['items'][number]): HTMLElement => {
+  const children = [
+    el('span', 'list-title', item.name),
+    el('span', 'list-detail', item.detail ?? ''),
+  ];
+  const { file } = item;
+  if (file === undefined) return el('div', 'list-row', ...children);
+  const row = el('button', 'list-row', ...children);
+  row.title = file;
+  row.addEventListener('click', () =>
+    vscode.postMessage({ type: 'openFile', path: file }),
+  );
+  return row;
+};
+
+const renderEnvGroup = (group: EnvGroupCard): HTMLElement =>
+  el(
+    'details',
+    'env-group',
+    el(
+      'summary',
+      'env-summary',
+      group.failed
+        ? `${group.title} (읽지 못함)`
+        : `${group.title} ${group.items.length}`,
+    ),
+    el('div', 'list', ...group.items.map(renderEnvItem)),
+  );
+
+const renderEnvironment = (groups: EnvGroupCard[] | undefined): void => {
+  const reload = actionButton('새로고침', () =>
+    vscode.postMessage({ type: 'refreshEnvironment' }),
+  );
+  envArea.replaceChildren(
+    section(
+      '환경',
+      groups === undefined
+        ? el('p', 'empty', '읽는 중')
+        : el('div', 'list', ...groups.map(renderEnvGroup)),
+      reload,
+    ),
+  );
+};
+
 window.addEventListener('message', (event: MessageEvent<ToWebview>) => {
   switch (event.data.type) {
     case 'state':
@@ -280,6 +334,9 @@ window.addEventListener('message', (event: MessageEvent<ToWebview>) => {
       return;
     case 'sessions':
       renderSessions(event.data.sessions);
+      return;
+    case 'environment':
+      renderEnvironment(event.data.groups);
       return;
   }
 });

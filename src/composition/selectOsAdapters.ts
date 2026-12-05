@@ -3,19 +3,26 @@ import { homedir } from 'node:os';
 import type { DevicePlatform } from '../core/devices/runDevice';
 import type { AppLauncher } from '../core/ports/AppLauncher';
 import type { DeviceCatalog } from '../core/ports/DeviceCatalog';
+import type { PackageInventory } from '../core/ports/PackageInventory';
 import type { PortScanner } from '../core/ports/PortScanner';
 import type { ProcessControl } from '../core/ports/ProcessControl';
 import type { TerminalShell } from '../core/ports/TerminalShell';
 import { createAvdDeviceCatalog } from '../adapters/androidSdk/AvdDeviceCatalog';
+import {
+  createBrewCaskInventory,
+  createBrewLeavesInventory,
+} from '../adapters/macos/BrewInventory';
 import { createLsofPortScanner } from '../adapters/macos/LsofPortScanner';
 import { createMacAppLauncher } from '../adapters/macos/MacAppLauncher';
 import { createMacProcessControl } from '../adapters/macos/MacProcessControl';
 import { createMacTerminalShell } from '../adapters/macos/MacTerminalShell';
 import { createSimctlDeviceCatalog } from '../adapters/macos/SimctlDeviceCatalog';
+import { createNpmInventory } from '../adapters/npm/NpmInventory';
 import { createNetstatPortScanner } from '../adapters/windows/NetstatPortScanner';
 import { createWindowsAppLauncher } from '../adapters/windows/WindowsAppLauncher';
 import { createWindowsProcessControl } from '../adapters/windows/WindowsProcessControl';
 import { createWindowsTerminalShell } from '../adapters/windows/WindowsTerminalShell';
+import { createWingetInventory } from '../adapters/windows/WingetInventory';
 
 export interface OsAdapters {
   apps: AppLauncher;
@@ -24,6 +31,7 @@ export interface OsAdapters {
   processes: ProcessControl;
   /** 이 OS에서 쓸 수 있는 플랫폼만 포함 */
   devices: Partial<Record<DevicePlatform, DeviceCatalog>>;
+  packages: PackageInventory[];
 }
 
 /** Android Studio가 SDK를 설치하는 기본 위치, ANDROID_HOME이 있으면 우선 */
@@ -44,6 +52,11 @@ export const selectOsAdapters = (): OsAdapters => {
             androidSdkRoot(`${homedir()}/Library/Android/sdk`),
           ),
         },
+        packages: [
+          createBrewLeavesInventory(),
+          createBrewCaskInventory(),
+          createNpmInventory(['npm']),
+        ],
       };
     case 'win32':
       return {
@@ -58,6 +71,11 @@ export const selectOsAdapters = (): OsAdapters => {
             ),
           ),
         },
+        packages: [
+          createWingetInventory(),
+          // npm은 npm.cmd라 cmd를 거쳐 실행
+          createNpmInventory(['cmd', '/c', 'npm']),
+        ],
       };
     default:
       throw new Error(`Clutch는 ${process.platform}을 지원하지 않음`);

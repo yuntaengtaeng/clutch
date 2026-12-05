@@ -34,6 +34,12 @@ export interface McpCard {
   file: string;
 }
 
+export interface EnvGroupCard {
+  title: string;
+  items: { name: string; detail?: string; file?: string }[];
+  failed: boolean;
+}
+
 export interface PanelState {
   categories: string[];
   projects: ProjectCard[];
@@ -52,7 +58,9 @@ export interface ProjectMenuContext {
 export type ToWebview =
   | { type: 'state'; state: PanelState }
   | { type: 'servers'; servers: ServerCard[]; failed: boolean }
-  | { type: 'sessions'; sessions: SessionCard[] };
+  | { type: 'sessions'; sessions: SessionCard[] }
+  /** groups가 undefined면 읽는 중 */
+  | { type: 'environment'; groups: EnvGroupCard[] | undefined };
 
 export type FromWebview =
   | { type: 'ready' }
@@ -63,4 +71,5 @@ export type FromWebview =
   | { type: 'killServer'; server: ServerCard }
   | { type: 'showTerminal'; terminalId: string }
   | { type: 'nextWaitingSession' }
-  | { type: 'openFile'; path: string };
+  | { type: 'openFile'; path: string }
+  | { type: 'refreshEnvironment' };

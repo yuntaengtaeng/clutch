@@ -1,4 +1,4 @@
-import { readFile, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 
 import type { FileReader } from '../../core/ports/FileReader';
 
@@ -16,6 +16,17 @@ export const createNodeFileReader = (): FileReader => ({
       return await readFile(path, 'utf8');
     } catch {
       return undefined;
+    }
+  },
+  list: async (path) => {
+    try {
+      const entries = await readdir(path, { withFileTypes: true });
+      return entries.map((entry) => ({
+        name: entry.name,
+        isDirectory: entry.isDirectory(),
+      }));
+    } catch {
+      return [];
     }
   },
 });
