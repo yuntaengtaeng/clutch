@@ -79,7 +79,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
       },
     },
     servers: { scanner: os.scanner, processes: os.processes },
-    mcp: { files, home: homedir() },
+    mcp: { files, home: homedir(), cli: os.mcpStatus },
     env: { inventories: os.packages, files, home: homedir() },
     onCounts: summary.update,
     sessions: {

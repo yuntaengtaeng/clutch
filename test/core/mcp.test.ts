@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { activeMcpServers } from '../../src/core/mcp/mcpList';
+import { activeMcpServers, mergeMcpRows } from '../../src/core/mcp/mcpList';
 
 describe('activeMcpServers', () => {
   const claudeJson = {
@@ -50,5 +50,34 @@ describe('activeMcpServers', () => {
         projectPath: undefined,
       }),
     ).toEqual([{ name: 'figma', source: 'user' }]);
+  });
+});
+
+describe('mergeMcpRows', () => {
+  const configRows = [
+    { name: 'figma', source: 'user' as const, file: '/h/.claude.json' },
+  ];
+
+  it('CLI 목록에 설정 파일의 출처를 붙이고 커넥터와 플러그인 구분', () => {
+    expect(
+      mergeMcpRows(configRows, [
+        { name: 'figma', status: 'needsAuth' },
+        { name: 'claude.ai Gmail', status: 'connected' },
+        { name: 'plugin:expo:expo', status: 'failed' },
+      ]),
+    ).toEqual([
+      {
+        name: 'figma',
+        source: 'user',
+        file: '/h/.claude.json',
+        status: 'needsAuth',
+      },
+      { name: 'Gmail', source: 'connector', status: 'connected' },
+      { name: 'plugin:expo:expo', source: 'plugin', status: 'failed' },
+    ]);
+  });
+
+  it('CLI를 읽지 못하면 설정 파일 목록', () => {
+    expect(mergeMcpRows(configRows, undefined)).toEqual(configRows);
   });
 });

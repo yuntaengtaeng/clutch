@@ -287,6 +287,11 @@ button:disabled {
   white-space: nowrap;
 }
 
+.mcp-connected {
+  border-color: var(--clutch-color-accent);
+  color: var(--clutch-color-accent);
+}
+
 .list-detail {
   flex: none;
   color: var(--clutch-color-text-muted);

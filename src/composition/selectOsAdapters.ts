@@ -3,10 +3,12 @@ import { homedir } from 'node:os';
 import type { DevicePlatform } from '../core/devices/runDevice';
 import type { AppLauncher } from '../core/ports/AppLauncher';
 import type { DeviceCatalog } from '../core/ports/DeviceCatalog';
+import type { McpStatusSource } from '../core/ports/McpStatusSource';
 import type { PackageInventory } from '../core/ports/PackageInventory';
 import type { PortScanner } from '../core/ports/PortScanner';
 import type { ProcessControl } from '../core/ports/ProcessControl';
 import type { TerminalShell } from '../core/ports/TerminalShell';
+import { createClaudeMcpList } from '../adapters/claudeCli/ClaudeMcpList';
 import { createAvdDeviceCatalog } from '../adapters/androidSdk/AvdDeviceCatalog';
 import {
   createBrewCaskInventory,
@@ -32,6 +34,7 @@ export interface OsAdapters {
   /** 이 OS에서 쓸 수 있는 플랫폼만 포함 */
   devices: Partial<Record<DevicePlatform, DeviceCatalog>>;
   packages: PackageInventory[];
+  mcpStatus: McpStatusSource;
 }
 
 /** Android Studio가 SDK를 설치하는 기본 위치, ANDROID_HOME이 있으면 우선 */
@@ -57,6 +60,7 @@ export const selectOsAdapters = (): OsAdapters => {
           createBrewCaskInventory(),
           createNpmInventory(['npm']),
         ],
+        mcpStatus: createClaudeMcpList(['claude']),
       };
     case 'win32':
       return {
@@ -76,6 +80,8 @@ export const selectOsAdapters = (): OsAdapters => {
           // npm은 npm.cmd라 cmd를 거쳐 실행
           createNpmInventory(['cmd', '/c', 'npm']),
         ],
+        // npm으로 설치한 claude는 claude.cmd, 네이티브 설치는 claude.exe라 cmd로 둘 다 처리
+        mcpStatus: createClaudeMcpList(['cmd', '/c', 'claude']),
       };
     default:
       throw new Error(`Clutch는 ${process.platform}을 지원하지 않음`);

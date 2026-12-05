@@ -147,26 +147,35 @@ const renderDeck = (state: PanelState): HTMLElement =>
   section('덱', el('div', 'deck', ...state.deck.map(renderDeckButton)));
 
 const renderMcpRow = (server: McpCard): HTMLElement => {
-  const row = el(
-    'button',
-    'list-row',
+  const children = [
     el('span', 'list-title', server.name),
-    el('span', 'status', server.sourceLabel),
-  );
-  row.title = server.file;
+    el('span', 'list-detail', server.sourceLabel ?? ''),
+    server.statusLabel === undefined
+      ? ''
+      : el('span', `status mcp-${server.status ?? ''}`, server.statusLabel),
+  ];
+  const { file } = server;
+  if (file === undefined) return el('div', 'list-row', ...children);
+  const row = el('button', 'list-row', ...children);
+  row.title = file;
   row.addEventListener('click', () =>
-    vscode.postMessage({ type: 'openFile', path: server.file }),
+    vscode.postMessage({ type: 'openFile', path: file }),
   );
   return row;
 };
 
-const renderMcp = (state: PanelState): HTMLElement =>
-  section(
-    'MCP',
-    state.mcp.length === 0
-      ? el('p', 'empty', '활성화된 MCP 서버 없음')
-      : el('div', 'list', ...state.mcp.map(renderMcpRow)),
+const renderMcp = (servers: McpCard[] | undefined): void => {
+  const reload = actionButton('새로고침', () =>
+    vscode.postMessage({ type: 'refreshMcp' }),
   );
+  const body =
+    servers === undefined
+      ? el('p', 'empty', '읽는 중 (서버마다 연결을 확인해 몇 초 걸림)')
+      : servers.length === 0
+        ? el('p', 'empty', '활성화된 MCP 서버 없음')
+        : el('div', 'list', ...servers.map(renderMcpRow));
+  mcpArea.replaceChildren(section('MCP', body, reload));
+};
 
 const render = (): void => {
   if (panelState === undefined) return;
@@ -174,7 +183,6 @@ const render = (): void => {
   if (!known.includes(category)) category = ALL_CATEGORY;
   projectArea.replaceChildren(renderProjects(panelState));
   deckArea.replaceChildren(renderDeck(panelState));
-  mcpArea.replaceChildren(renderMcp(panelState));
 };
 
 const actionButton = (label: string, onClick: () => void): HTMLElement => {
@@ -334,6 +342,9 @@ window.addEventListener('message', (event: MessageEvent<ToWebview>) => {
       return;
     case 'sessions':
       renderSessions(event.data.sessions);
+      return;
+    case 'mcp':
+      renderMcp(event.data.servers);
       return;
     case 'environment':
       renderEnvironment(event.data.groups);

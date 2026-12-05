@@ -12,6 +12,7 @@ import {
   type McpDeps,
   type McpSource,
 } from '../../core/mcp/mcpList';
+import type { McpStatus } from '../../core/ports/McpStatusSource';
 import { parseCategories } from '../../core/projects/project';
 import {
   loadServerRows,
@@ -23,6 +24,7 @@ import type { SessionView } from '../../core/sessions/session';
 import type { SettingsStore } from '../../core/ports/SettingsStore';
 import type {
   EnvGroupCard,
+  McpCard,
   FromWebview,
   PanelState,
   ServerCard,
@@ -55,6 +57,14 @@ const MCP_SOURCE_LABELS: Record<McpSource, string> = {
   user: '유저',
   local: '로컬',
   project: '프로젝트',
+  connector: '커넥터',
+  plugin: '플러그인',
+};
+
+const MCP_STATUS_LABELS: Record<McpStatus, string> = {
+  connected: '연결됨',
+  needsAuth: '인증 필요',
+  failed: '연결 실패',
 };
 
 const createNonce = (): string =>
@@ -124,11 +134,6 @@ export const createPanelProvider = (deps: PanelDeps) => {
             : availability.reason,
         };
       }),
-      mcp: mcp.map(({ name, source, file }) => ({
-        name,
-        sourceLabel: MCP_SOURCE_LABELS[source],
-        file,
-      })),
     };
   };
 
@@ -200,6 +205,30 @@ export const createPanelProvider = (deps: PanelDeps) => {
   };
 
   // 설치 도구 목록은 몇 초 걸려 창마다 한 번 읽고 새로고침 버튼으로만 다시 읽기
+  let mcp: Promise<McpCard[]> | undefined;
+  const loadMcpCards = async (): Promise<McpCard[]> => {
+    const rows = await loadMcpRows(
+      deps.mcp,
+      deps.deck.workspace.currentFolder()?.path,
+    );
+    deps.onCounts({ mcp: rows.length });
+    return rows.map(({ name, source, file, status }) => ({
+      name,
+      sourceLabel: source && MCP_SOURCE_LABELS[source],
+      status,
+      statusLabel: status && MCP_STATUS_LABELS[status],
+      file,
+    }));
+  };
+  // claude mcp list가 서버마다 접속해 보느라 수 초 걸려 환경 목록과 같은 방식으로 캐시
+  const postMcp = async (reload: boolean): Promise<void> => {
+    if (reload || mcp === undefined) {
+      mcp = loadMcpCards();
+      await post({ type: 'mcp', servers: undefined });
+    }
+    await post({ type: 'mcp', servers: await mcp });
+  };
+
   let environment: Promise<EnvGroupCard[]> | undefined;
   const postEnvironment = async (reload: boolean): Promise<void> => {
     if (reload || environment === undefined) {
@@ -221,7 +250,8 @@ export const createPanelProvider = (deps: PanelDeps) => {
         startPolling();
         await postSessions(deps.sessions.current());
         await refresh();
-        return postEnvironment(false);
+        await Promise.all([postMcp(false), postEnvironment(false)]);
+        return;
       case 'addProject':
         return deps.projects.add();
       case 'openProject':
@@ -242,6 +272,8 @@ export const createPanelProvider = (deps: PanelDeps) => {
         return deps.deck.workspace.openFile(message.path);
       case 'refreshEnvironment':
         return postEnvironment(true);
+      case 'refreshMcp':
+        return postMcp(true);
     }
   };
 

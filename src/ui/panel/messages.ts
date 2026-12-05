@@ -30,8 +30,10 @@ export interface SessionCard {
 
 export interface McpCard {
   name: string;
-  sourceLabel: string;
-  file: string;
+  sourceLabel?: string;
+  status?: 'connected' | 'needsAuth' | 'failed';
+  statusLabel?: string;
+  file?: string;
 }
 
 export interface EnvGroupCard {
@@ -44,7 +46,6 @@ export interface PanelState {
   categories: string[];
   projects: ProjectCard[];
   deck: DeckCard[];
-  mcp: McpCard[];
 }
 
 /** 웹뷰 우클릭 메뉴 명령이 받는 인자 (data-vscode-context) */
@@ -59,6 +60,8 @@ export type ToWebview =
   | { type: 'state'; state: PanelState }
   | { type: 'servers'; servers: ServerCard[]; failed: boolean }
   | { type: 'sessions'; sessions: SessionCard[] }
+  /** servers가 undefined면 읽는 중 */
+  | { type: 'mcp'; servers: McpCard[] | undefined }
   /** groups가 undefined면 읽는 중 */
   | { type: 'environment'; groups: EnvGroupCard[] | undefined };
 
@@ -72,4 +75,5 @@ export type FromWebview =
   | { type: 'showTerminal'; terminalId: string }
   | { type: 'nextWaitingSession' }
   | { type: 'openFile'; path: string }
-  | { type: 'refreshEnvironment' };
+  | { type: 'refreshEnvironment' }
+  | { type: 'refreshMcp' };
