@@ -1,3 +1,14 @@
+export interface TerminalRef {
+  id: string;
+  name: string;
+  /** 덱 버튼의 terminalName처럼 만든 쪽이 이름을 정한 터미널 */
+  namedByCreator: boolean;
+}
+
+export interface Subscription {
+  dispose: () => void;
+}
+
 export interface TerminalGateway {
   open: (options: {
     /** 없으면 셸과 실행 중인 프로그램이 정하는 제목 사용 (claude는 세션 제목) */
@@ -6,4 +17,10 @@ export interface TerminalGateway {
     run: string;
     shellPath?: string;
   }) => void;
+  list: () => Promise<TerminalRef[]>;
+  onCommandStart: (
+    listener: (terminal: TerminalRef, commandLine: string) => void,
+  ) => Subscription;
+  /** reveal이 없으면 그 터미널이 활성 상태가 될 때 적용 */
+  rename: (id: string, name: string, options?: { reveal: boolean }) => void;
 }

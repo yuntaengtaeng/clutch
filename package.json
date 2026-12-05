@@ -47,6 +47,11 @@
         "category": "Clutch"
       },
       {
+        "command": "clutch.renameTerminal",
+        "title": "터미널 이름 변경",
+        "category": "Clutch"
+      },
+      {
         "command": "clutch.project.rename",
         "title": "이름 변경",
         "category": "Clutch"
@@ -208,6 +213,33 @@
             }
           ],
           "description": "덱 버튼 목록"
+        },
+        "clutch.terminalNames": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "match",
+              "name"
+            ],
+            "properties": {
+              "match": {
+                "type": "string",
+                "description": "실행한 명령에 맞춰 볼 정규식"
+              },
+              "name": {
+                "type": "string",
+                "description": "붙일 이름. ${folder}는 열린 폴더 이름"
+              }
+            }
+          },
+          "default": [
+            {
+              "match": "yarn start|react-native start|expo start",
+              "name": "metro"
+            }
+          ],
+          "description": "직접 연 터미널에서 실행한 명령에 따라 붙일 이름 규칙. 위에서부터 처음 맞는 규칙 사용. claude 명령과 수동으로 지은 이름은 대상 밖"
         }
       }
     }

@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import { createNodeFileReader } from './adapters/node/NodeFileReader';
+import { createVscodeManualTerminalNames } from './adapters/vscode/VscodeManualTerminalNames';
 import { createVscodeProjectStore } from './adapters/vscode/VscodeProjectStore';
 import {
   createVscodeSettingsStore,
@@ -9,9 +10,11 @@ import {
 import { createVscodeTerminalGateway } from './adapters/vscode/VscodeTerminalGateway';
 import { createVscodeWorkspaceGateway } from './adapters/vscode/VscodeWorkspaceGateway';
 import { selectOsAdapters } from './composition/selectOsAdapters';
+import { startTerminalNaming } from './core/terminals/terminalNaming';
 import type { ProjectMenuContext } from './ui/panel/messages';
 import { createPanelProvider, PANEL_VIEW_ID } from './ui/panel/PanelProvider';
 import { createProjectActions } from './ui/panel/projectActions';
+import { renameTerminalByPrompt } from './ui/terminalActions';
 
 const VIEW_CONTAINER_ID = 'clutch';
 
@@ -20,6 +23,10 @@ export const activate = (context: vscode.ExtensionContext): void => {
   const settings = createVscodeSettingsStore();
   const files = createNodeFileReader();
   const workspace = createVscodeWorkspaceGateway();
+  const terminals = createVscodeTerminalGateway();
+  const manualTerminalNames = createVscodeManualTerminalNames(
+    context.globalState,
+  );
 
   const projects = createProjectActions({
     store: createVscodeProjectStore(context.globalState),
@@ -35,7 +42,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     projects,
     deck: {
       workspace,
-      terminals: createVscodeTerminalGateway(),
+      terminals,
       apps: os.apps,
       shell: os.shell,
     },
@@ -46,6 +53,16 @@ export const activate = (context: vscode.ExtensionContext): void => {
       action(menu.projectId);
 
   context.subscriptions.push(
+    terminals,
+    startTerminalNaming({
+      terminals,
+      settings,
+      manual: manualTerminalNames,
+      workspace,
+    }),
+    vscode.commands.registerCommand('clutch.renameTerminal', () =>
+      renameTerminalByPrompt({ terminals, manual: manualTerminalNames }),
+    ),
     vscode.window.registerWebviewViewProvider(PANEL_VIEW_ID, panel.provider),
     vscode.commands.registerCommand('clutch.addProject', projects.add),
     vscode.commands.registerCommand(

@@ -7,7 +7,7 @@ import { fillTemplate } from './fillTemplate';
 
 export interface DeckDeps {
   workspace: WorkspaceGateway;
-  terminals: TerminalGateway;
+  terminals: Pick<TerminalGateway, 'open'>;
   shell: TerminalShell;
   apps: AppLauncher;
 }
