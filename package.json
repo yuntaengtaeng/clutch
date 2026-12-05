@@ -1,0 +1,236 @@
+{
+  "name": "clutch",
+  "displayName": "Clutch",
+  "description": "프로젝트 전환, 명령 덱, 터미널 관리를 한 패널에서",
+  "version": "0.0.1",
+  "private": true,
+  "publisher": "yuntaengtaeng",
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.146.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yuntaengtaeng/clutch.git"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "secondarySidebar": [
+        {
+          "id": "clutch",
+          "title": "Clutch",
+          "icon": "media/clutch.svg"
+        }
+      ]
+    },
+    "views": {
+      "clutch": [
+        {
+          "type": "webview",
+          "id": "clutch.panel",
+          "name": "Clutch"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "clutch.addProject",
+        "title": "프로젝트 추가",
+        "category": "Clutch"
+      },
+      {
+        "command": "clutch.project.rename",
+        "title": "이름 변경",
+        "category": "Clutch"
+      },
+      {
+        "command": "clutch.project.changeCategory",
+        "title": "카테고리 변경",
+        "category": "Clutch"
+      },
+      {
+        "command": "clutch.project.relink",
+        "title": "폴더 다시 연결",
+        "category": "Clutch"
+      },
+      {
+        "command": "clutch.project.remove",
+        "title": "목록에서 제거",
+        "category": "Clutch"
+      }
+    ],
+    "menus": {
+      "webview/context": [
+        {
+          "command": "clutch.project.rename",
+          "when": "webviewId == 'clutch.panel' && webviewSection == 'project'",
+          "group": "1_edit@1"
+        },
+        {
+          "command": "clutch.project.changeCategory",
+          "when": "webviewId == 'clutch.panel' && webviewSection == 'project'",
+          "group": "1_edit@2"
+        },
+        {
+          "command": "clutch.project.relink",
+          "when": "webviewId == 'clutch.panel' && webviewSection == 'project' && projectMissing",
+          "group": "1_edit@3"
+        },
+        {
+          "command": "clutch.project.remove",
+          "when": "webviewId == 'clutch.panel' && webviewSection == 'project'",
+          "group": "2_remove"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "clutch.project.rename",
+          "when": "false"
+        },
+        {
+          "command": "clutch.project.changeCategory",
+          "when": "false"
+        },
+        {
+          "command": "clutch.project.relink",
+          "when": "false"
+        },
+        {
+          "command": "clutch.project.remove",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Clutch",
+      "properties": {
+        "clutch.categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "앱",
+            "웹",
+            "서버"
+          ],
+          "description": "프로젝트 카테고리 칩 목록"
+        },
+        "clutch.deck": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "type"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "버튼 이름"
+              },
+              "hint": {
+                "type": "string",
+                "description": "버튼 아래 보조 설명"
+              },
+              "icon": {
+                "type": "string",
+                "description": "버튼 앞에 붙는 글자 아이콘"
+              },
+              "type": {
+                "enum": [
+                  "terminal",
+                  "command",
+                  "open",
+                  "device"
+                ]
+              },
+              "run": {
+                "type": "string",
+                "description": "terminal: 새 터미널에서 실행할 명령"
+              },
+              "terminalName": {
+                "type": "string",
+                "description": "terminal: 터미널 이름. ${folder}는 열린 폴더 이름"
+              },
+              "command": {
+                "type": "string",
+                "description": "command: 실행할 VS Code 명령 ID"
+              },
+              "args": {
+                "type": "array",
+                "description": "command: 명령 인자"
+              },
+              "path": {
+                "type": "string",
+                "description": "open: 에디터로 열 파일. 상대 경로는 열린 폴더 기준"
+              },
+              "app": {
+                "type": "string",
+                "description": "open: 실행할 외부 앱. macOS는 open -a, Windows는 start에 넘김"
+              },
+              "platform": {
+                "enum": [
+                  "ios",
+                  "android"
+                ],
+                "description": "device: 대상 플랫폼"
+              }
+            }
+          },
+          "default": [
+            {
+              "label": "claude",
+              "hint": "새 터미널",
+              "icon": ">_",
+              "type": "terminal",
+              "run": "claude",
+              "terminalName": "claude · ${folder}"
+            },
+            {
+              "label": "iOS 실행",
+              "icon": ">_",
+              "type": "device",
+              "platform": "ios"
+            },
+            {
+              "label": "Android 실행",
+              "icon": ">_",
+              "type": "device",
+              "platform": "android"
+            }
+          ],
+          "description": "덱 버튼 목록"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc -p . && tsc -p src/ui/webview",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "test": "vitest run",
+    "package": "pnpm build && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
+    "@types/vscode": "^1.146.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-prettier": "^5.5.7",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
