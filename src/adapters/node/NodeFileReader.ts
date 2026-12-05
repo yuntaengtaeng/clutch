@@ -1,0 +1,14 @@
+import { stat } from 'node:fs/promises';
+
+import type { FileReader } from '../../core/ports/FileReader';
+
+export const createNodeFileReader = (): FileReader => ({
+  exists: async (path) => {
+    try {
+      await stat(path);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+});

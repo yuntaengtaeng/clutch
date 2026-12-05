@@ -1,0 +1,127 @@
+body {
+  padding: 0 8px 12px;
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.section {
+  margin-top: 12px;
+}
+
+.section-title {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--vscode-descriptionForeground);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.chip {
+  padding: 2px 10px;
+  border: 1px solid var(--vscode-widget-border, transparent);
+  border-radius: 999px;
+  background: var(--vscode-badge-background);
+  color: var(--vscode-badge-foreground);
+}
+
+.chip.selected {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.cards {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.card {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 96px;
+  padding: 8px 10px;
+  border: 1px solid var(--vscode-widget-border, transparent);
+  border-radius: 6px;
+  background: var(--vscode-editorWidget-background);
+  text-align: left;
+}
+
+.card:hover,
+.deck-button:hover:not(:disabled) {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.card.open {
+  border-color: var(--vscode-focusBorder);
+}
+
+.card.missing {
+  opacity: 0.5;
+}
+
+.card.add {
+  justify-content: center;
+  color: var(--vscode-descriptionForeground);
+  border-style: dashed;
+}
+
+.card-name {
+  font-weight: 600;
+}
+
+.card-sub,
+.deck-hint {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.deck {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.deck-button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--vscode-widget-border, transparent);
+  border-radius: 6px;
+  background: var(--vscode-editorWidget-background);
+  text-align: left;
+}
+
+.deck-icon {
+  font-family: var(--vscode-editor-font-family);
+  color: var(--vscode-textLink-foreground);
+}
+
+.deck-label {
+  font-weight: 600;
+}
