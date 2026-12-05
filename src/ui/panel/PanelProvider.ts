@@ -23,7 +23,6 @@ import type { FileReader } from '../../core/ports/FileReader';
 import type { SessionView } from '../../core/sessions/session';
 import type { SettingsStore } from '../../core/ports/SettingsStore';
 import type {
-  EnvGroupCard,
   McpCard,
   FromWebview,
   PanelState,
@@ -106,15 +105,9 @@ export const createPanelProvider = (deps: PanelDeps) => {
 
   const buildState = async (): Promise<PanelState> => {
     const projects = deps.projects.load();
-    const [missing, mcp] = await Promise.all([
-      Promise.all(
-        projects.map(
-          async (project) => !(await deps.files.exists(project.path)),
-        ),
-      ),
-      loadMcpRows(deps.mcp, deps.deck.workspace.currentFolder()?.path),
-    ]);
-    deps.onCounts({ mcp: mcp.length });
+    const missing = await Promise.all(
+      projects.map(async (project) => !(await deps.files.exists(project.path))),
+    );
     return {
       categories: parseCategories(deps.settings.read('categories')),
       projects: projects.map((project, index) => ({
@@ -207,39 +200,46 @@ export const createPanelProvider = (deps: PanelDeps) => {
     await refreshServers();
   };
 
-  // 설치 도구 목록은 몇 초 걸려 창마다 한 번 읽고 새로고침 버튼으로만 다시 읽기
-  let mcp: Promise<McpCard[]> | undefined;
-  const loadMcpCards = async (): Promise<McpCard[]> => {
-    const rows = await loadMcpRows(
-      deps.mcp,
-      deps.deck.workspace.currentFolder()?.path,
-    );
-    deps.onCounts({ mcp: rows.length });
-    return rows.map(({ name, source, file, status }) => ({
-      name,
-      sourceLabel: source && MCP_SOURCE_LABELS[source],
-      status,
-      statusLabel: status && MCP_STATUS_LABELS[status],
-      file,
-    }));
-  };
-  // claude mcp list가 서버마다 접속해 보느라 수 초 걸려 환경 목록과 같은 방식으로 캐시
-  const postMcp = async (reload: boolean): Promise<void> => {
-    if (reload || mcp === undefined) {
-      mcp = loadMcpCards();
-      await post({ type: 'mcp', servers: undefined });
-    }
-    await post({ type: 'mcp', servers: await mcp });
+  /**
+   * 수 초 걸리는 목록(claude mcp list, 설치 도구)은 창마다 한 번 읽고 새로고침 때만 다시 읽기
+   * 다시 읽는 동안 undefined를 보내 웹뷰가 스켈레톤 표시
+   */
+  const cachedList = <T>(
+    load: () => Promise<T>,
+    send: (value: T | undefined) => Promise<void>,
+  ) => {
+    let cache: Promise<T> | undefined;
+    return async (reload: boolean): Promise<void> => {
+      if (reload || cache === undefined) {
+        cache = load();
+        await send(undefined);
+      }
+      await send(await cache);
+    };
   };
 
-  let environment: Promise<EnvGroupCard[]> | undefined;
-  const postEnvironment = async (reload: boolean): Promise<void> => {
-    if (reload || environment === undefined) {
-      environment = loadEnvironment(deps.env);
-      await post({ type: 'environment', groups: undefined });
-    }
-    await post({ type: 'environment', groups: await environment });
-  };
+  const postMcp = cachedList(
+    async (): Promise<McpCard[]> => {
+      const rows = await loadMcpRows(
+        deps.mcp,
+        deps.deck.workspace.currentFolder()?.path,
+      );
+      deps.onCounts({ mcp: rows.length });
+      return rows.map(({ name, source, file, status }) => ({
+        name,
+        sourceLabel: source && MCP_SOURCE_LABELS[source],
+        status,
+        statusLabel: status && MCP_STATUS_LABELS[status],
+        file,
+      }));
+    },
+    (servers) => post({ type: 'mcp', servers }),
+  );
+
+  const postEnvironment = cachedList(
+    () => loadEnvironment(deps.env),
+    (groups) => post({ type: 'environment', groups }),
+  );
 
   const runDeck = async (index: number): Promise<void> => {
     const button = readDeck()[index];

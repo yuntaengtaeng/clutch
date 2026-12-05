@@ -11,13 +11,17 @@ const STATUS_TEXTS: readonly [string, McpStatus][] = [
   ['Failed', 'failed'],
 ];
 
+/** 깨진 기호는 길이와 공백 여부가 일정하지 않아 " - " 뒤 몇 글자 안에서 상태 문구 탐색 */
+const STATUS_LINE = new RegExp(
+  `^(.+?): .* - .{0,8}?(${STATUS_TEXTS.map(([text]) => text).join('|')})`,
+);
+
 /** claude mcp list 출력 파싱, 한 줄이 "이름: 주소나 명령 - 기호 상태 설명", 플러그인 이름(plugin:a:b)에도 콜론이 있어 첫 ": "까지를 이름으로 사용 */
 export const parseMcpList = (
   output: string,
 ): { name: string; status: McpStatus }[] =>
   output.split(/\r?\n/).flatMap((line) => {
-    const match =
-      /^(.+?): .* - \S* ?(Connected|Needs authentication|Failed)/.exec(line);
+    const match = STATUS_LINE.exec(line);
     const status = STATUS_TEXTS.find(([text]) => text === match?.[2])?.[1];
     return match?.[1] && status ? [{ name: match[1], status }] : [];
   });

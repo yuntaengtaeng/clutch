@@ -1,10 +1,10 @@
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { readSessionRecord } from '../adapters/node/NodeSessionSource';
 import { runCommand } from '../adapters/node/runCommand';
 import { isRecord } from '../core/isRecord';
 import {
-  parseSessionRecord,
   statusForHookEvent,
   type SessionRecord,
 } from '../core/sessions/session';
@@ -48,16 +48,6 @@ const ancestorPids = async (start: number): Promise<number[]> => {
   return ancestorsOf(start, [msys, windows], MAX_DEPTH);
 };
 
-const readPrevious = async (
-  file: string,
-): Promise<SessionRecord | undefined> => {
-  try {
-    return parseSessionRecord(JSON.parse(await readFile(file, 'utf8')));
-  } catch {
-    return undefined;
-  }
-};
-
 const main = async (): Promise<void> => {
   const stateDir = process.argv[2];
   const input: unknown = JSON.parse(await readStdin());
@@ -71,7 +61,7 @@ const main = async (): Promise<void> => {
     await rm(file, { force: true });
     return;
   }
-  const previous = await readPrevious(file);
+  const previous = await readSessionRecord(file);
   const record: SessionRecord = {
     sessionId,
     cwd: typeof input.cwd === 'string' ? input.cwd : (previous?.cwd ?? ''),

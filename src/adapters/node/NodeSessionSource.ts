@@ -12,7 +12,9 @@ import {
 const STALE_MS = 7 * 24 * 60 * 60 * 1000;
 const DEBOUNCE_MS = 100;
 
-const readRecord = async (file: string): Promise<SessionRecord | undefined> => {
+export const readSessionRecord = async (
+  file: string,
+): Promise<SessionRecord | undefined> => {
   try {
     return parseSessionRecord(JSON.parse(await readFile(file, 'utf8')));
   } catch {
@@ -20,39 +22,40 @@ const readRecord = async (file: string): Promise<SessionRecord | undefined> => {
   }
 };
 
-export const createNodeSessionSource = (dir: string): SessionSource => ({
-  list: async () => {
-    mkdirSync(dir, { recursive: true });
-    const files = (await readdir(dir))
-      .filter((name) => name.endsWith('.json'))
-      .map((name) => path.join(dir, name));
-    const records = await Promise.all(files.map(readRecord));
-    const now = Date.now();
-    const fresh: SessionRecord[] = [];
-    await Promise.all(
-      records.map(async (record, index) => {
-        if (record === undefined) return;
-        if (now - record.updatedAt > STALE_MS) {
-          await rm(files[index]!, { force: true });
-          return;
-        }
-        fresh.push(record);
-      }),
-    );
-    return fresh;
-  },
-  onChange: (listener) => {
-    mkdirSync(dir, { recursive: true });
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const watcher = watch(dir, () => {
-      clearTimeout(timer);
-      timer = setTimeout(listener, DEBOUNCE_MS);
-    });
-    return {
-      dispose: () => {
+export const createNodeSessionSource = (dir: string): SessionSource => {
+  mkdirSync(dir, { recursive: true });
+  return {
+    list: async () => {
+      const files = (await readdir(dir))
+        .filter((name) => name.endsWith('.json'))
+        .map((name) => path.join(dir, name));
+      const records = await Promise.all(files.map(readSessionRecord));
+      const now = Date.now();
+      const fresh: SessionRecord[] = [];
+      await Promise.all(
+        records.map(async (record, index) => {
+          if (record === undefined) return;
+          if (now - record.updatedAt > STALE_MS) {
+            await rm(files[index]!, { force: true });
+            return;
+          }
+          fresh.push(record);
+        }),
+      );
+      return fresh;
+    },
+    onChange: (listener) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const watcher = watch(dir, () => {
         clearTimeout(timer);
-        watcher.close();
-      },
-    };
-  },
-});
+        timer = setTimeout(listener, DEBOUNCE_MS);
+      });
+      return {
+        dispose: () => {
+          clearTimeout(timer);
+          watcher.close();
+        },
+      };
+    },
+  };
+};

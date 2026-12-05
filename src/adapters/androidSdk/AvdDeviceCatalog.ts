@@ -72,8 +72,9 @@ export const createAvdDeviceCatalog = (sdkRoot: string): DeviceCatalog => {
     boot: async (name) => {
       if (!(await running()).has(name)) startDetached(emulator, ['-avd', name]);
       const deadline = Date.now() + BOOT_TIMEOUT_MS;
+      let serial: string | undefined;
       while (Date.now() < deadline) {
-        const serial = (await running()).get(name);
+        serial ??= (await running()).get(name);
         if (serial !== undefined && (await isBooted(serial))) return;
         await sleep(POLL_MS);
       }

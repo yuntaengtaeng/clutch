@@ -45,12 +45,13 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
     ]);
     const previous = new Map(sessions.map((item) => [item.sessionId, item]));
     sessions = linkSessions(records, terminals);
-    for (const session of waiting()) {
+    const waitingNow = waiting();
+    for (const session of waitingNow) {
       if (previous.get(session.sessionId)?.status !== 'waiting') {
         void notify(session);
       }
     }
-    const count = waiting().length;
+    const count = waitingNow.length;
     statusBar.text = `$(bell) Claude 답변 필요 ${count}`;
     if (count > 0) statusBar.show();
     else statusBar.hide();

@@ -1,4 +1,5 @@
 import { isRecord } from '../isRecord';
+import { parseJson } from '../parseJson';
 import type { Choice, ChoicePrompt } from '../ports/ChoicePrompt';
 import type { DeviceCatalog } from '../ports/DeviceCatalog';
 import type { FileReader } from '../ports/FileReader';
@@ -59,18 +60,14 @@ export const platformScripts = (
   packageJson: string | undefined,
   platform: DevicePlatform,
 ): string[] => {
-  try {
-    const parsed: unknown = JSON.parse(packageJson ?? '');
-    if (!isRecord(parsed) || !isRecord(parsed.scripts)) return [];
-    return Object.keys(parsed.scripts).filter((name) =>
-      name
-        .toLowerCase()
-        .split(/[^a-z]+/)
-        .includes(platform),
-    );
-  } catch {
-    return [];
-  }
+  const parsed = parseJson(packageJson);
+  if (!isRecord(parsed) || !isRecord(parsed.scripts)) return [];
+  return Object.keys(parsed.scripts).filter((name) =>
+    name
+      .toLowerCase()
+      .split(/[^a-z]+/)
+      .includes(platform),
+  );
 };
 
 const LOCKFILES: readonly [string, string][] = [

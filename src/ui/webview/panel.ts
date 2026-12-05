@@ -172,15 +172,11 @@ const renderDeckButton = (button: DeckCard): HTMLElement => {
 const renderDeck = (state: PanelState): HTMLElement =>
   section('덱', el('div', 'deck', ...state.deck.map(renderDeckButton)));
 
-const renderMcpRow = (server: McpCard): HTMLElement => {
-  const children = [
-    el('span', 'list-title', server.name),
-    el('span', 'list-detail', server.sourceLabel ?? ''),
-    server.statusLabel === undefined
-      ? ''
-      : el('span', `status mcp-${server.status ?? ''}`, server.statusLabel),
-  ];
-  const { file } = server;
+/** 파일이 있으면 누르면 여는 행, 없으면 표시만 */
+const fileRow = (
+  file: string | undefined,
+  ...children: (Node | string)[]
+): HTMLElement => {
   if (file === undefined) return el('div', 'list-row', ...children);
   const row = el('button', 'list-row', ...children);
   row.title = file;
@@ -189,6 +185,25 @@ const renderMcpRow = (server: McpCard): HTMLElement => {
   );
   return row;
 };
+
+/** 제목만 보이는 접힌 그룹 */
+const foldGroup = (summary: string, rows: HTMLElement[]): HTMLElement =>
+  el(
+    'details',
+    'env-group',
+    el('summary', 'env-summary', summary),
+    el('div', 'list', ...rows),
+  );
+
+const renderMcpRow = (server: McpCard): HTMLElement =>
+  fileRow(
+    server.file,
+    el('span', 'list-title', server.name),
+    el('span', 'list-detail', server.sourceLabel ?? ''),
+    server.statusLabel === undefined
+      ? ''
+      : el('span', `status mcp-${server.status ?? ''}`, server.statusLabel),
+  );
 
 /** 출처별 접힌 그룹, 제목에 연결된 수와 전체 수 */
 const groupMcp = (servers: McpCard[]): HTMLElement[] => {
@@ -202,12 +217,7 @@ const groupMcp = (servers: McpCard[]): HTMLElement[] => {
     const counts = items.some((item) => item.status !== undefined)
       ? `${connected.length}/${items.length}`
       : String(items.length);
-    return el(
-      'details',
-      'env-group',
-      el('summary', 'env-summary', `${title} ${counts}`),
-      el('div', 'list', ...items.map(renderMcpRow)),
-    );
+    return foldGroup(`${title} ${counts}`, items.map(renderMcpRow));
   });
 };
 
@@ -364,33 +374,19 @@ const renderServers = (servers: ServerCard[], failed: boolean): void => {
   );
 };
 
-const renderEnvItem = (item: EnvGroupCard['items'][number]): HTMLElement => {
-  const children = [
+const renderEnvItem = (item: EnvGroupCard['items'][number]): HTMLElement =>
+  fileRow(
+    item.file,
     el('span', 'list-title', item.name),
     el('span', 'list-detail', item.detail ?? ''),
-  ];
-  const { file } = item;
-  if (file === undefined) return el('div', 'list-row', ...children);
-  const row = el('button', 'list-row', ...children);
-  row.title = file;
-  row.addEventListener('click', () =>
-    vscode.postMessage({ type: 'openFile', path: file }),
   );
-  return row;
-};
 
 const renderEnvGroup = (group: EnvGroupCard): HTMLElement =>
-  el(
-    'details',
-    'env-group',
-    el(
-      'summary',
-      'env-summary',
-      group.failed
-        ? `${group.title} (읽지 못함)`
-        : `${group.title} ${group.items.length}`,
-    ),
-    el('div', 'list', ...group.items.map(renderEnvItem)),
+  foldGroup(
+    group.failed
+      ? `${group.title} (읽지 못함)`
+      : `${group.title} ${group.items.length}`,
+    group.items.map(renderEnvItem),
   );
 
 const renderEnvironment = (groups: EnvGroupCard[] | undefined): void => {
@@ -426,12 +422,8 @@ window.addEventListener('message', (event: MessageEvent<ToWebview>) => {
   }
 });
 
-for (const [area, title, rows] of [
-  [serverArea, '서버', 2],
-  [mcpArea, 'MCP', 4],
-  [envArea, '환경', 3],
-] as const) {
-  area.replaceChildren(section(title, skeleton(rows)));
-}
+serverArea.replaceChildren(section('서버', skeleton(2)));
+renderMcp(undefined);
+renderEnvironment(undefined);
 
 vscode.postMessage({ type: 'ready' });

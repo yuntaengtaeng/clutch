@@ -2,6 +2,7 @@ import type { ManualTerminalNames } from '../ports/ManualTerminalNames';
 import type { SettingsStore } from '../ports/SettingsStore';
 import type { Subscription, TerminalGateway } from '../ports/TerminalGateway';
 import type { WorkspaceGateway } from '../ports/WorkspaceGateway';
+import { NO_FOLDER_NAME } from '../deck/runDeckButton';
 import { autoNameFor, parseNameRules } from './nameRules';
 
 export interface TerminalNamingDeps {
@@ -10,8 +11,6 @@ export interface TerminalNamingDeps {
   manual: ManualTerminalNames;
   workspace: Pick<WorkspaceGateway, 'currentFolder'>;
 }
-
-const NO_FOLDER_NAME = '폴더 없음';
 
 export const startTerminalNaming = (deps: TerminalNamingDeps): Subscription =>
   deps.terminals.onCommandStart((terminal, commandLine) => {

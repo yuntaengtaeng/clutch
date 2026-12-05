@@ -38,9 +38,7 @@ import {
 
 const VIEW_CONTAINER_ID = 'clutch';
 
-export const activate = async (
-  context: vscode.ExtensionContext,
-): Promise<void> => {
+export const activate = (context: vscode.ExtensionContext): void => {
   const os = selectOsAdapters();
   const settings = createVscodeSettingsStore();
   const files = createNodeFileReader();
@@ -172,7 +170,9 @@ export const activate = async (
   );
 
   // 익스텐션을 업데이트하면 설치된 hook도 새 스크립트로 실행되도록 사본 교체
-  if (await hooksInstalled(claudeSettings)) await syncHookScript(hookDeps);
+  void (async () => {
+    if (await hooksInstalled(claudeSettings)) await syncHookScript(hookDeps);
+  })();
   void sessions.refresh();
   void vscode.commands.executeCommand(
     `workbench.view.extension.${VIEW_CONTAINER_ID}`,

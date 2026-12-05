@@ -1,4 +1,6 @@
 import { isRecord } from '../isRecord';
+import { parseJson } from '../parseJson';
+import { normalizePath } from '../servers/serverList';
 import type { FileReader } from '../ports/FileReader';
 import type { McpStatus, McpStatusSource } from '../ports/McpStatusSource';
 
@@ -22,11 +24,8 @@ export interface McpDeps {
 const CONNECTOR_PREFIX = 'claude.ai ';
 
 /** ~/.claude.json의 projects 키는 같은 폴더가 \\와 / 두 형식으로 섞여 있어 맞춰서 비교 */
-const samePath = (a: string, b: string): boolean => {
-  const normalize = (path: string): string =>
-    path.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase();
-  return normalize(a) === normalize(b);
-};
+const samePath = (a: string, b: string): boolean =>
+  normalizePath(a) === normalizePath(b);
 
 const serverNames = (raw: unknown): string[] =>
   isRecord(raw) && isRecord(raw.mcpServers) ? Object.keys(raw.mcpServers) : [];
@@ -83,14 +82,6 @@ export const activeMcpServers = (
       )
       .map((name) => ({ name, source: 'project' as const })),
   ];
-};
-
-const parseJson = (text: string | undefined): unknown => {
-  try {
-    return JSON.parse(text ?? '');
-  } catch {
-    return undefined;
-  }
 };
 
 const loadConfigRows = async (

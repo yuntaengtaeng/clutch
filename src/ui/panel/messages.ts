@@ -1,3 +1,6 @@
+import type { McpStatus } from '../../core/ports/McpStatusSource';
+import type { SessionStatus } from '../../core/sessions/session';
+
 export interface ProjectCard {
   id: string;
   name: string;
@@ -23,7 +26,7 @@ export interface ServerCard {
 
 export interface SessionCard {
   terminalId: string;
-  status: 'working' | 'waiting' | 'done';
+  status: SessionStatus;
   title: string;
   folder: string;
 }
@@ -31,7 +34,7 @@ export interface SessionCard {
 export interface McpCard {
   name: string;
   sourceLabel?: string;
-  status?: 'connected' | 'needsAuth' | 'failed';
+  status?: McpStatus;
   statusLabel?: string;
   file?: string;
 }
