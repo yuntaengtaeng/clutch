@@ -8,6 +8,7 @@ import {
   statusForHookEvent,
   type SessionRecord,
 } from '../core/sessions/session';
+import { ancestorsOf, parseMsysParents, parseParentTable } from './processTree';
 
 /** Claude Code hook으로 실행, 인자로 받은 폴더에 세션별 상태 파일 기록. 어떤 오류도 Claude 동작을 막지 않도록 출력 없이 종료 */
 const MAX_DEPTH = 16;
@@ -18,32 +19,33 @@ const readStdin = async (): Promise<string> => {
   return Buffer.concat(chunks).toString('utf8');
 };
 
-const readProcessTable = async (): Promise<Map<number, number>> => {
-  const output =
+const readProcessTable = async (): Promise<Map<number, number>> =>
+  parseParentTable(
     process.platform === 'win32'
       ? await runCommand('powershell', [
           '-NoProfile',
           '-Command',
           'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId)" }',
         ])
-      : await runCommand('ps', ['-A', '-o', 'pid=', '-o', 'ppid=']);
-  const parents = new Map<number, number>();
-  for (const line of output.split(/\r?\n/)) {
-    const [pid, ppid] = line.trim().split(/\s+/).map(Number);
-    if (pid !== undefined && ppid !== undefined) parents.set(pid, ppid);
+      : await runCommand('ps', ['-A', '-o', 'pid=', '-o', 'ppid=']),
+  );
+
+/** Git Bash에서 실행한 claude만 해당, ps가 없는 환경(PowerShell 등)은 빈 표 */
+const readMsysParents = async (): Promise<Map<number, number>> => {
+  if (process.platform !== 'win32') return new Map();
+  try {
+    return parseMsysParents(await runCommand('ps', ['-l']));
+  } catch {
+    return new Map();
   }
-  return parents;
 };
 
 const ancestorPids = async (start: number): Promise<number[]> => {
-  const parents = await readProcessTable();
-  const pids: number[] = [];
-  let current: number | undefined = start;
-  while (current !== undefined && current > 0 && pids.length < MAX_DEPTH) {
-    pids.push(current);
-    current = parents.get(current);
-  }
-  return pids;
+  const [msys, windows] = await Promise.all([
+    readMsysParents(),
+    readProcessTable(),
+  ]);
+  return ancestorsOf(start, [msys, windows], MAX_DEPTH);
 };
 
 const readPrevious = async (
@@ -75,7 +77,7 @@ const main = async (): Promise<void> => {
     cwd: typeof input.cwd === 'string' ? input.cwd : (previous?.cwd ?? ''),
     status,
     updatedAt: Date.now(),
-    pids: previous?.pids ?? (await ancestorPids(process.ppid)),
+    pids: previous?.pids ?? (await ancestorPids(process.pid)),
   };
   await mkdir(stateDir, { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;

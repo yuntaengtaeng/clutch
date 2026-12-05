@@ -8,7 +8,7 @@ export interface SessionRecord {
   cwd: string;
   status: SessionStatus;
   updatedAt: number;
-  /** hook 프로세스의 조상 PID, 터미널 셸 PID와 비교해 세션이 뜬 터미널 확인 */
+  /** hook 프로세스와 그 조상 PID, 터미널 셸 PID와 비교해 세션이 뜬 터미널 확인 */
   pids: number[];
 }
 
