@@ -216,7 +216,8 @@
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
-    "package": "pnpm build && vsce package --no-dependencies"
+    "package": "pnpm build && vsce package --no-dependencies",
+    "dev:host": "pnpm build && node scripts/dev-host.mts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
