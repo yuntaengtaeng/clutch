@@ -1,20 +1,11 @@
-:root {
-  --clutch-color-bg: #000000;
-  --clutch-color-surface: #121212;
-  --clutch-color-surface-hover: #1c1c1c;
-  --clutch-color-border: #2a2a2a;
-  --clutch-color-text: #ffffff;
-  --clutch-color-text-muted: #8a8a8a;
-  --clutch-color-accent: #a9ff3c;
-  --clutch-color-on-accent: #000000;
-}
+@import './tokens.css';
 
 body {
-  padding: 0 8px 12px;
+  padding: 0 var(--clutch-space-2) var(--clutch-space-3);
   background: var(--clutch-color-bg);
   color: var(--clutch-color-text);
   font-family: var(--vscode-font-family);
-  font-size: var(--vscode-font-size);
+  font-size: var(--clutch-font-size-sm);
 }
 
 button {
@@ -29,12 +20,12 @@ button:disabled {
 }
 
 .section {
-  margin-top: 12px;
+  margin-top: var(--clutch-space-3);
 }
 
 .section-title {
-  margin: 0 0 6px;
-  font-size: 11px;
+  margin: 0 0 var(--clutch-space-2);
+  font-size: var(--clutch-font-size-sm);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--clutch-color-text-muted);
@@ -43,14 +34,14 @@ button:disabled {
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 6px;
+  gap: var(--clutch-space-1);
+  margin-bottom: var(--clutch-space-2);
 }
 
 .chip {
-  padding: 2px 10px;
-  border: 1px solid var(--clutch-color-border);
-  border-radius: 999px;
+  padding: var(--clutch-space-1) var(--clutch-space-3);
+  border: var(--clutch-border-width) solid var(--clutch-color-border);
+  border-radius: var(--clutch-radius-full);
   background: transparent;
   color: var(--clutch-color-text-muted);
 }
@@ -68,9 +59,9 @@ button:disabled {
 
 .cards {
   display: flex;
-  gap: 6px;
+  gap: var(--clutch-space-2);
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding-bottom: var(--clutch-space-1);
 }
 
 .card {
@@ -78,11 +69,11 @@ button:disabled {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  min-width: 96px;
-  padding: 8px 10px;
-  border: 1px solid var(--clutch-color-border);
-  border-radius: 6px;
+  gap: var(--clutch-space-1);
+  min-width: var(--clutch-size-card-min);
+  padding: var(--clutch-space-2) var(--clutch-space-3);
+  border: var(--clutch-border-width) solid var(--clutch-color-border);
+  border-radius: var(--clutch-radius-md);
   background: var(--clutch-color-surface);
   text-align: left;
 }
@@ -112,25 +103,24 @@ button:disabled {
 
 .card-sub,
 .deck-hint {
-  font-size: 11px;
   color: var(--clutch-color-text-muted);
 }
 
 .deck {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: var(--clutch-space-2);
 }
 
 .deck-button {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: var(--clutch-space-1);
   min-width: 0;
-  padding: 8px;
-  border: 1px solid var(--clutch-color-border);
-  border-radius: 6px;
+  padding: var(--clutch-space-2);
+  border: var(--clutch-border-width) solid var(--clutch-color-border);
+  border-radius: var(--clutch-radius-md);
   background: var(--clutch-color-surface);
   text-align: left;
 }

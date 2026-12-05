@@ -216,8 +216,8 @@
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc -p . && tsc -p src/ui/webview",
-    "lint": "eslint . --max-warnings 0",
-    "lint:fix": "eslint . --fix",
+    "lint": "eslint . --max-warnings 0 && stylelint \"src/**/*.css\"",
+    "lint:fix": "eslint . --fix && stylelint \"src/**/*.css\" --fix",
     "test": "vitest run",
     "package": "pnpm build && vsce package --no-dependencies",
     "dev:host": "pnpm build && node scripts/dev-host.mts"
@@ -235,6 +235,7 @@
     "eslint-plugin-prettier": "^5.5.7",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
+    "stylelint": "^18.2.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"

@@ -1,0 +1,26 @@
+:root {
+  --clutch-color-bg: #000000;
+  --clutch-color-surface: #121212;
+  --clutch-color-surface-hover: #1c1c1c;
+  --clutch-color-border: #2a2a2a;
+  --clutch-color-text: #ffffff;
+  --clutch-color-text-muted: #8a8a8a;
+  --clutch-color-accent: #a9ff3c;
+  --clutch-color-on-accent: #000000;
+
+  --clutch-space-1: 4px;
+  --clutch-space-2: 8px;
+  --clutch-space-3: 12px;
+  --clutch-space-4: 16px;
+
+  --clutch-radius-md: 8px;
+  --clutch-radius-full: 999px;
+
+  --clutch-border-width: 1px;
+
+  --clutch-font-size-sm: 12px;
+  --clutch-font-size-md: 16px;
+  --clutch-font-size-lg: 20px;
+
+  --clutch-size-card-min: 96px;
+}
