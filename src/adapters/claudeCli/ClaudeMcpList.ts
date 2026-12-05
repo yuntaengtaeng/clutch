@@ -4,24 +4,21 @@ import type {
 } from '../../core/ports/McpStatusSource';
 import { runCommand } from '../node/runCommand';
 
-const STATUS_MARKS: Record<string, McpStatus> = {
-  '✔': 'connected',
-  '✓': 'connected',
-  '!': 'needsAuth',
-  '✘': 'failed',
-  '✗': 'failed',
-};
+/** 상태 앞의 체크, 엑스 기호는 콘솔 코드 페이지에 따라 깨져서 영문 문구로 판별 */
+const STATUS_TEXTS: readonly [string, McpStatus][] = [
+  ['Connected', 'connected'],
+  ['Needs authentication', 'needsAuth'],
+  ['Failed', 'failed'],
+];
 
-/**
- * claude mcp list 출력 파싱, 한 줄이 "이름: 주소나 명령 - 표시 상태 설명"
- * 플러그인 서버 이름(plugin:a:b)에도 콜론이 있어 첫 ": "까지를 이름으로 사용
- */
+/** claude mcp list 출력 파싱, 한 줄이 "이름: 주소나 명령 - 기호 상태 설명", 플러그인 이름(plugin:a:b)에도 콜론이 있어 첫 ": "까지를 이름으로 사용 */
 export const parseMcpList = (
   output: string,
 ): { name: string; status: McpStatus }[] =>
   output.split(/\r?\n/).flatMap((line) => {
-    const match = /^(.+?): .* - (\S+) /.exec(line);
-    const status = match && STATUS_MARKS[match[2] ?? ''];
+    const match =
+      /^(.+?): .* - \S* ?(Connected|Needs authentication|Failed)/.exec(line);
+    const status = STATUS_TEXTS.find(([text]) => text === match?.[2])?.[1];
     return match?.[1] && status ? [{ name: match[1], status }] : [];
   });
 
