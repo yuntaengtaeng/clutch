@@ -23,6 +23,7 @@ import { createPanelProvider, PANEL_VIEW_ID } from './ui/panel/PanelProvider';
 import { createProjectActions } from './ui/panel/projectActions';
 import { installClaudeHooks } from './ui/sessions/installClaudeHooks';
 import { createSessionMonitor } from './ui/sessions/sessionMonitor';
+import { createStatusSummary } from './ui/statusSummary';
 import { renameTerminalByPrompt } from './ui/terminalActions';
 
 const VIEW_CONTAINER_ID = 'clutch';
@@ -37,6 +38,9 @@ export const activate = (context: vscode.ExtensionContext): void => {
     context.globalState,
   );
 
+  const summary = createStatusSummary(
+    `workbench.view.extension.${VIEW_CONTAINER_ID}`,
+  );
   const sessionStateDir = vscode.Uri.joinPath(
     context.globalStorageUri,
     'sessions',
@@ -44,7 +48,10 @@ export const activate = (context: vscode.ExtensionContext): void => {
   const sessions = createSessionMonitor({
     source: createNodeSessionSource(sessionStateDir.fsPath),
     terminals,
-    onUpdate: (views) => void panel.postSessions(views),
+    onUpdate: (views) => {
+      summary.update({ sessions: views.length });
+      void panel.postSessions(views);
+    },
   });
 
   const projects = createProjectActions({
@@ -74,6 +81,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     servers: { scanner: os.scanner, processes: os.processes },
     mcp: { files, home: homedir() },
     env: { inventories: os.packages, files, home: homedir() },
+    onCounts: summary.update,
     sessions: {
       current: sessions.current,
       showTerminal: terminals.show,
@@ -88,6 +96,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
       action(menu.projectId);
 
   context.subscriptions.push(
+    summary,
     terminals,
     startTerminalNaming({
       terminals,

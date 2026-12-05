@@ -41,6 +41,7 @@ export interface PanelDeps {
   servers: ServerListDeps;
   mcp: McpDeps;
   env: EnvDeps;
+  onCounts: (counts: { servers?: number; mcp?: number }) => void;
   sessions: {
     current: () => SessionView[];
     showTerminal: (terminalId: string) => void;
@@ -101,6 +102,7 @@ export const createPanelProvider = (deps: PanelDeps) => {
       ),
       loadMcpRows(deps.mcp, deps.deck.workspace.currentFolder()?.path),
     ]);
+    deps.onCounts({ mcp: mcp.length });
     return {
       categories: parseCategories(deps.settings.read('categories')),
       projects: projects.map((project, index) => ({
@@ -167,6 +169,7 @@ export const createPanelProvider = (deps: PanelDeps) => {
         title: row.projectName ?? row.processName,
         detail: `${row.processName} · PID ${row.pid}`,
       }));
+      deps.onCounts({ servers: servers.length });
       await post({ type: 'servers', servers, failed: false });
     } catch {
       await post({ type: 'servers', servers: [], failed: true });
