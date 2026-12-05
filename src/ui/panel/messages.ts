@@ -21,6 +21,13 @@ export interface ServerCard {
   detail: string;
 }
 
+export interface SessionCard {
+  terminalId: string;
+  status: 'working' | 'waiting' | 'done';
+  title: string;
+  folder: string;
+}
+
 export interface PanelState {
   categories: string[];
   projects: ProjectCard[];
@@ -37,7 +44,8 @@ export interface ProjectMenuContext {
 
 export type ToWebview =
   | { type: 'state'; state: PanelState }
-  | { type: 'servers'; servers: ServerCard[]; failed: boolean };
+  | { type: 'servers'; servers: ServerCard[]; failed: boolean }
+  | { type: 'sessions'; sessions: SessionCard[] };
 
 export type FromWebview =
   | { type: 'ready' }
@@ -45,4 +53,6 @@ export type FromWebview =
   | { type: 'openProject'; id: string; newWindow: boolean }
   | { type: 'runDeck'; index: number }
   | { type: 'openServer'; port: number }
-  | { type: 'killServer'; server: ServerCard };
+  | { type: 'killServer'; server: ServerCard }
+  | { type: 'showTerminal'; terminalId: string }
+  | { type: 'nextWaitingSession' };

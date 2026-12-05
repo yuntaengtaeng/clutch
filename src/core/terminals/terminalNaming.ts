@@ -5,7 +5,7 @@ import type { WorkspaceGateway } from '../ports/WorkspaceGateway';
 import { autoNameFor, parseNameRules } from './nameRules';
 
 export interface TerminalNamingDeps {
-  terminals: TerminalGateway;
+  terminals: Pick<TerminalGateway, 'list' | 'onCommandStart' | 'rename'>;
   settings: SettingsStore;
   manual: ManualTerminalNames;
   workspace: Pick<WorkspaceGateway, 'currentFolder'>;

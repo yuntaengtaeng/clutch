@@ -94,7 +94,8 @@ export default defineConfig(
   {
     // OS 분기는 한 곳에서만
     files: ['src/**/*.ts'],
-    ignores: ['src/composition/selectOsAdapters.ts'],
+    // hook 스크립트는 Claude Code가 따로 실행하는 별도 프로그램
+    ignores: ['src/composition/selectOsAdapters.ts', 'src/hook/**'],
     rules: {
       'no-restricted-properties': [
         'error',
@@ -199,7 +200,7 @@ export default defineConfig(
     plugins: { clutch: clutchPlugin },
     rules: {
       // 주석의 서술형 어미(-ㅁ, -다) 금지
-      'clutch/comment-noun-ending': 'error',
+      'clutch/comment-noun-ending': ['error', { nouns: ['프로그램'] }],
       'clutch/comment-punctuation': 'error',
     },
   },

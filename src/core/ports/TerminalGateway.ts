@@ -21,6 +21,9 @@ export interface TerminalGateway {
   onCommandStart: (
     listener: (terminal: TerminalRef, commandLine: string) => void,
   ) => Subscription;
+  show: (id: string) => void;
+  /** 터미널이 열리거나 닫힐 때 */
+  onListChange: (listener: () => void) => Subscription;
   /** reveal이 없으면 그 터미널이 활성 상태가 될 때 적용 */
   rename: (id: string, name: string, options?: { reveal: boolean }) => void;
 }

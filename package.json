@@ -75,6 +75,16 @@
         "command": "clutch.project.remove",
         "title": "목록에서 제거",
         "category": "Clutch"
+      },
+      {
+        "command": "clutch.installClaudeHooks",
+        "title": "Claude hooks 설치",
+        "category": "Clutch"
+      },
+      {
+        "command": "clutch.nextWaitingSession",
+        "title": "답변이 필요한 Claude 세션으로 이동",
+        "category": "Clutch"
       }
     ],
     "menus": {

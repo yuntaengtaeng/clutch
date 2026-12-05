@@ -13,6 +13,7 @@ import {
   type ServerListDeps,
 } from '../../core/servers/serverList';
 import type { FileReader } from '../../core/ports/FileReader';
+import type { SessionView } from '../../core/sessions/session';
 import type { SettingsStore } from '../../core/ports/SettingsStore';
 import type {
   FromWebview,
@@ -31,6 +32,11 @@ export interface PanelDeps {
   projects: ProjectActions;
   deck: DeckDeps;
   servers: ServerListDeps;
+  sessions: {
+    current: () => SessionView[];
+    showTerminal: (terminalId: string) => void;
+    showNextWaiting: () => void;
+  };
 }
 
 const SERVER_POLL_MS = 5_000;
@@ -111,6 +117,18 @@ export const createPanelProvider = (deps: PanelDeps) => {
     await view?.webview.postMessage(message);
   };
 
+  const postSessions = async (sessions: SessionView[]): Promise<void> => {
+    await post({
+      type: 'sessions',
+      sessions: sessions.map(({ terminalId, status, title, folder }) => ({
+        terminalId,
+        status,
+        title,
+        folder,
+      })),
+    });
+  };
+
   const refreshServers = async (): Promise<void> => {
     try {
       const rows = await loadServerRows(
@@ -163,6 +181,7 @@ export const createPanelProvider = (deps: PanelDeps) => {
     switch (message.type) {
       case 'ready':
         startPolling();
+        await postSessions(deps.sessions.current());
         return refresh();
       case 'addProject':
         return deps.projects.add();
@@ -176,6 +195,10 @@ export const createPanelProvider = (deps: PanelDeps) => {
         );
       case 'killServer':
         return killServer(message.server);
+      case 'showTerminal':
+        return deps.sessions.showTerminal(message.terminalId);
+      case 'nextWaitingSession':
+        return deps.sessions.showNextWaiting();
     }
   };
 
@@ -216,5 +239,5 @@ export const createPanelProvider = (deps: PanelDeps) => {
     },
   };
 
-  return { provider, refresh };
+  return { provider, refresh, postSessions };
 };

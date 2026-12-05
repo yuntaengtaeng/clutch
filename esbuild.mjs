@@ -11,6 +11,12 @@ const targets = [
     external: ['vscode'],
   },
   {
+    entryPoints: ['src/hook/claudeHook.ts'],
+    outfile: 'dist/clutch-claude-hook.js',
+    platform: 'node',
+    format: 'cjs',
+  },
+  {
     entryPoints: ['src/ui/webview/panel.ts', 'src/ui/webview/panel.css'],
     outdir: 'dist/webview',
     platform: 'browser',

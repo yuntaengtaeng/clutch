@@ -6,6 +6,7 @@ import type {
   ProjectCard,
   ProjectMenuContext,
   ServerCard,
+  SessionCard,
   ToWebview,
 } from '../panel/messages';
 
@@ -20,9 +21,14 @@ declare const acquireVsCodeApi: () => {
 };
 
 const vscode = acquireVsCodeApi();
-const mainArea = document.createElement('div');
+const bannerArea = document.createElement('div');
+const projectArea = document.createElement('div');
+const sessionArea = document.createElement('div');
+const deckArea = document.createElement('div');
 const serverArea = document.createElement('div');
-document.getElementById('root')?.append(mainArea, serverArea);
+document
+  .getElementById('root')
+  ?.append(bannerArea, projectArea, sessionArea, deckArea, serverArea);
 let panelState: PanelState | undefined;
 let category = vscode.getState()?.category ?? ALL_CATEGORY;
 
@@ -132,7 +138,8 @@ const render = (): void => {
   if (panelState === undefined) return;
   const known = [...panelState.categories, ALL_CATEGORY];
   if (!known.includes(category)) category = ALL_CATEGORY;
-  mainArea.replaceChildren(renderProjects(panelState), renderDeck(panelState));
+  projectArea.replaceChildren(renderProjects(panelState));
+  deckArea.replaceChildren(renderDeck(panelState));
 };
 
 const actionButton = (label: string, onClick: () => void): HTMLElement => {
@@ -160,6 +167,71 @@ const renderServerRow = (server: ServerCard): HTMLElement =>
     ),
   );
 
+const STATUS_LABELS: Record<SessionCard['status'], string> = {
+  waiting: '입력 대기',
+  working: '작업 중',
+  done: '완료',
+};
+
+const renderSessionRow = (session: SessionCard): HTMLElement => {
+  const row = el(
+    'button',
+    'session-row',
+    el(
+      'span',
+      `status status-${session.status}`,
+      STATUS_LABELS[session.status],
+    ),
+    el(
+      'span',
+      'session-info',
+      el('span', 'session-title', session.title),
+      el('span', 'session-folder', session.folder),
+    ),
+  );
+  row.addEventListener('click', () =>
+    vscode.postMessage({
+      type: 'showTerminal',
+      terminalId: session.terminalId,
+    }),
+  );
+  return row;
+};
+
+const renderBanner = (waiting: SessionCard[]): void => {
+  const first = waiting[0];
+  if (first === undefined) {
+    bannerArea.replaceChildren();
+    return;
+  }
+  const text =
+    waiting.length === 1
+      ? `${first.title} 답변 필요`
+      : `답변 필요 ${waiting.length}건`;
+  const banner = el(
+    'button',
+    'banner',
+    el('span', 'banner-text', text),
+    el('span', 'banner-action', '이동'),
+  );
+  banner.addEventListener('click', () =>
+    vscode.postMessage({ type: 'nextWaitingSession' }),
+  );
+  bannerArea.replaceChildren(banner);
+};
+
+const renderSessions = (sessions: SessionCard[]): void => {
+  renderBanner(sessions.filter((session) => session.status === 'waiting'));
+  sessionArea.replaceChildren(
+    sessions.length === 0
+      ? ''
+      : section(
+          '세션',
+          el('div', 'session-list', ...sessions.map(renderSessionRow)),
+        ),
+  );
+};
+
 const renderServers = (servers: ServerCard[], failed: boolean): void => {
   const empty = failed ? '포트 목록을 읽지 못함' : '실행 중인 개발 서버 없음';
   serverArea.replaceChildren(
@@ -180,6 +252,9 @@ window.addEventListener('message', (event: MessageEvent<ToWebview>) => {
       return;
     case 'servers':
       renderServers(event.data.servers, event.data.failed);
+      return;
+    case 'sessions':
+      renderSessions(event.data.sessions);
       return;
   }
 });

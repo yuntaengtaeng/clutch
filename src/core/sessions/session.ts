@@ -1,0 +1,121 @@
+import { isRecord } from '../isRecord';
+import type { TerminalRef } from '../ports/TerminalGateway';
+
+export type SessionStatus = 'working' | 'waiting' | 'done';
+
+export interface SessionRecord {
+  sessionId: string;
+  cwd: string;
+  status: SessionStatus;
+  updatedAt: number;
+  /** hook 프로세스의 조상 PID, 터미널 셸 PID와 비교해 세션이 뜬 터미널 확인 */
+  pids: number[];
+}
+
+export interface SessionView {
+  sessionId: string;
+  terminalId: string;
+  status: SessionStatus;
+  title: string;
+  folder: string;
+}
+
+const STATUSES: readonly string[] = ['working', 'waiting', 'done'];
+
+export const parseSessionRecord = (raw: unknown): SessionRecord | undefined =>
+  isRecord(raw) &&
+  typeof raw.sessionId === 'string' &&
+  typeof raw.cwd === 'string' &&
+  typeof raw.status === 'string' &&
+  STATUSES.includes(raw.status) &&
+  typeof raw.updatedAt === 'number' &&
+  Array.isArray(raw.pids) &&
+  raw.pids.every(Number.isInteger)
+    ? (raw as unknown as SessionRecord)
+    : undefined;
+
+/** 답변이 필요한 알림 종류, idle_prompt는 응답 60초 뒤의 지연 알림이라 제외 */
+const WAITING_NOTIFICATIONS = new Set([
+  'permission_prompt',
+  'elicitation_dialog',
+  'agent_needs_input',
+]);
+
+/** hook stdin의 hook_event_name 기준, 상태와 관계없는 이벤트는 undefined */
+export const statusForHookEvent = (
+  input: Record<string, unknown>,
+): SessionStatus | 'ended' | undefined => {
+  switch (input.hook_event_name) {
+    case 'SessionStart':
+    case 'Stop':
+    case 'StopFailure':
+      return 'done';
+    case 'UserPromptSubmit':
+    case 'PostToolUse':
+    case 'PostToolUseFailure':
+      return 'working';
+    case 'PreToolUse':
+      return input.tool_name === 'AskUserQuestion' ? 'waiting' : 'working';
+    case 'PermissionRequest':
+      return 'waiting';
+    case 'Notification':
+      return WAITING_NOTIFICATIONS.has(String(input.notification_type))
+        ? 'waiting'
+        : undefined;
+    case 'SessionEnd':
+      return 'ended';
+    default:
+      return undefined;
+  }
+};
+
+/** Claude Code가 제목 앞에 붙이는 상태 기호(별표, 회전 표시) 제거 */
+export const cleanTitle = (name: string): string =>
+  name.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+
+const folderName = (cwd: string): string =>
+  cwd.split(/[\\/]/).filter(Boolean).pop() ?? cwd;
+
+const STATUS_ORDER: Record<SessionStatus, number> = {
+  waiting: 0,
+  working: 1,
+  done: 2,
+};
+
+/** 터미널마다 가장 최근 세션 하나, 입력 대기가 맨 위 */
+export const linkSessions = (
+  records: readonly SessionRecord[],
+  terminals: readonly TerminalRef[],
+): SessionView[] => {
+  const latest = new Map<string, SessionRecord>();
+  for (const record of records) {
+    const terminal = terminals.find((item) =>
+      record.pids.includes(Number(item.id)),
+    );
+    const current = terminal && latest.get(terminal.id);
+    if (terminal && (!current || current.updatedAt < record.updatedAt)) {
+      latest.set(terminal.id, record);
+    }
+  }
+  return [...latest]
+    .map(([terminalId, record]) => {
+      const terminal = terminals.find((item) => item.id === terminalId);
+      const folder = folderName(record.cwd);
+      return {
+        view: {
+          sessionId: record.sessionId,
+          terminalId,
+          status: record.status,
+          title: cleanTitle(terminal?.name ?? '') || folder,
+          folder,
+        },
+        updatedAt: record.updatedAt,
+      };
+    })
+    .sort(
+      (a, b) =>
+        STATUS_ORDER[a.view.status] - STATUS_ORDER[b.view.status] ||
+        b.updatedAt - a.updatedAt,
+    )
+    .map(({ view }) => view);
+};

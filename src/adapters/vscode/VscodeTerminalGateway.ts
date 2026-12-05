@@ -61,6 +61,20 @@ export const createVscodeTerminalGateway = (): TerminalGateway &
         const ref = await refOf(event.terminal);
         if (ref !== undefined) listener(ref, event.execution.commandLine.value);
       }),
+    show: (id) => {
+      byId.get(id)?.show();
+    },
+    onListChange: (listener) => {
+      const subscriptions = [
+        vscode.window.onDidOpenTerminal(listener),
+        vscode.window.onDidCloseTerminal(listener),
+      ];
+      return {
+        dispose: () => {
+          for (const subscription of subscriptions) subscription.dispose();
+        },
+      };
+    },
     rename: (id, name, options) => {
       const terminal = byId.get(id);
       if (terminal === undefined) return;
