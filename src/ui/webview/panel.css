@@ -1,6 +1,18 @@
+:root {
+  --clutch-color-bg: #000000;
+  --clutch-color-surface: #121212;
+  --clutch-color-surface-hover: #1c1c1c;
+  --clutch-color-border: #2a2a2a;
+  --clutch-color-text: #ffffff;
+  --clutch-color-text-muted: #8a8a8a;
+  --clutch-color-accent: #a9ff3c;
+  --clutch-color-on-accent: #000000;
+}
+
 body {
   padding: 0 8px 12px;
-  color: var(--vscode-foreground);
+  background: var(--clutch-color-bg);
+  color: var(--clutch-color-text);
   font-family: var(--vscode-font-family);
   font-size: var(--vscode-font-size);
 }
@@ -25,7 +37,7 @@ button:disabled {
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  color: var(--vscode-descriptionForeground);
+  color: var(--clutch-color-text-muted);
 }
 
 .chips {
@@ -37,15 +49,21 @@ button:disabled {
 
 .chip {
   padding: 2px 10px;
-  border: 1px solid var(--vscode-widget-border, transparent);
+  border: 1px solid var(--clutch-color-border);
   border-radius: 999px;
-  background: var(--vscode-badge-background);
-  color: var(--vscode-badge-foreground);
+  background: transparent;
+  color: var(--clutch-color-text-muted);
+}
+
+.chip:hover {
+  color: var(--clutch-color-text);
 }
 
 .chip.selected {
-  background: var(--vscode-button-background);
-  color: var(--vscode-button-foreground);
+  border-color: var(--clutch-color-accent);
+  background: var(--clutch-color-accent);
+  color: var(--clutch-color-on-accent);
+  font-weight: 600;
 }
 
 .cards {
@@ -63,19 +81,19 @@ button:disabled {
   gap: 2px;
   min-width: 96px;
   padding: 8px 10px;
-  border: 1px solid var(--vscode-widget-border, transparent);
+  border: 1px solid var(--clutch-color-border);
   border-radius: 6px;
-  background: var(--vscode-editorWidget-background);
+  background: var(--clutch-color-surface);
   text-align: left;
 }
 
 .card:hover,
 .deck-button:hover:not(:disabled) {
-  background: var(--vscode-list-hoverBackground);
+  background: var(--clutch-color-surface-hover);
 }
 
 .card.open {
-  border-color: var(--vscode-focusBorder);
+  border-color: var(--clutch-color-accent);
 }
 
 .card.missing {
@@ -84,7 +102,7 @@ button:disabled {
 
 .card.add {
   justify-content: center;
-  color: var(--vscode-descriptionForeground);
+  color: var(--clutch-color-text-muted);
   border-style: dashed;
 }
 
@@ -95,7 +113,7 @@ button:disabled {
 .card-sub,
 .deck-hint {
   font-size: 11px;
-  color: var(--vscode-descriptionForeground);
+  color: var(--clutch-color-text-muted);
 }
 
 .deck {
@@ -111,15 +129,15 @@ button:disabled {
   gap: 2px;
   min-width: 0;
   padding: 8px;
-  border: 1px solid var(--vscode-widget-border, transparent);
+  border: 1px solid var(--clutch-color-border);
   border-radius: 6px;
-  background: var(--vscode-editorWidget-background);
+  background: var(--clutch-color-surface);
   text-align: left;
 }
 
 .deck-icon {
   font-family: var(--vscode-editor-font-family);
-  color: var(--vscode-textLink-foreground);
+  color: var(--clutch-color-accent);
 }
 
 .deck-label {
