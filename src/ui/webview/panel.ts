@@ -2,6 +2,7 @@ import { ALL_CATEGORY, filterByCategory } from '../../core/projects/project';
 import type {
   DeckCard,
   FromWebview,
+  McpCard,
   PanelState,
   ProjectCard,
   ProjectMenuContext,
@@ -26,9 +27,10 @@ const projectArea = document.createElement('div');
 const sessionArea = document.createElement('div');
 const deckArea = document.createElement('div');
 const serverArea = document.createElement('div');
+const mcpArea = document.createElement('div');
 document
   .getElementById('root')
-  ?.append(bannerArea, projectArea, sessionArea, deckArea, serverArea);
+  ?.append(bannerArea, projectArea, sessionArea, deckArea, serverArea, mcpArea);
 let panelState: PanelState | undefined;
 let category = vscode.getState()?.category ?? ALL_CATEGORY;
 
@@ -134,12 +136,35 @@ const renderDeckButton = (button: DeckCard): HTMLElement => {
 const renderDeck = (state: PanelState): HTMLElement =>
   section('덱', el('div', 'deck', ...state.deck.map(renderDeckButton)));
 
+const renderMcpRow = (server: McpCard): HTMLElement => {
+  const row = el(
+    'button',
+    'list-row',
+    el('span', 'list-title', server.name),
+    el('span', 'status', server.sourceLabel),
+  );
+  row.title = server.file;
+  row.addEventListener('click', () =>
+    vscode.postMessage({ type: 'openFile', path: server.file }),
+  );
+  return row;
+};
+
+const renderMcp = (state: PanelState): HTMLElement =>
+  section(
+    'MCP',
+    state.mcp.length === 0
+      ? el('p', 'empty', '활성화된 MCP 서버 없음')
+      : el('div', 'list', ...state.mcp.map(renderMcpRow)),
+  );
+
 const render = (): void => {
   if (panelState === undefined) return;
   const known = [...panelState.categories, ALL_CATEGORY];
   if (!known.includes(category)) category = ALL_CATEGORY;
   projectArea.replaceChildren(renderProjects(panelState));
   deckArea.replaceChildren(renderDeck(panelState));
+  mcpArea.replaceChildren(renderMcp(panelState));
 };
 
 const actionButton = (label: string, onClick: () => void): HTMLElement => {

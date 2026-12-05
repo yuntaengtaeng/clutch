@@ -28,10 +28,17 @@ export interface SessionCard {
   folder: string;
 }
 
+export interface McpCard {
+  name: string;
+  sourceLabel: string;
+  file: string;
+}
+
 export interface PanelState {
   categories: string[];
   projects: ProjectCard[];
   deck: DeckCard[];
+  mcp: McpCard[];
 }
 
 /** 웹뷰 우클릭 메뉴 명령이 받는 인자 (data-vscode-context) */
@@ -55,4 +62,5 @@ export type FromWebview =
   | { type: 'openServer'; port: number }
   | { type: 'killServer'; server: ServerCard }
   | { type: 'showTerminal'; terminalId: string }
-  | { type: 'nextWaitingSession' };
+  | { type: 'nextWaitingSession' }
+  | { type: 'openFile'; path: string };

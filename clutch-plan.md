@@ -85,6 +85,7 @@ VS Code를 떠나지 않고 아래를 한 곳에서 처리한다.
 - 활성화해 둔 서버의 이름과 출처(유저 설정 / 프로젝트 `.mcp.json`)만 표시.
 - 연결 상태는 표시하지 않는다.
 - 행 클릭 시 해당 설정 파일을 연다.
+- 구현 결정: 유저(`~/.claude.json`의 `mcpServers`), 로컬(`projects[폴더].mcpServers`) 서버는 전부 표시. 프로젝트 `.mcp.json` 서버는 승인된 것만 표시(`enabledMcpjsonServers` 또는 `enableAllProjectMcpServers`, `disabledMcpjsonServers`는 제외). 승인 기록은 `~/.claude.json`의 프로젝트 항목, `~/.claude/settings.json`, 프로젝트 `.claude/settings.json`, `.claude/settings.local.json`에서 읽는다. 플러그인과 claude.ai 커넥터 서버는 범위 밖.
 
 ### 3.6 환경
 

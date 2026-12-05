@@ -6,6 +6,11 @@ import {
   runDeckButton,
   type DeckDeps,
 } from '../../core/deck/runDeckButton';
+import {
+  loadMcpRows,
+  type McpDeps,
+  type McpSource,
+} from '../../core/mcp/mcpList';
 import { parseCategories } from '../../core/projects/project';
 import {
   loadServerRows,
@@ -32,6 +37,7 @@ export interface PanelDeps {
   projects: ProjectActions;
   deck: DeckDeps;
   servers: ServerListDeps;
+  mcp: McpDeps;
   sessions: {
     current: () => SessionView[];
     showTerminal: (terminalId: string) => void;
@@ -40,6 +46,12 @@ export interface PanelDeps {
 }
 
 const SERVER_POLL_MS = 5_000;
+
+const MCP_SOURCE_LABELS: Record<McpSource, string> = {
+  user: '유저',
+  local: '로컬',
+  project: '프로젝트',
+};
 
 const createNonce = (): string =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
@@ -78,9 +90,14 @@ export const createPanelProvider = (deps: PanelDeps) => {
 
   const buildState = async (): Promise<PanelState> => {
     const projects = deps.projects.load();
-    const missing = await Promise.all(
-      projects.map(async (project) => !(await deps.files.exists(project.path))),
-    );
+    const [missing, mcp] = await Promise.all([
+      Promise.all(
+        projects.map(
+          async (project) => !(await deps.files.exists(project.path)),
+        ),
+      ),
+      loadMcpRows(deps.mcp, deps.deck.workspace.currentFolder()?.path),
+    ]);
     return {
       categories: parseCategories(deps.settings.read('categories')),
       projects: projects.map((project, index) => ({
@@ -102,6 +119,11 @@ export const createPanelProvider = (deps: PanelDeps) => {
             : availability.reason,
         };
       }),
+      mcp: mcp.map(({ name, source, file }) => ({
+        name,
+        sourceLabel: MCP_SOURCE_LABELS[source],
+        file,
+      })),
     };
   };
 
@@ -199,6 +221,8 @@ export const createPanelProvider = (deps: PanelDeps) => {
         return deps.sessions.showTerminal(message.terminalId);
       case 'nextWaitingSession':
         return deps.sessions.showNextWaiting();
+      case 'openFile':
+        return deps.deck.workspace.openFile(message.path);
     }
   };
 

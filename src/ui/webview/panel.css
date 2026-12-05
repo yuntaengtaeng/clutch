@@ -222,13 +222,15 @@ button:disabled {
   text-decoration: underline;
 }
 
-.session-list {
+.session-list,
+.list {
   display: flex;
   flex-direction: column;
   gap: var(--clutch-space-1);
 }
 
-.session-row {
+.session-row,
+.list-row {
   display: flex;
   align-items: center;
   gap: var(--clutch-space-2);
@@ -239,7 +241,8 @@ button:disabled {
   text-align: left;
 }
 
-.session-row:hover {
+.session-row:hover,
+.list-row:hover {
   background: var(--clutch-color-surface-hover);
 }
 
@@ -270,6 +273,14 @@ button:disabled {
 }
 
 .session-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-title {
+  flex: 1;
   overflow: hidden;
   font-weight: 600;
   text-overflow: ellipsis;
