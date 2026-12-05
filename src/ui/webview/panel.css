@@ -134,3 +134,64 @@ button:disabled {
 .deck-label {
   font-weight: 600;
 }
+
+.server-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clutch-space-1);
+}
+
+.server-row {
+  display: flex;
+  align-items: center;
+  gap: var(--clutch-space-2);
+  padding: var(--clutch-space-2) var(--clutch-space-3);
+  border: var(--clutch-border-width) solid var(--clutch-color-border);
+  border-radius: var(--clutch-radius-md);
+  background: var(--clutch-color-surface);
+}
+
+.server-port {
+  min-width: var(--clutch-size-port);
+  font-weight: 600;
+  color: var(--clutch-color-accent);
+}
+
+.server-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.server-title {
+  font-weight: 600;
+}
+
+.server-title,
+.server-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.server-detail,
+.empty {
+  color: var(--clutch-color-text-muted);
+}
+
+.empty {
+  margin: 0;
+}
+
+.row-action {
+  padding: var(--clutch-space-1) var(--clutch-space-2);
+  border: var(--clutch-border-width) solid var(--clutch-color-border);
+  border-radius: var(--clutch-radius-md);
+  background: transparent;
+}
+
+.row-action:hover {
+  border-color: var(--clutch-color-accent);
+  color: var(--clutch-color-accent);
+}

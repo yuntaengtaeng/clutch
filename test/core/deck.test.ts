@@ -17,6 +17,7 @@ const createDeps = (folder = { name: 'rn-mobile', path: '/work/rn' }) => {
       openFolder: vi.fn(async () => {}),
       openFile: vi.fn(async () => {}),
       executeCommand: vi.fn(async () => {}),
+      openExternal: vi.fn(async () => {}),
     },
     terminals: { open: vi.fn() },
     shell: {

@@ -14,6 +14,13 @@ export interface DeckCard {
   disabledReason?: string;
 }
 
+export interface ServerCard {
+  port: number;
+  pid: number;
+  title: string;
+  detail: string;
+}
+
 export interface PanelState {
   categories: string[];
   projects: ProjectCard[];
@@ -28,10 +35,14 @@ export interface ProjectMenuContext {
   preventDefaultContextMenuItems: true;
 }
 
-export type ToWebview = { type: 'state'; state: PanelState };
+export type ToWebview =
+  | { type: 'state'; state: PanelState }
+  | { type: 'servers'; servers: ServerCard[]; failed: boolean };
 
 export type FromWebview =
   | { type: 'ready' }
   | { type: 'addProject' }
   | { type: 'openProject'; id: string; newWindow: boolean }
-  | { type: 'runDeck'; index: number };
+  | { type: 'runDeck'; index: number }
+  | { type: 'openServer'; port: number }
+  | { type: 'killServer'; server: ServerCard };

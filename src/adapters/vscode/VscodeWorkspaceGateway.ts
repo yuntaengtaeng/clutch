@@ -42,4 +42,7 @@ export const createVscodeWorkspaceGateway = (): WorkspaceGateway => ({
   executeCommand: async (command, args) => {
     await vscode.commands.executeCommand(command, ...args);
   },
+  openExternal: async (url) => {
+    await vscode.env.openExternal(vscode.Uri.parse(url));
+  },
 });

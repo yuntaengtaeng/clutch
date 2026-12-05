@@ -7,9 +7,19 @@ import {
   type DeckDeps,
 } from '../../core/deck/runDeckButton';
 import { parseCategories } from '../../core/projects/project';
+import {
+  loadServerRows,
+  parseIgnoredPorts,
+  type ServerListDeps,
+} from '../../core/servers/serverList';
 import type { FileReader } from '../../core/ports/FileReader';
 import type { SettingsStore } from '../../core/ports/SettingsStore';
-import type { FromWebview, PanelState, ToWebview } from './messages';
+import type {
+  FromWebview,
+  PanelState,
+  ServerCard,
+  ToWebview,
+} from './messages';
 import type { ProjectActions } from './projectActions';
 
 export const PANEL_VIEW_ID = 'clutch.panel';
@@ -20,7 +30,10 @@ export interface PanelDeps {
   files: FileReader;
   projects: ProjectActions;
   deck: DeckDeps;
+  servers: ServerListDeps;
 }
+
+const SERVER_POLL_MS = 5_000;
 
 const createNonce = (): string =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
@@ -88,8 +101,56 @@ export const createPanelProvider = (deps: PanelDeps) => {
 
   const refresh = async (): Promise<void> => {
     if (view === undefined) return;
-    const message: ToWebview = { type: 'state', state: await buildState() };
-    await view.webview.postMessage(message);
+    await view.webview.postMessage({
+      type: 'state',
+      state: await buildState(),
+    } satisfies ToWebview);
+  };
+
+  const post = async (message: ToWebview): Promise<void> => {
+    await view?.webview.postMessage(message);
+  };
+
+  const refreshServers = async (): Promise<void> => {
+    try {
+      const rows = await loadServerRows(
+        deps.servers,
+        deps.projects.load(),
+        parseIgnoredPorts(deps.settings.read('ports.ignore')),
+      );
+      const servers = rows.map((row): ServerCard => ({
+        port: row.port,
+        pid: row.pid,
+        title: row.projectName ?? row.processName,
+        detail: `${row.processName} · PID ${row.pid}`,
+      }));
+      await post({ type: 'servers', servers, failed: false });
+    } catch {
+      await post({ type: 'servers', servers: [], failed: true });
+    }
+  };
+
+  let pollTimer: ReturnType<typeof setInterval> | undefined;
+  const stopPolling = (): void => {
+    clearInterval(pollTimer);
+    pollTimer = undefined;
+  };
+  const startPolling = (): void => {
+    stopPolling();
+    void refreshServers();
+    pollTimer = setInterval(() => void refreshServers(), SERVER_POLL_MS);
+  };
+
+  const killServer = async (server: ServerCard): Promise<void> => {
+    const KILL = '종료';
+    const answer = await vscode.window.showWarningMessage(
+      `${server.title} (포트 ${server.port}, PID ${server.pid}) 프로세스를 종료할까요?`,
+      { modal: true },
+      KILL,
+    );
+    if (answer !== KILL) return;
+    await deps.servers.processes.kill(server.pid);
+    await refreshServers();
   };
 
   const runDeck = async (index: number): Promise<void> => {
@@ -101,6 +162,7 @@ export const createPanelProvider = (deps: PanelDeps) => {
   const handleMessage = async (message: FromWebview): Promise<void> => {
     switch (message.type) {
       case 'ready':
+        startPolling();
         return refresh();
       case 'addProject':
         return deps.projects.add();
@@ -108,6 +170,12 @@ export const createPanelProvider = (deps: PanelDeps) => {
         return deps.projects.open(message.id, message.newWindow);
       case 'runDeck':
         return runDeck(message.index);
+      case 'openServer':
+        return deps.deck.workspace.openExternal(
+          `http://localhost:${message.port}`,
+        );
+      case 'killServer':
+        return killServer(message.server);
     }
   };
 
@@ -134,9 +202,15 @@ export const createPanelProvider = (deps: PanelDeps) => {
         }
       });
       webviewView.onDidChangeVisibility(() => {
-        if (webviewView.visible) void refresh();
+        if (!webviewView.visible) {
+          stopPolling();
+          return;
+        }
+        startPolling();
+        void refresh();
       });
       webviewView.onDidDispose(() => {
+        stopPolling();
         view = undefined;
       });
     },

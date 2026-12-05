@@ -8,7 +8,7 @@ export interface TerminalNamingDeps {
   terminals: TerminalGateway;
   settings: SettingsStore;
   manual: ManualTerminalNames;
-  workspace: WorkspaceGateway;
+  workspace: Pick<WorkspaceGateway, 'currentFolder'>;
 }
 
 const NO_FOLDER_NAME = '폴더 없음';

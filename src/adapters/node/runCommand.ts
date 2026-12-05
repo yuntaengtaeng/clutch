@@ -2,14 +2,24 @@ import { execFile } from 'node:child_process';
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
+export interface RunOptions {
+  timeoutMs?: number;
+  /** 0 외에 정상으로 볼 종료 코드 (lsof는 결과가 없으면 1) */
+  okExitCodes?: readonly number[];
+}
+
 export const runCommand = (
   file: string,
   args: readonly string[],
-  timeoutMs = DEFAULT_TIMEOUT_MS,
+  { timeoutMs = DEFAULT_TIMEOUT_MS, okExitCodes = [] }: RunOptions = {},
 ): Promise<string> =>
   new Promise((resolve, reject) => {
     execFile(file, args, { timeout: timeoutMs }, (error, stdout, stderr) => {
-      if (error) {
+      const exitCode = typeof error?.code === 'number' ? error.code : undefined;
+      if (
+        error &&
+        !(exitCode !== undefined && okExitCodes.includes(exitCode))
+      ) {
         reject(
           new Error(`${file} 실행 실패: ${stderr.trim() || error.message}`),
         );

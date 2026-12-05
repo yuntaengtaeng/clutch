@@ -46,6 +46,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
       apps: os.apps,
       shell: os.shell,
     },
+    servers: { scanner: os.scanner, processes: os.processes },
   });
 
   const projectCommand =

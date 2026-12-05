@@ -10,4 +10,5 @@ export interface WorkspaceGateway {
   /** 상대 경로는 열린 폴더 기준 */
   openFile: (path: string) => Promise<void>;
   executeCommand: (command: string, args: readonly unknown[]) => Promise<void>;
+  openExternal: (url: string) => Promise<void>;
 }

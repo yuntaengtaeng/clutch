@@ -5,6 +5,7 @@ import type {
   PanelState,
   ProjectCard,
   ProjectMenuContext,
+  ServerCard,
   ToWebview,
 } from '../panel/messages';
 
@@ -19,7 +20,9 @@ declare const acquireVsCodeApi: () => {
 };
 
 const vscode = acquireVsCodeApi();
-const root = document.getElementById('root');
+const mainArea = document.createElement('div');
+const serverArea = document.createElement('div');
+document.getElementById('root')?.append(mainArea, serverArea);
 let panelState: PanelState | undefined;
 let category = vscode.getState()?.category ?? ALL_CATEGORY;
 
@@ -126,10 +129,47 @@ const renderDeck = (state: PanelState): HTMLElement =>
   section('덱', el('div', 'deck', ...state.deck.map(renderDeckButton)));
 
 const render = (): void => {
-  if (root === null || panelState === undefined) return;
+  if (panelState === undefined) return;
   const known = [...panelState.categories, ALL_CATEGORY];
   if (!known.includes(category)) category = ALL_CATEGORY;
-  root.replaceChildren(renderProjects(panelState), renderDeck(panelState));
+  mainArea.replaceChildren(renderProjects(panelState), renderDeck(panelState));
+};
+
+const actionButton = (label: string, onClick: () => void): HTMLElement => {
+  const button = el('button', 'row-action', label);
+  button.addEventListener('click', onClick);
+  return button;
+};
+
+const renderServerRow = (server: ServerCard): HTMLElement =>
+  el(
+    'div',
+    'server-row',
+    el('span', 'server-port', String(server.port)),
+    el(
+      'span',
+      'server-info',
+      el('span', 'server-title', server.title),
+      el('span', 'server-detail', server.detail),
+    ),
+    actionButton('열기', () =>
+      vscode.postMessage({ type: 'openServer', port: server.port }),
+    ),
+    actionButton('종료', () =>
+      vscode.postMessage({ type: 'killServer', server }),
+    ),
+  );
+
+const renderServers = (servers: ServerCard[], failed: boolean): void => {
+  const empty = failed ? '포트 목록을 읽지 못함' : '실행 중인 개발 서버 없음';
+  serverArea.replaceChildren(
+    section(
+      '서버',
+      servers.length === 0
+        ? el('p', 'empty', empty)
+        : el('div', 'server-list', ...servers.map(renderServerRow)),
+    ),
+  );
 };
 
 window.addEventListener('message', (event: MessageEvent<ToWebview>) => {
@@ -137,6 +177,9 @@ window.addEventListener('message', (event: MessageEvent<ToWebview>) => {
     case 'state':
       panelState = event.data.state;
       render();
+      return;
+    case 'servers':
+      renderServers(event.data.servers, event.data.failed);
       return;
   }
 });

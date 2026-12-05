@@ -65,10 +65,6 @@ const createDeps = (manualIds: string[] = []) => {
     },
     workspace: {
       currentFolder: vi.fn(() => ({ name: 'rn', path: '/rn' })),
-      isOpen: vi.fn(() => false),
-      openFolder: vi.fn(async () => {}),
-      openFile: vi.fn(async () => {}),
-      executeCommand: vi.fn(async () => {}),
     },
   };
   startTerminalNaming(deps);
