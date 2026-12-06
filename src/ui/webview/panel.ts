@@ -9,6 +9,7 @@ import { renderBanner, renderSessions } from './sections/sessions';
 import { vscode } from './vscodeApi';
 
 const bannerArea = document.createElement('div');
+bannerArea.className = 'banner-area';
 const projectArea = document.createElement('div');
 const sessionArea = document.createElement('div');
 const deckArea = document.createElement('div');
@@ -33,6 +34,8 @@ const render = (): void => {
   if (panelState === undefined) return;
   const known = [...panelState.categories, ALL_CATEGORY];
   if (!known.includes(category)) category = ALL_CATEGORY;
+  // 다시 그려도 카드 줄의 가로 스크롤 위치 유지
+  const scrollLeft = projectArea.querySelector('.cards')?.scrollLeft ?? 0;
   projectArea.replaceChildren(
     renderProjects(panelState, category, (selected) => {
       category = selected;
@@ -40,6 +43,7 @@ const render = (): void => {
       render();
     }),
   );
+  projectArea.querySelector('.cards')?.scrollTo({ left: scrollLeft });
   deckArea.replaceChildren(renderDeck(panelState));
 };
 
@@ -56,11 +60,11 @@ window.addEventListener('message', (event: MessageEvent<ToWebview>) => {
       return;
     case 'sessions': {
       const { sessions, hooksInstalled } = event.data;
-      bannerArea.replaceChildren(
-        renderBanner(
-          sessions.filter((session) => session.status === 'waiting'),
-        ),
+      const banner = renderBanner(
+        sessions.filter((session) => session.status === 'waiting'),
       );
+      bannerArea.hidden = banner === '';
+      bannerArea.replaceChildren(banner);
       sessionArea.replaceChildren(renderSessions(sessions, hooksInstalled));
       return;
     }

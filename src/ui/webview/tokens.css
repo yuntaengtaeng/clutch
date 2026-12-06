@@ -24,4 +24,6 @@
 
   --clutch-size-card-min: 96px;
   --clutch-size-port: 48px;
+  --clutch-size-status: 64px;
+  --clutch-size-deck-min: 112px;
 }

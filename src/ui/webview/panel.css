@@ -116,12 +116,6 @@ button:disabled {
   opacity: 0.5;
 }
 
-.card.add {
-  justify-content: center;
-  color: var(--clutch-color-text-muted);
-  border-style: dashed;
-}
-
 .card-name {
   font-weight: 600;
 }
@@ -133,7 +127,10 @@ button:disabled {
 
 .deck {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(var(--clutch-size-deck-min), 1fr)
+  );
   gap: var(--clutch-space-2);
 }
 
@@ -157,6 +154,14 @@ button:disabled {
 
 .deck-label {
   font-weight: 600;
+}
+
+.deck-label,
+.deck-hint {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .server-list {
@@ -226,13 +231,21 @@ button:disabled {
   justify-content: space-between;
   gap: var(--clutch-space-2);
   width: 100%;
-  margin-top: var(--clutch-space-3);
   padding: var(--clutch-space-2) var(--clutch-space-4);
   border: none;
   border-radius: var(--clutch-radius-full);
   background: var(--clutch-color-accent);
   color: var(--clutch-color-on-accent);
   font-weight: 600;
+}
+
+/* 스크롤해도 답변 필요 배너가 패널 위에 보이도록 고정 */
+.banner-area {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: var(--clutch-space-3);
+  background: var(--clutch-color-bg);
 }
 
 .banner-text {
@@ -283,7 +296,15 @@ button:disabled {
   color: var(--clutch-color-accent);
 }
 
-.status-waiting {
+/* 상태 글자 수와 관계없이 제목 시작 위치를 맞춤 */
+.session-row .status {
+  min-width: var(--clutch-size-status);
+  text-align: center;
+}
+
+.status-waiting,
+.mcp-needsAuth,
+.mcp-failed {
   border-color: var(--clutch-color-accent);
   background: var(--clutch-color-accent);
   color: var(--clutch-color-on-accent);
@@ -309,11 +330,6 @@ button:disabled {
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.mcp-connected {
-  border-color: var(--clutch-color-accent);
-  color: var(--clutch-color-accent);
 }
 
 .skeleton-row {

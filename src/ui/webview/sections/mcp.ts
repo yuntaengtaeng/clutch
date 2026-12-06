@@ -25,7 +25,6 @@ const renderMcpRow = (server: McpCard): HTMLElement =>
   fileRow(
     server.file,
     el('span', 'list-title', server.name),
-    el('span', 'list-detail', sourceLabel(server.source)),
     server.status === undefined
       ? ''
       : el(
@@ -35,7 +34,7 @@ const renderMcpRow = (server: McpCard): HTMLElement =>
         ),
   );
 
-/** 출처별 접힌 그룹, 제목에 연결된 수와 전체 수 */
+/** 출처별 그룹, 제목에 연결된 수와 전체 수, 연결되지 않은 서버가 있는 그룹은 펼친 상태로 시작 */
 const groupMcp = (servers: McpCard[]): HTMLElement[] => {
   const groups = new Map<McpSource | undefined, McpCard[]>();
   for (const server of servers) {
@@ -48,9 +47,14 @@ const groupMcp = (servers: McpCard[]): HTMLElement[] => {
     const counts = items.some((item) => item.status !== undefined)
       ? `${connected.length}/${items.length}`
       : String(items.length);
+    const hasProblem = items.some(
+      (item) => item.status !== undefined && item.status !== 'connected',
+    );
     return foldGroup(
+      `mcp:${sourceLabel(source)}`,
       `${sourceLabel(source)} ${counts}`,
       items.map(renderMcpRow),
+      hasProblem,
     );
   });
 };

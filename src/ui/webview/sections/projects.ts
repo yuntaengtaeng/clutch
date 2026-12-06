@@ -4,7 +4,9 @@ import type {
   ProjectCard,
   ProjectMenuContext,
 } from '../../panel/messages';
-import { el, section } from '../dom';
+import { el, headerSection } from '../dom';
+
+const EMPTY_GUIDE = '프로젝트 없음. 오른쪽 위 + 버튼으로 폴더를 골라 추가';
 import { vscode } from '../vscodeApi';
 
 const renderChips = (
@@ -62,13 +64,16 @@ export const renderProjects = (
   onSelect: (category: string) => void,
 ): HTMLElement => {
   const visible = filterByCategory(state.projects, selected);
-  const add = el('button', 'card add', '+ 프로젝트 추가');
-  add.addEventListener('click', () =>
-    vscode.postMessage({ type: 'addProject' }),
-  );
-  return section(
+  return headerSection(
     '프로젝트',
+    {
+      icon: 'add',
+      label: '프로젝트 추가',
+      onClick: () => vscode.postMessage({ type: 'addProject' }),
+    },
     renderChips(state.categories, selected, onSelect),
-    el('div', 'cards', ...visible.map(renderProjectCard), add),
+    visible.length === 0
+      ? el('p', 'empty', EMPTY_GUIDE)
+      : el('div', 'cards', ...visible.map(renderProjectCard)),
   );
 };

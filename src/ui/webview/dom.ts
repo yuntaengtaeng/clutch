@@ -22,22 +22,33 @@ export const skeleton = (rows: number): HTMLElement =>
 export const section = (title: string, ...children: Node[]): HTMLElement =>
   el('section', 'section', el('h2', 'section-title', title), ...children);
 
-/** 제목 오른쪽에 새로고침 아이콘이 있는 섹션 */
+/** 제목 오른쪽에 아이콘 버튼이 있는 섹션 */
+export const headerSection = (
+  title: string,
+  action: { icon: string; label: string; onClick: () => void },
+  ...children: Node[]
+): HTMLElement => {
+  const button = el('button', `icon-button codicon codicon-${action.icon}`);
+  button.title = action.label;
+  button.addEventListener('click', action.onClick);
+  return el(
+    'section',
+    'section',
+    el('div', 'section-header', el('h2', 'section-title', title), button),
+    ...children,
+  );
+};
+
 export const refreshableSection = (
   title: string,
   onRefresh: () => void,
   ...children: Node[]
-): HTMLElement => {
-  const refresh = el('button', 'icon-button codicon codicon-refresh');
-  refresh.title = '새로고침';
-  refresh.addEventListener('click', onRefresh);
-  return el(
-    'section',
-    'section',
-    el('div', 'section-header', el('h2', 'section-title', title), refresh),
+): HTMLElement =>
+  headerSection(
+    title,
+    { icon: 'refresh', label: '새로고침', onClick: onRefresh },
     ...children,
   );
-};
 
 export const actionButton = (
   label: string,
@@ -62,11 +73,23 @@ export const fileRow = (
   return row;
 };
 
-/** 제목만 보이는 접힌 그룹 */
-export const foldGroup = (summary: string, rows: HTMLElement[]): HTMLElement =>
-  el(
+/** 사용자가 펼치거나 접은 그룹, 목록을 다시 그려도 그 상태 유지 */
+const foldChoices = new Map<string, boolean>();
+
+/** 제목만 보이는 그룹, 사용자가 고른 적이 없으면 defaultOpen */
+export const foldGroup = (
+  key: string,
+  summary: string,
+  rows: HTMLElement[],
+  defaultOpen = false,
+): HTMLElement => {
+  const group = el(
     'details',
     'env-group',
     el('summary', 'env-summary', summary),
     el('div', 'list', ...rows),
   );
+  group.open = foldChoices.get(key) ?? defaultOpen;
+  group.addEventListener('toggle', () => foldChoices.set(key, group.open));
+  return group;
+};

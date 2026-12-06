@@ -11,6 +11,7 @@ const renderEnvItem = (item: EnvGroupCard['items'][number]): HTMLElement =>
 
 const renderEnvGroup = (group: EnvGroupCard): HTMLElement =>
   foldGroup(
+    `env:${group.title}`,
     group.failed
       ? `${group.title} (읽지 못함)`
       : `${group.title} ${group.items.length}`,
