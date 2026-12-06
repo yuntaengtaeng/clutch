@@ -24,6 +24,12 @@ import type {
 } from './ui/panel/messages';
 import { createPanelProvider, PANEL_VIEW_ID } from './ui/panel/PanelProvider';
 import { createProjectActions } from './ui/panel/projectActions';
+import { createEnvironmentSection } from './ui/panel/sections/environment';
+import { createMcpSection } from './ui/panel/sections/mcp';
+import { createOpenFileSection } from './ui/panel/sections/openFile';
+import { createProjectsDeckSection } from './ui/panel/sections/projectsDeck';
+import { createServersSection } from './ui/panel/sections/servers';
+import { createSessionsSection } from './ui/panel/sections/sessions';
 import {
   hooksInstalled,
   installClaudeHooks,
@@ -71,7 +77,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     terminals,
     onUpdate: (views) => {
       summary.update({ sessions: views.length });
-      void panel.postSessions(views);
+      void sessionsSection.postSessions(views);
     },
   });
 
@@ -80,38 +86,60 @@ export const activate = (context: vscode.ExtensionContext): void => {
     settings,
     files,
     workspace,
-    onChange: () => void panel.refresh(),
+    onChange: () => void projectsDeck.refresh(),
   });
-  const panel = createPanelProvider({
-    extensionUri: context.extensionUri,
+  const panel = createPanelProvider(context.extensionUri);
+  const deck = {
+    workspace,
+    terminals,
+    apps: os.apps,
+    shell: os.shell,
+    devices: {
+      catalogs: os.devices,
+      prompt: createVscodeChoicePrompt(),
+      files,
+      settings,
+    },
+  };
+  const projectsDeck = createProjectsDeckSection({
+    post: panel.post,
     settings,
     files,
     projects,
-    deck: {
-      workspace,
-      terminals,
-      apps: os.apps,
-      shell: os.shell,
-      devices: {
-        catalogs: os.devices,
-        prompt: createVscodeChoicePrompt(),
-        files,
-        settings,
-      },
-    },
-    servers: { scanner: os.scanner, processes: os.processes },
-    mcp: { files, home: homedir(), cli: os.mcpStatus },
-    env: { inventories: os.packages, files, home: homedir() },
-    onCounts: summary.update,
-    sessions: {
-      current: sessions.current,
-      showTerminal: terminals.show,
-      showNextWaiting: sessions.showNextWaiting,
-      hooksInstalled: () => hooksInstalled(claudeSettings),
-      installHooks: () =>
-        vscode.commands.executeCommand(COMMANDS.installClaudeHooks),
-    },
+    deck,
   });
+  const sessionsSection = createSessionsSection({
+    post: panel.post,
+    current: sessions.current,
+    showTerminal: terminals.show,
+    showNextWaiting: sessions.showNextWaiting,
+    hooksInstalled: () => hooksInstalled(claudeSettings),
+    installHooks: () =>
+      vscode.commands.executeCommand(COMMANDS.installClaudeHooks),
+  });
+  panel.register([
+    projectsDeck,
+    sessionsSection,
+    createServersSection({
+      post: panel.post,
+      settings,
+      servers: { scanner: os.scanner, processes: os.processes },
+      projects: projects.load,
+      workspace,
+      onCount: (servers) => summary.update({ servers }),
+    }),
+    createMcpSection({
+      post: panel.post,
+      mcp: { files, home: homedir(), cli: os.mcpStatus },
+      workspace,
+      onCount: (mcp) => summary.update({ mcp }),
+    }),
+    createEnvironmentSection({
+      post: panel.post,
+      env: { inventories: os.packages, files, home: homedir() },
+    }),
+    createOpenFileSection(workspace),
+  ]);
 
   const gitMode = createGitMode(createVscodeLayoutGateway(VIEW_CONTAINER_ID));
 
@@ -136,7 +164,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     vscode.commands.registerCommand(COMMANDS.installClaudeHooks, async () => {
       const result = await installClaudeHooks(hookDeps);
       if (result === 'applied' || result === 'unchanged') {
-        await panel.postSessions(sessions.current());
+        await sessionsSection.postSessions(sessions.current());
       }
     }),
     vscode.commands.registerCommand(
@@ -167,10 +195,11 @@ export const activate = (context: vscode.ExtensionContext): void => {
       projectCommand(projects.remove),
     ),
     vscode.workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration(SETTINGS_SECTION)) void panel.refresh();
+      if (event.affectsConfiguration(SETTINGS_SECTION))
+        void projectsDeck.refresh();
     }),
     vscode.window.onDidChangeWindowState((state) => {
-      if (state.focused) void panel.refresh();
+      if (state.focused) void projectsDeck.refresh();
     }),
   );
 

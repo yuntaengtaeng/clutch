@@ -1,53 +1,15 @@
 import * as vscode from 'vscode';
 
-import { parseDeck, type DeckButton } from '../../core/deck/deckButton';
-import {
-  deckAvailability,
-  runDeckButton,
-  type DeckDeps,
-} from '../../core/deck/runDeckButton';
-import { loadEnvironment, type EnvDeps } from '../../core/env/environment';
-import { loadMcpRows, type McpDeps } from '../../core/mcp/mcpList';
-import { parseCategories } from '../../core/projects/project';
-import {
-  loadServerRows,
-  parseIgnoredPorts,
-  type ServerListDeps,
-} from '../../core/servers/serverList';
-import type { FileReader } from '../../core/ports/FileReader';
-import type { SessionView } from '../../core/sessions/session';
-import type { SettingsStore } from '../../core/ports/SettingsStore';
+import type { FromWebview } from './messages';
 import type {
-  McpCard,
-  FromWebview,
-  PanelState,
-  ServerCard,
-  ToWebview,
-} from './messages';
-import type { ProjectActions } from './projectActions';
+  MessageHandlers,
+  PanelSection,
+  PostMessage,
+  SectionMessage,
+  UnhandledMessages,
+} from './panelSection';
 
 export const PANEL_VIEW_ID = 'clutch.panel';
-
-export interface PanelDeps {
-  extensionUri: vscode.Uri;
-  settings: SettingsStore;
-  files: FileReader;
-  projects: ProjectActions;
-  deck: DeckDeps;
-  servers: ServerListDeps;
-  mcp: McpDeps;
-  env: EnvDeps;
-  onCounts: (counts: { servers?: number; mcp?: number }) => void;
-  sessions: {
-    current: () => SessionView[];
-    showTerminal: (terminalId: string) => void;
-    showNextWaiting: () => void;
-    hooksInstalled: () => Promise<boolean>;
-    installHooks: () => Thenable<unknown>;
-  };
-}
-
-const SERVER_POLL_MS = 5_000;
 
 const createNonce = (): string =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
@@ -79,193 +41,39 @@ const renderHtml = (
 </html>`;
 };
 
-export const createPanelProvider = (deps: PanelDeps) => {
+/** 웹뷰를 만들고 메시지와 생명주기를 등록된 섹션에 나눠 주는 일만 담당 */
+export const createPanelProvider = (extensionUri: vscode.Uri) => {
   let view: vscode.WebviewView | undefined;
+  let sections: PanelSection[] = [];
+  let handlers: Partial<MessageHandlers> = {};
 
-  const readDeck = (): DeckButton[] => parseDeck(deps.settings.read('deck'));
-
-  const buildState = async (): Promise<PanelState> => {
-    const projects = deps.projects.load();
-    const missing = await Promise.all(
-      projects.map(async (project) => !(await deps.files.exists(project.path))),
-    );
-    return {
-      categories: parseCategories(deps.settings.read('categories')),
-      projects: projects.map((project, index) => ({
-        id: project.id,
-        name: project.name,
-        category: project.category,
-        isOpen: deps.deck.workspace.isOpen(project.path),
-        missing: missing[index] ?? false,
-      })),
-      deck: readDeck().map((button, index) => {
-        const availability = deckAvailability(button, deps.deck.devices);
-        return {
-          index,
-          label: button.label,
-          hint: button.hint,
-          icon: button.icon,
-          disabledReason: availability.enabled
-            ? undefined
-            : availability.reason,
-        };
-      }),
-    };
-  };
-
-  const refresh = async (): Promise<void> => {
-    if (view === undefined) return;
-    await view.webview.postMessage({
-      type: 'state',
-      state: await buildState(),
-    } satisfies ToWebview);
-  };
-
-  const post = async (message: ToWebview): Promise<void> => {
+  const post: PostMessage = async (message) => {
     await view?.webview.postMessage(message);
   };
 
-  const postSessions = async (sessions: SessionView[]): Promise<void> => {
-    await post({
-      type: 'sessions',
-      hooksInstalled: await deps.sessions.hooksInstalled(),
-      sessions: sessions.map(({ terminalId, status, title, folder }) => ({
-        terminalId,
-        status,
-        title,
-        folder,
-      })),
-    });
-  };
-
-  const refreshServers = async (): Promise<void> => {
-    try {
-      const rows = await loadServerRows(
-        deps.servers,
-        deps.projects.load(),
-        parseIgnoredPorts(deps.settings.read('ports.ignore')),
-      );
-      const servers = rows.map((row): ServerCard => ({
-        port: row.port,
-        pid: row.pid,
-        title: row.projectName ?? row.processName,
-        detail: `${row.processName} · PID ${row.pid}`,
-      }));
-      deps.onCounts({ servers: servers.length });
-      await post({ type: 'servers', servers, failed: false });
-    } catch {
-      await post({ type: 'servers', servers: [], failed: true });
-    }
-  };
-
-  let pollTimer: ReturnType<typeof setInterval> | undefined;
-  const stopPolling = (): void => {
-    clearInterval(pollTimer);
-    pollTimer = undefined;
-  };
-  const startPolling = (): void => {
-    stopPolling();
-    void refreshServers();
-    pollTimer = setInterval(() => void refreshServers(), SERVER_POLL_MS);
-  };
-
-  const killServer = async (server: ServerCard): Promise<void> => {
-    const KILL = '종료';
-    const answer = await vscode.window.showWarningMessage(
-      `${server.title} (포트 ${server.port}, PID ${server.pid}) 프로세스를 종료할까요?`,
-      { modal: true },
-      KILL,
-    );
-    if (answer !== KILL) return;
-    await deps.servers.processes.kill(server.pid);
-    await refreshServers();
-  };
-
-  /**
-   * 수 초 걸리는 목록(claude mcp list, 설치 도구)은 창마다 한 번 읽고 새로고침 때만 다시 읽기
-   * 다시 읽는 동안 undefined를 보내 웹뷰가 스켈레톤 표시
-   */
-  const cachedList = <T>(
-    load: () => Promise<T>,
-    send: (value: T | undefined) => Promise<void>,
-  ) => {
-    let cache: Promise<T> | undefined;
-    return async (reload: boolean): Promise<void> => {
-      if (reload || cache === undefined) {
-        cache = load();
-        await send(undefined);
-      }
-      await send(await cache);
-    };
-  };
-
-  const postMcp = cachedList(
-    async (): Promise<McpCard[]> => {
-      const rows = await loadMcpRows(
-        deps.mcp,
-        deps.deck.workspace.currentFolder()?.path,
-      );
-      deps.onCounts({ mcp: rows.length });
-      return rows.map(({ name, source, file, status }) => ({
-        name,
-        source,
-        status,
-        file,
-      }));
-    },
-    (servers) => post({ type: 'mcp', servers }),
-  );
-
-  const postEnvironment = cachedList(
-    () => loadEnvironment(deps.env),
-    (groups) => post({ type: 'environment', groups }),
-  );
-
-  const runDeck = async (index: number): Promise<void> => {
-    const button = readDeck()[index];
-    if (button === undefined) return;
-    await runDeckButton(button, deps.deck);
+  /** 처리하는 섹션이 없는 메시지 종류가 남으면 unhandled 속성이 없다는 컴파일 오류 */
+  const register = <Sections extends PanelSection[]>(
+    added: Sections &
+      (UnhandledMessages<Sections> extends never
+        ? unknown
+        : { unhandled: UnhandledMessages<Sections> }),
+  ): void => {
+    sections = added;
+    handlers = Object.assign({}, ...added.map((section) => section.handlers));
   };
 
   const handleMessage = async (message: FromWebview): Promise<void> => {
-    switch (message.type) {
-      case 'ready':
-        startPolling();
-        await postSessions(deps.sessions.current());
-        await refresh();
-        await Promise.all([postMcp(false), postEnvironment(false)]);
-        return;
-      case 'addProject':
-        return deps.projects.add();
-      case 'openProject':
-        return deps.projects.open(message.id, message.newWindow);
-      case 'runDeck':
-        return runDeck(message.index);
-      case 'openServer':
-        return deps.deck.workspace.openExternal(
-          `http://localhost:${message.port}`,
-        );
-      case 'killServer':
-        return killServer(message.server);
-      case 'showTerminal':
-        return deps.sessions.showTerminal(message.terminalId);
-      case 'nextWaitingSession':
-        return deps.sessions.showNextWaiting();
-      case 'installHooks':
-        await deps.sessions.installHooks();
-        return;
-      case 'openFile':
-        return deps.deck.workspace.openFile(message.path);
-      case 'refreshEnvironment':
-        return postEnvironment(true);
-      case 'refreshMcp':
-        return postMcp(true);
-      default: {
-        // 메시지 종류를 추가하고 처리를 빠뜨리면 컴파일 오류
-        const unhandled: never = message;
-        return unhandled;
-      }
+    if (message.type === 'ready') {
+      await Promise.all(
+        sections.map(async (section) => {
+          await section.onReady?.();
+        }),
+      );
+      return;
     }
+    const handler = handlers[message.type] as
+      ((message: SectionMessage) => Promise<void> | void) | undefined;
+    await handler?.(message);
   };
 
   const provider: vscode.WebviewViewProvider = {
@@ -274,13 +82,10 @@ export const createPanelProvider = (deps: PanelDeps) => {
       webviewView.webview.options = {
         enableScripts: true,
         localResourceRoots: [
-          vscode.Uri.joinPath(deps.extensionUri, 'dist', 'webview'),
+          vscode.Uri.joinPath(extensionUri, 'dist', 'webview'),
         ],
       };
-      webviewView.webview.html = renderHtml(
-        webviewView.webview,
-        deps.extensionUri,
-      );
+      webviewView.webview.html = renderHtml(webviewView.webview, extensionUri);
       webviewView.webview.onDidReceiveMessage(async (message: FromWebview) => {
         try {
           await handleMessage(message);
@@ -291,19 +96,16 @@ export const createPanelProvider = (deps: PanelDeps) => {
         }
       });
       webviewView.onDidChangeVisibility(() => {
-        if (!webviewView.visible) {
-          stopPolling();
-          return;
+        for (const section of sections) {
+          section.onVisibilityChange?.(webviewView.visible);
         }
-        startPolling();
-        void refresh();
       });
       webviewView.onDidDispose(() => {
-        stopPolling();
+        for (const section of sections) section.dispose?.();
         view = undefined;
       });
     },
   };
 
-  return { provider, refresh, postSessions };
+  return { provider, post, register };
 };
