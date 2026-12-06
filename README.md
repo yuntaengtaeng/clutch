@@ -25,7 +25,12 @@ macOS와 Windows를 지원합니다. 마켓플레이스에는 올리지 않고 `
 
 ## 설치
 
-Node.js, pnpm, `code` CLI가 필요합니다.
+[Releases](https://github.com/yuntaengtaeng/clutch/releases/latest)에서 `clutch.vsix`를 받아 설치합니다.
+
+- VS Code 확장 화면 오른쪽 위 `…` → **VSIX에서 설치…** → 받은 파일 선택
+- 또는 터미널에서 `code --install-extension clutch.vsix`
+
+소스에서 직접 빌드해 설치하려면 Node.js, pnpm, `code` CLI가 필요합니다.
 
 ```bash
 pnpm install
@@ -118,3 +123,12 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm exec prettier --c
 | `src/extension.ts` | 조립 지점                                                                                                            |
 
 경계 규칙은 ESLint(`import-x/no-restricted-paths`, `no-cycle`)로 검사합니다.
+
+## 릴리스
+
+`package.json`의 `version`을 올려 커밋한 뒤 같은 버전의 태그를 푸시하면 GitHub Actions가 검사, 빌드 후 Release에 `clutch.vsix`를 첨부합니다.
+
+```bash
+git tag v0.0.2
+git push origin v0.0.2
+```
