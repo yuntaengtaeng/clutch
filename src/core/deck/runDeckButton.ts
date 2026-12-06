@@ -5,6 +5,11 @@ import type { TerminalShell } from '../ports/TerminalShell';
 import type { WorkspaceGateway } from '../ports/WorkspaceGateway';
 import type { DeckButton } from './deckButton';
 import { fillTemplate, NO_FOLDER_NAME } from './fillTemplate';
+import {
+  packageManager,
+  parsePackageScripts,
+  scriptRunCommand,
+} from './packageScripts';
 
 export interface DeckDeps {
   workspace: WorkspaceGateway;
@@ -17,15 +22,55 @@ export interface DeckDeps {
 export type DeckAvailability =
   { enabled: true } | { enabled: false; reason: string };
 
+/** 스크립트 버튼을 쓸 수 있는지 판단할 열린 폴더 정보 */
+export interface DeckContext {
+  /** 열린 폴더 package.json의 scripts, 폴더가 없으면 undefined */
+  scripts: Record<string, string> | undefined;
+  /** lockfile로 고른 패키지 매니저, 폴더가 없으면 npm */
+  manager: string;
+  trusted: boolean;
+}
+
 const MAC_ONLY = 'macOS에서만 가능';
+const NO_FOLDER_GUIDE = '먼저 프로젝트 폴더를 열기';
+const UNTRUSTED = '신뢰하지 않은 작업 영역에서는 스크립트를 실행하지 않음';
+
+export const loadDeckContext = async (
+  deps: Pick<DeckDeps, 'workspace' | 'devices'>,
+): Promise<DeckContext> => {
+  const folder = deps.workspace.currentFolder();
+  const trusted = deps.workspace.isTrusted();
+  if (folder === undefined)
+    return { scripts: undefined, manager: 'npm', trusted };
+  const [packageJson, manager] = await Promise.all([
+    deps.devices.files.readText(`${folder.path}/package.json`),
+    packageManager(folder.path, deps.devices.files),
+  ]);
+  return { scripts: parsePackageScripts(packageJson), manager, trusted };
+};
 
 export const deckAvailability = (
   button: DeckButton,
   devices: Pick<DeviceDeps, 'catalogs'>,
-): DeckAvailability =>
-  button.type === 'device' && devices.catalogs[button.platform] === undefined
-    ? { enabled: false, reason: MAC_ONLY }
-    : { enabled: true };
+  context: DeckContext,
+): DeckAvailability => {
+  if (
+    button.type === 'device' &&
+    devices.catalogs[button.platform] === undefined
+  ) {
+    return { enabled: false, reason: MAC_ONLY };
+  }
+  if (button.type === 'script') {
+    if (!context.trusted) return { enabled: false, reason: UNTRUSTED };
+    if (context.scripts?.[button.script] === undefined) {
+      return {
+        enabled: false,
+        reason: `이 프로젝트 package.json에 ${button.script} 스크립트 없음`,
+      };
+    }
+  }
+  return { enabled: true };
+};
 
 const openTerminal = async (
   deps: DeckDeps,
@@ -65,8 +110,19 @@ export const runDeckButton = async (
     case 'openApp':
       await deps.apps.openApp(button.app);
       return;
+    case 'script': {
+      if (folder === undefined) throw new Error(NO_FOLDER_GUIDE);
+      const context = await loadDeckContext(deps);
+      const availability = deckAvailability(button, deps.devices, context);
+      if (!availability.enabled) throw new Error(availability.reason);
+      return openTerminal(deps, {
+        name: button.script,
+        cwd: folder.path,
+        run: scriptRunCommand(context.manager, button.script),
+      });
+    }
     case 'device': {
-      if (folder === undefined) throw new Error('먼저 프로젝트 폴더를 열기');
+      if (folder === undefined) throw new Error(NO_FOLDER_GUIDE);
       const run = await chooseDeviceRun(button.platform, folder, deps.devices);
       if (run === undefined) return;
       await run.boot();

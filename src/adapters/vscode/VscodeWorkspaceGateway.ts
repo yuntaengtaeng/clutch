@@ -26,6 +26,7 @@ export const createVscodeWorkspaceGateway = (): WorkspaceGateway => ({
       (folder) => folder.uri.fsPath === target,
     );
   },
+  isTrusted: () => vscode.workspace.isTrusted,
   // 그 폴더가 이미 열린 창이 있으면 forceNewWindow여도 VS Code가 그 창으로 포커스 이동
   openFolder: async (path, { newWindow }) => {
     await vscode.commands.executeCommand(

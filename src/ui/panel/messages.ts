@@ -10,12 +10,19 @@ export interface ProjectCard {
   missing: boolean;
 }
 
+/** personal: 사용자 설정의 개인 덱, project: 열린 폴더의 프로젝트 덱 */
+export type DeckSource = 'personal' | 'project';
+
 export interface DeckCard {
+  source: DeckSource;
+  /** 그 덱 안의 위치 */
   index: number;
   label: string;
   hint?: string;
   icon?: string;
   disabledReason?: string;
+  /** 마우스를 올리면 보이는 실제 실행 내용 */
+  tooltip?: string;
 }
 
 export interface ServerCard {
@@ -49,6 +56,8 @@ export interface PanelState {
   categories: string[];
   projects: ProjectCard[];
   deck: DeckCard[];
+  /** 프로젝트 덱 구분선에 쓸 열린 폴더 이름 */
+  folderName?: string;
 }
 
 /** 웹뷰 우클릭 메뉴 명령이 받는 인자 (data-vscode-context) */
@@ -56,6 +65,13 @@ export interface ProjectMenuContext {
   webviewSection: 'project';
   projectId: string;
   projectMissing: boolean;
+  preventDefaultContextMenuItems: true;
+}
+
+export interface DeckMenuContext {
+  webviewSection: 'deck';
+  source: DeckSource;
+  index: number;
   preventDefaultContextMenuItems: true;
 }
 
@@ -79,7 +95,8 @@ export type FromWebview =
   | { type: 'ready' }
   | { type: 'addProject' }
   | { type: 'openProject'; id: string; newWindow: boolean }
-  | { type: 'runDeck'; index: number }
+  | { type: 'runDeck'; source: DeckSource; index: number }
+  | { type: 'addDeckButton' }
   | { type: 'openServer'; port: number }
   | { type: 'killServer'; server: ServerCard }
   | { type: 'showTerminal'; terminalId: string }

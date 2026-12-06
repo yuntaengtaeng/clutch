@@ -1,14 +1,28 @@
-import { parseDeck, type DeckButton } from '../../../core/deck/deckButton';
+import {
+  parseDeck,
+  serializeButton,
+  type DeckButton,
+} from '../../../core/deck/deckButton';
+import { addDeckButton, type DeckStore } from '../../../core/deck/editDeck';
+import { scriptRunCommand } from '../../../core/deck/packageScripts';
 import {
   deckAvailability,
+  loadDeckContext,
   runDeckButton,
+  type DeckContext,
   type DeckDeps,
 } from '../../../core/deck/runDeckButton';
 import type { FileReader } from '../../../core/ports/FileReader';
+import type { ProjectDeckStore } from '../../../core/ports/ProjectDeckStore';
 import type { SettingsStore } from '../../../core/ports/SettingsStore';
 import { parseCategories } from '../../../core/projects/project';
 import { COMMANDS } from '../../commands';
-import type { PanelState } from '../messages';
+import type {
+  DeckCard,
+  DeckMenuContext,
+  DeckSource,
+  PanelState,
+} from '../messages';
 import type { PanelSection, PostMessage } from '../panelSection';
 import type { ProjectActions } from '../projectActions';
 
@@ -18,6 +32,7 @@ export interface ProjectsDeckDeps {
   files: Pick<FileReader, 'exists'>;
   projects: ProjectActions;
   deck: DeckDeps;
+  projectDecks: ProjectDeckStore;
   gitModeActive: () => boolean;
 }
 
@@ -30,13 +45,74 @@ const GIT_MODE_EXIT = {
 
 /** 카테고리, 프로젝트 카드, 덱 버튼, 웹뷰에는 state 메시지 하나로 전달 */
 export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
-  const readDeck = (): DeckButton[] => parseDeck(deps.settings.read('deck'));
+  const personalStore: DeckStore = {
+    load: () => parseDeck(deps.settings.read('deck')),
+    save: (buttons) =>
+      deps.settings.write('deck', buttons.map(serializeButton)),
+  };
+  const projectDeck = (): { name: string; store: DeckStore } | undefined => {
+    const folder = deps.deck.workspace.currentFolder();
+    if (folder === undefined) return undefined;
+    return {
+      name: folder.name,
+      store: {
+        load: () => parseDeck(deps.projectDecks.load(folder.path)),
+        save: (buttons) =>
+          deps.projectDecks.save(folder.path, buttons.map(serializeButton)),
+      },
+    };
+  };
+  const storeOf = (source: DeckSource): DeckStore | undefined =>
+    source === 'personal' ? personalStore : projectDeck()?.store;
+
+  const toCard =
+    (source: DeckSource, context: DeckContext) =>
+    (button: DeckButton, index: number): DeckCard => {
+      const availability = deckAvailability(button, deps.deck.devices, context);
+      const exitsGitMode =
+        button.type === 'command' &&
+        button.command === COMMANDS.toggleGitMode &&
+        deps.gitModeActive();
+      const scriptCommand =
+        button.type === 'script' ? context.scripts?.[button.script] : undefined;
+      return {
+        source,
+        index,
+        ...(exitsGitMode
+          ? GIT_MODE_EXIT
+          : { label: button.label, hint: button.hint, icon: button.icon }),
+        disabledReason: availability.enabled ? undefined : availability.reason,
+        tooltip:
+          button.type === 'script' && scriptCommand !== undefined
+            ? `${scriptRunCommand(context.manager, button.script)} → ${scriptCommand}`
+            : undefined,
+      };
+    };
+
+  const buildDeck = async (): Promise<
+    Pick<PanelState, 'deck' | 'folderName'>
+  > => {
+    const context = await loadDeckContext(deps.deck);
+    const project = projectDeck();
+    return {
+      deck: [
+        ...personalStore.load().map(toCard('personal', context)),
+        ...(project?.store.load() ?? []).map(toCard('project', context)),
+      ],
+      folderName: project?.name,
+    };
+  };
 
   const buildState = async (): Promise<PanelState> => {
     const projects = deps.projects.load();
-    const missing = await Promise.all(
-      projects.map(async (project) => !(await deps.files.exists(project.path))),
-    );
+    const [missing, deck] = await Promise.all([
+      Promise.all(
+        projects.map(
+          async (project) => !(await deps.files.exists(project.path)),
+        ),
+      ),
+      buildDeck(),
+    ]);
     return {
       categories: parseCategories(deps.settings.read('categories')),
       projects: projects.map((project, index) => ({
@@ -46,22 +122,7 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
         isOpen: deps.deck.workspace.isOpen(project.path),
         missing: missing[index] ?? false,
       })),
-      deck: readDeck().map((button, index) => {
-        const availability = deckAvailability(button, deps.deck.devices);
-        const exitsGitMode =
-          button.type === 'command' &&
-          button.command === COMMANDS.toggleGitMode &&
-          deps.gitModeActive();
-        return {
-          index,
-          ...(exitsGitMode
-            ? GIT_MODE_EXIT
-            : { label: button.label, hint: button.hint, icon: button.icon }),
-          disabledReason: availability.enabled
-            ? undefined
-            : availability.reason,
-        };
-      }),
+      ...deck,
     };
   };
 
@@ -72,10 +133,19 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
     handlers: {
       addProject: () => deps.projects.add(),
       openProject: ({ id, newWindow }) => deps.projects.open(id, newWindow),
-      runDeck: async ({ index }) => {
-        const button = readDeck()[index];
+      runDeck: async ({ source, index }) => {
+        const button = storeOf(source)?.load()[index];
         if (button === undefined) return;
         await runDeckButton(button, deps.deck);
+      },
+      addDeckButton: async () => {
+        const added = await addDeckButton({
+          prompt: deps.deck.devices.prompt,
+          personal: personalStore,
+          project: projectDeck(),
+          scripts: (await loadDeckContext(deps.deck)).scripts,
+        });
+        if (added) await refresh();
       },
     },
     onReady: refresh,
@@ -84,5 +154,13 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
     },
   } satisfies PanelSection;
 
-  return { ...section, refresh };
+  /** 우클릭 메뉴의 덱에서 제거 */
+  const removeButton = async (menu: DeckMenuContext): Promise<void> => {
+    const store = storeOf(menu.source);
+    if (store === undefined) return;
+    await store.save(store.load().filter((_, index) => index !== menu.index));
+    await refresh();
+  };
+
+  return { ...section, refresh, removeButton };
 };

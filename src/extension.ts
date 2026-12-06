@@ -7,6 +7,7 @@ import { createNodeSessionSource } from './adapters/node/NodeSessionSource';
 import { createVscodeChoicePrompt } from './adapters/vscode/VscodeChoicePrompt';
 import { createVscodeLayoutGateway } from './adapters/vscode/VscodeLayoutGateway';
 import { createVscodeManualTerminalNames } from './adapters/vscode/VscodeManualTerminalNames';
+import { createVscodeProjectDeckStore } from './adapters/vscode/VscodeProjectDeckStore';
 import { createVscodeProjectStore } from './adapters/vscode/VscodeProjectStore';
 import {
   createVscodeSettingsStore,
@@ -19,6 +20,7 @@ import { createGitMode } from './core/git/gitMode';
 import { HOOK_SCRIPT_NAME } from './core/sessions/hookConfig';
 import { startTerminalNaming } from './core/terminals/terminalNaming';
 import type {
+  DeckMenuContext,
   ProjectMenuContext,
   SessionMenuContext,
 } from './ui/panel/messages';
@@ -105,6 +107,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     files,
     projects,
     deck,
+    projectDecks: createVscodeProjectDeckStore(context.globalState),
     gitModeActive: () => gitMode.isActive(),
   });
   const sessionsSection = createSessionsSection({
@@ -173,6 +176,13 @@ export const activate = (context: vscode.ExtensionContext): void => {
         closeSessionTerminal(terminals, menu.terminalId, menu.title),
     ),
     vscode.commands.registerCommand(COMMANDS.toggleGitMode, gitMode.toggle),
+    vscode.commands.registerCommand(
+      COMMANDS.deckRemove,
+      (menu: DeckMenuContext) => projectsDeck.removeButton(menu),
+    ),
+    vscode.workspace.onDidGrantWorkspaceTrust(
+      () => void projectsDeck.refresh(),
+    ),
     vscode.commands.registerCommand(COMMANDS.renameTerminal, () =>
       renameTerminalByPrompt({ terminals, manual: manualTerminalNames }),
     ),

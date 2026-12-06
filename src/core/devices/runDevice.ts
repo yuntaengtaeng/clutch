@@ -1,11 +1,15 @@
 import { isRecord } from '../isRecord';
-import { parseJson } from '../parseJson';
 import type { Choice, ChoicePrompt } from '../ports/ChoicePrompt';
 import type { DeviceCatalog } from '../ports/DeviceCatalog';
 import type { FileReader } from '../ports/FileReader';
 import type { SettingsStore } from '../ports/SettingsStore';
 import type { FolderInfo } from '../ports/WorkspaceGateway';
 import { fillTemplate } from '../deck/fillTemplate';
+import {
+  packageManager,
+  parsePackageScripts,
+  scriptRunCommand,
+} from '../deck/packageScripts';
 
 export const DEVICE_PLATFORMS = ['ios', 'android'] as const;
 export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number];
@@ -64,31 +68,12 @@ export const platformScripts = (
   packageJson: string | undefined,
   platform: DevicePlatform,
 ): string[] => {
-  const parsed = parseJson(packageJson);
-  if (!isRecord(parsed) || !isRecord(parsed.scripts)) return [];
-  return Object.keys(parsed.scripts).filter((name) =>
+  return Object.keys(parsePackageScripts(packageJson)).filter((name) =>
     name
       .toLowerCase()
       .split(/[^a-z]+/)
       .includes(platform),
   );
-};
-
-const LOCKFILES: readonly [string, string][] = [
-  ['pnpm-lock.yaml', 'pnpm'],
-  ['yarn.lock', 'yarn'],
-  ['bun.lock', 'bun'],
-  ['bun.lockb', 'bun'],
-];
-
-const packageManager = async (
-  folder: FolderInfo,
-  files: DeviceDeps['files'],
-): Promise<string> => {
-  for (const [lockfile, manager] of LOCKFILES) {
-    if (await files.exists(`${folder.path}/${lockfile}`)) return manager;
-  }
-  return 'npm';
 };
 
 const NO_DEVICE_GUIDE: Record<DevicePlatform, string> = {
@@ -146,7 +131,10 @@ export const chooseDeviceRun = async (
             '실행할 스크립트',
           );
     if (script === undefined) return undefined;
-    command = `${await packageManager(folder, deps.files)} run ${script}`;
+    command = scriptRunCommand(
+      await packageManager(folder.path, deps.files),
+      script,
+    );
   }
 
   return {

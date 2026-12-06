@@ -58,6 +58,7 @@ const createDeps = (manualIds: string[] = []) => {
     },
     settings: {
       read: vi.fn(() => [{ match: 'yarn start', name: 'metro' }]),
+      write: vi.fn(async () => {}),
     },
     manual: {
       has: vi.fn((id: string) => manualIds.includes(id)),

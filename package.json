@@ -90,6 +90,11 @@
         "command": "clutch.session.close",
         "title": "세션 종료 (터미널 닫기)",
         "category": "Clutch"
+      },
+      {
+        "command": "clutch.deck.remove",
+        "title": "덱에서 제거",
+        "category": "Clutch"
       }
     ],
     "menus": {
@@ -117,6 +122,10 @@
         {
           "command": "clutch.session.close",
           "when": "webviewId == 'clutch.panel' && webviewSection == 'session'"
+        },
+        {
+          "command": "clutch.deck.remove",
+          "when": "webviewId == 'clutch.panel' && webviewSection == 'deck'"
         }
       ],
       "commandPalette": [
@@ -138,6 +147,10 @@
         },
         {
           "command": "clutch.session.close",
+          "when": "false"
+        },
+        {
+          "command": "clutch.deck.remove",
           "when": "false"
         }
       ]
@@ -183,7 +196,8 @@
                   "terminal",
                   "command",
                   "open",
-                  "device"
+                  "device",
+                  "script"
                 ]
               },
               "run": {
@@ -216,6 +230,10 @@
                   "android"
                 ],
                 "description": "device: 대상 플랫폼"
+              },
+              "script": {
+                "type": "string",
+                "description": "script: 열린 프로젝트 package.json에서 실행할 스크립트 이름. lockfile에 맞는 패키지 매니저로 실행"
               }
             }
           },

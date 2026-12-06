@@ -104,7 +104,7 @@ button:disabled {
 }
 
 .card:hover,
-.deck-button:hover:not(:disabled) {
+.deck-button:hover:not([aria-disabled='true']) {
   background: var(--clutch-color-surface-hover);
 }
 
@@ -145,6 +145,27 @@ button:disabled {
   border-radius: var(--clutch-radius-md);
   background: var(--clutch-color-surface);
   text-align: left;
+}
+
+.deck-button[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* 개인 덱과 프로젝트 덱 사이 */
+.deck-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--clutch-space-2);
+  margin: var(--clutch-space-3) 0 var(--clutch-space-2);
+  color: var(--clutch-color-text-muted);
+}
+
+.deck-divider::after {
+  content: '';
+  flex: 1;
+  height: var(--clutch-border-width);
+  background: var(--clutch-color-border);
 }
 
 .deck-icon {

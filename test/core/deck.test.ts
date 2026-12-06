@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { parseDeck } from '../../src/core/deck/deckButton';
+import {
+  actionKey,
+  parseDeck,
+  serializeButton,
+  type DeckButton,
+} from '../../src/core/deck/deckButton';
+import { addDeckButton, type DeckStore } from '../../src/core/deck/editDeck';
 import { fillTemplate } from '../../src/core/deck/fillTemplate';
 import {
   deckAvailability,
@@ -19,6 +25,7 @@ const createDeps = (folder = { name: 'rn-mobile', path: '/work/rn' }) => {
       openFile: vi.fn(async () => {}),
       executeCommand: vi.fn(async () => {}),
       openExternal: vi.fn(async () => {}),
+      isTrusted: vi.fn(() => true),
     },
     terminals: { open: vi.fn() },
     shell: {
@@ -40,6 +47,7 @@ const createDeps = (folder = { name: 'rn-mobile', path: '/work/rn' }) => {
         withProgress: vi.fn((_title: string, task: () => Promise<unknown>) =>
           task(),
         ) as ChoicePrompt['withProgress'],
+        input: vi.fn(async (): Promise<string | undefined> => undefined),
       },
       files: {
         exists: vi.fn(async (path: string) => path.endsWith('pnpm-lock.yaml')),
@@ -47,11 +55,16 @@ const createDeps = (folder = { name: 'rn-mobile', path: '/work/rn' }) => {
           JSON.stringify({ scripts: { 'pos:android': 'x', start: 'y' } }),
         ),
       },
-      settings: { read: vi.fn((): unknown => undefined) },
+      settings: {
+        read: vi.fn((): unknown => undefined),
+        write: vi.fn(async () => {}),
+      },
     },
   } satisfies DeckDeps;
   return deps;
 };
+
+const CONTEXT = { scripts: { dev: 'vite' }, manager: 'pnpm', trusted: true };
 
 describe('parseDeck', () => {
   it('open은 path와 app으로 나뉨', () => {
@@ -87,6 +100,17 @@ describe('parseDeck', () => {
         { label: 'z', type: 'unknown' },
       ]),
     ).toEqual([]);
+  });
+});
+
+describe('serializeButton', () => {
+  it('설정 형식으로 바꾸고 다시 읽으면 같은 버튼', () => {
+    const buttons = parseDeck([
+      { label: 'dev', type: 'script', script: 'dev' },
+      { label: 'mcp', type: 'open', path: '.mcp.json' },
+      { label: 'pull', type: 'command', command: 'git.pull' },
+    ]);
+    expect(parseDeck(buttons.map(serializeButton))).toEqual(buttons);
   });
 });
 
@@ -169,11 +193,13 @@ describe('runDeckButton', () => {
       { label: 'iOS', type: 'device', platform: 'ios' },
       { label: 'Android', type: 'device', platform: 'android' },
     ]);
-    expect(deckAvailability(ios!, deps.devices)).toEqual({
+    expect(deckAvailability(ios!, deps.devices, CONTEXT)).toEqual({
       enabled: false,
       reason: 'macOS에서만 가능',
     });
-    expect(deckAvailability(android!, deps.devices).enabled).toBe(true);
+    expect(deckAvailability(android!, deps.devices, CONTEXT).enabled).toBe(
+      true,
+    );
   });
 
   it('device: 기기를 부팅하고 플랫폼 스크립트를 패키지 매니저로 실행', async () => {
@@ -202,5 +228,119 @@ describe('runDeckButton', () => {
     await runDeckButton(button!, deps);
     expect(deps.devices.catalogs.android.boot).not.toHaveBeenCalled();
     expect(deps.terminals.open).not.toHaveBeenCalled();
+  });
+});
+
+describe('script 버튼', () => {
+  const [dev] = parseDeck([{ label: 'dev', type: 'script', script: 'dev' }]);
+
+  it('신뢰하지 않은 작업 영역이거나 스크립트가 없으면 비활성', () => {
+    const deps = createDeps();
+    expect(
+      deckAvailability(dev!, deps.devices, { ...CONTEXT, trusted: false })
+        .enabled,
+    ).toBe(false);
+    expect(
+      deckAvailability(dev!, deps.devices, { ...CONTEXT, scripts: {} }),
+    ).toEqual({
+      enabled: false,
+      reason: '이 프로젝트 package.json에 dev 스크립트 없음',
+    });
+    expect(deckAvailability(dev!, deps.devices, CONTEXT).enabled).toBe(true);
+  });
+
+  it('lockfile에 맞는 패키지 매니저로 실행', async () => {
+    const deps = createDeps();
+    deps.devices.files.readText.mockResolvedValue(
+      JSON.stringify({ scripts: { dev: 'vite' } }),
+    );
+    await runDeckButton(dev!, deps);
+    expect(deps.terminals.open).toHaveBeenCalledWith({
+      name: 'dev',
+      cwd: '/work/rn',
+      run: 'pnpm run dev',
+      shellPath: undefined,
+    });
+  });
+
+  it('열린 프로젝트에 스크립트가 없으면 실행하지 않음', async () => {
+    const deps = createDeps();
+    await expect(runDeckButton(dev!, deps)).rejects.toThrow(
+      'dev 스크립트 없음',
+    );
+    expect(deps.terminals.open).not.toHaveBeenCalled();
+  });
+});
+
+const memoryStore = (initial: DeckButton[] = []): DeckStore => {
+  let buttons = initial;
+  return {
+    load: () => buttons,
+    save: async (next) => {
+      buttons = next;
+    },
+  };
+};
+
+/** 고를 항목의 label을 차례로 받아 고르는 prompt, 받은 목록도 기록 */
+const scriptedPrompt = (picks: string[], inputs: string[] = []) => {
+  const shown: string[][] = [];
+  return {
+    shown,
+    pick: (async (choices: readonly { label: string; value: unknown }[]) => {
+      shown.push(choices.map((choice) => choice.label));
+      const label = picks.shift();
+      return choices.find((choice) => choice.label === label)?.value;
+    }) as ChoicePrompt['pick'],
+    input: vi.fn(async () => inputs.shift()),
+  };
+};
+
+describe('addDeckButton', () => {
+  it('이미 덱에 있는 버튼은 목록에서 빠짐', async () => {
+    const [claude] = parseDeck([
+      { label: 'Claude', type: 'terminal', run: 'claude' },
+    ]);
+    const prompt = scriptedPrompt([]);
+    const added = await addDeckButton({
+      prompt,
+      personal: memoryStore([claude!]),
+      project: undefined,
+      scripts: undefined,
+    });
+    expect(added).toBe(false);
+    expect(prompt.shown[0]).not.toContain('Claude');
+    expect(prompt.shown[0]).toContain('Claude 이어서');
+  });
+
+  it('스크립트는 프로젝트 덱이 먼저 나오고 고른 덱에 추가', async () => {
+    const personal = memoryStore();
+    const project = memoryStore();
+    const prompt = scriptedPrompt(['dev', '프로젝트 덱']);
+    await addDeckButton({
+      prompt,
+      personal,
+      project: { name: 'shop', store: project },
+      scripts: { dev: 'vite' },
+    });
+    expect(prompt.shown[1]).toEqual(['프로젝트 덱', '개인 덱']);
+    expect(project.load().map(actionKey)).toEqual(['script:dev']);
+    expect(personal.load()).toEqual([]);
+  });
+
+  it('폴더가 없으면 직접 입력한 명령을 개인 덱에 바로 추가', async () => {
+    const personal = memoryStore();
+    await addDeckButton({
+      prompt: scriptedPrompt(
+        ['터미널 명령 직접 입력…'],
+        ['metro', 'yarn start'],
+      ),
+      personal,
+      project: undefined,
+      scripts: undefined,
+    });
+    expect(personal.load()).toEqual([
+      { label: 'metro', icon: 'terminal', type: 'terminal', run: 'yarn start' },
+    ]);
   });
 });

@@ -10,4 +10,5 @@ export const COMMANDS = {
   installClaudeHooks: 'clutch.installClaudeHooks',
   nextWaitingSession: 'clutch.nextWaitingSession',
   sessionClose: 'clutch.session.close',
+  deckRemove: 'clutch.deck.remove',
 } as const;
