@@ -2,7 +2,6 @@ import type { FromWebview, ToWebview } from './messages';
 
 export type PostMessage = (message: ToWebview) => Promise<void>;
 
-/** ready는 PanelProvider가 받아 각 섹션의 onReady로 전달 */
 export type SectionMessage = Exclude<FromWebview, { type: 'ready' }>;
 type SectionMessageType = SectionMessage['type'];
 

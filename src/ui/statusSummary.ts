@@ -19,7 +19,6 @@ export const createStatusSummary = (openPanelCommand: string) => {
   const update = (next: Partial<SummaryCounts>): void => {
     Object.assign(counts, next);
     item.text = `$(server) ${show(counts.servers)}  $(plug) ${show(counts.mcp)}  $(sparkle) ${show(counts.sessions)}`;
-    // 서버 수는 패널이 보일 때만 갱신
     item.tooltip = `Clutch: 개발 서버 ${show(counts.servers)}, MCP ${show(counts.mcp)}, claude 세션 ${show(counts.sessions)}\n서버 수는 패널을 열어 둔 동안 갱신`;
     item.show();
   };

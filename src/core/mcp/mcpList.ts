@@ -111,7 +111,7 @@ const loadConfigRows = async (
   );
 };
 
-/** CLI 목록 기준으로 설정 파일의 출처와 파일을 붙임, CLI 실패 시 설정 파일 목록만 */
+/** CLI 목록 기준으로 설정 파일의 출처와 파일 연결, CLI 실패 시 설정 파일 목록만 */
 export const mergeMcpRows = (
   configRows: readonly McpRow[],
   cli: readonly { name: string; status: McpStatus }[] | undefined,

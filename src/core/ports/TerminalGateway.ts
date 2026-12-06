@@ -1,7 +1,7 @@
 export interface TerminalRef {
   id: string;
   name: string;
-  /** 덱 버튼의 terminalName처럼 만든 쪽이 이름을 정한 터미널 */
+  /** 만든 쪽이 이름을 정한 터미널 */
   namedByCreator: boolean;
 }
 

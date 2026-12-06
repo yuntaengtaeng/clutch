@@ -398,7 +398,7 @@ button:disabled {
   color: var(--clutch-color-accent);
 }
 
-/* 상태 글자 수와 관계없이 제목 시작 위치를 맞춤 */
+/* 상태 글자 수와 관계없이 제목 시작 위치 정렬 */
 .session-row .status {
   min-width: var(--clutch-size-status);
   text-align: center;
