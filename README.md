@@ -1,0 +1,118 @@
+# Clutch
+
+VS Code를 떠나지 않고 프로젝트 전환, 자주 쓰는 명령, 로컬 서버, Claude Code 세션을 한 곳에서 다루는 개인용 익스텐션입니다. 오른쪽 보조 사이드바에 패널로 뜹니다.
+
+macOS와 Windows를 지원합니다. 마켓플레이스에는 올리지 않고 `.vsix`로 설치합니다.
+
+## 기능
+
+| 섹션     | 내용                                                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 프로젝트 | 카테고리 칩과 프로젝트 카드. 클릭하면 열린 창으로 이동하고 없으면 새 창, Ctrl/Cmd+클릭은 현재 창. 우클릭으로 이름, 카테고리 변경, 폴더 다시 연결, 제거                          |
+| 세션     | 이 창의 터미널에서 실행 중인 Claude Code 세션 상태(작업 중, 입력 대기, 완료). 입력 대기가 되면 패널 배너, 상태바, 알림으로 알리고 누르면 그 터미널로 이동. 우클릭으로 세션 종료 |
+| 덱       | 설정한 버튼으로 터미널 명령, VS Code 명령, 파일, 외부 앱, iOS/Android 기기 실행                                                                                                 |
+| 서버     | 리스닝 중인 개발 서버 포트 목록과 열기, 종료. 패널이 보이는 동안 5초마다 갱신                                                                                                   |
+| MCP      | `claude mcp list` 기준 MCP 서버를 출처별로 접어서 표시하고 연결 상태를 함께 보여 줌. 행을 누르면 설정 파일을 엶                                                                 |
+| 환경     | 설치 도구(macOS는 brew, Windows는 winget, 공통으로 npm 글로벌)와 `~/.claude`의 스킬, 커맨드, 에이전트 목록                                                                      |
+
+그 밖의 기능:
+
+- **터미널 이름**: 직접 연 터미널에서 실행한 명령에 따라 이름을 붙입니다(예: `yarn start` → `metro`). claude 세션 터미널과 수동으로 지은 이름은 건드리지 않습니다.
+- **Git 모드**: 덱의 Git 버튼으로 소스 컨트롤과 변경 사항 diff 배치로 바꿉니다. 다시 누르면 Git 모드에서 열린 diff 탭을 닫고 보던 파일로 돌아옵니다.
+- **상태바**: 서버, MCP, Claude 세션 수를 요약하고 누르면 패널을 엽니다.
+
+## 설치
+
+Node.js, pnpm, `code` CLI가 필요합니다.
+
+```bash
+pnpm install
+pnpm install:local
+```
+
+`pnpm install:local`은 `clutch.vsix`를 만들어 설치합니다. 새 버전을 설치한 뒤에는 VS Code를 완전히 껐다 켜야 반영됩니다(Reload Window로는 부족할 수 있음).
+
+### Claude 세션 상태 켜기
+
+세션 섹션의 `hooks 설치` 버튼이나 명령 `Clutch: Claude hooks 설치`로 `~/.claude/settings.json`에 Clutch hook을 추가합니다.
+
+- 변경 내용을 diff로 보여 주고 확인을 받은 뒤 적용합니다.
+- 기존 설정과 hooks는 그대로 두고, 적용 전 파일은 `settings.json.clutch-backup`으로 남깁니다.
+- 설치 뒤 새로 시작한 claude 세션부터 상태가 표시됩니다.
+
+## 설정
+
+프로젝트 목록은 컴퓨터마다 경로가 달라 동기화하지 않고, 각 컴퓨터에서 `+ 프로젝트 추가`로 등록합니다. 아래 설정은 `settings.json`에 두며 Settings Sync로 따라갑니다.
+
+```jsonc
+{
+  "clutch.categories": ["앱", "웹", "서버"],
+  "clutch.deck": [
+    {
+      "label": "claude",
+      "hint": "새 터미널",
+      "icon": "sparkle",
+      "type": "terminal",
+      "run": "claude",
+    },
+    {
+      "label": "Android 실행",
+      "icon": "device-mobile",
+      "type": "device",
+      "platform": "android",
+    },
+    {
+      "label": "Git",
+      "icon": "git-branch",
+      "type": "command",
+      "command": "clutch.toggleGitMode",
+    },
+    {
+      "label": "MCP 설정",
+      "icon": "plug",
+      "type": "open",
+      "path": ".mcp.json",
+    },
+  ],
+  "clutch.devices": {
+    "android": { "폰": "Pixel_8", "태블릿": "Pixel_Tablet" },
+    "androidCommand": "yarn android",
+  },
+  "clutch.terminalNames": [
+    { "match": "yarn start|expo start", "name": "metro" },
+  ],
+  "clutch.ports.ignore": [5000],
+}
+```
+
+| 키                     | 내용                                                                                                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clutch.categories`    | 프로젝트 카테고리 칩 목록                                                                                                                                                                                           |
+| `clutch.deck`          | 덱 버튼. `type`은 `terminal`(`run`, `terminalName`), `command`(`command`, `args`), `open`(`path` 또는 `app`), `device`(`platform`: `ios`/`android`)                                                                 |
+| `clutch.devices`       | 기기 선택 목록 맨 위에 둘 종류와 기기 이름, 실행 명령(`iosCommand`, `androidCommand`, `${device}` 사용 가능). 명령이 없으면 package.json에서 이름에 플랫폼이 들어간 스크립트를 lockfile에 맞는 패키지 매니저로 실행 |
+| `clutch.terminalNames` | 명령 정규식과 붙일 이름. 위에서부터 처음 맞는 규칙 사용, 이름에 `${folder}` 사용 가능                                                                                                                               |
+| `clutch.ports.ignore`  | 서버 목록에서 뺄 포트                                                                                                                                                                                               |
+
+iOS 실행은 macOS에서만 동작하고, Windows에서는 버튼이 비활성으로 보입니다.
+
+## 개발
+
+```bash
+pnpm dev:host    # 빌드 후 확장 개발 호스트 실행
+pnpm watch       # 변경 시 다시 빌드
+pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm exec prettier --check .
+```
+
+폴더 구조는 헥사고날 방식입니다.
+
+| 폴더               | 역할                                                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `src/core`         | 순수 로직과 포트(인터페이스). `vscode`와 OS 명령을 직접 쓰지 않음                                                    |
+| `src/adapters`     | 포트 구현. 폴더 이름은 말을 거는 외부 시스템(`macos`, `windows`, `androidSdk`, `npm`, `node`, `vscode`, `claudeCli`) |
+| `src/composition`  | OS별 어댑터 선택. `process.platform` 분기는 여기 한 곳                                                               |
+| `src/ui/panel`     | 웹뷰 패널. `sections/`의 섹션이 맡은 메시지와 생명주기를 처리하고 `extension.ts`에서 등록                            |
+| `src/ui/webview`   | 웹뷰 화면. 섹션별 렌더 모듈                                                                                          |
+| `src/hook`         | Claude Code hook 스크립트. 세션 상태 기록을 남김                                                                     |
+| `src/extension.ts` | 조립 지점                                                                                                            |
+
+경계 규칙은 ESLint(`import-x/no-restricted-paths`, `no-cycle`)로 검사합니다.
