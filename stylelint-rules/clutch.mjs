@@ -10,6 +10,9 @@ const {
 
 const PX_PATTERN = /(-?\d*\.?\d+)px\b/g;
 
+const NOUN_MESSAGE = commentNounEnding.rule.meta.messages.predicate;
+const MARK_MESSAGES = commentPunctuation.rule.meta.messages;
+
 /** ESLint 규칙의 메시지 틀에 data 채우기 */
 const fill = (template, data) =>
   template.replace(/{{(\w+)}}/g, (_, key) => data[key]);
@@ -57,16 +60,17 @@ const commentStyleName = 'clutch/comment-style';
 const commentStyle = (options) => (root, result) => {
   const extraNouns = options?.nouns ?? [];
   root.walkComments((comment) => {
-    const lines = comment.text.split('\n');
-    const nounMessage = commentNounEnding.rule.meta.messages.predicate;
-    const marks = commentPunctuation.rule.meta.messages;
+    const lines = commentNounEnding.linesOf({
+      type: 'Block',
+      value: comment.text,
+    });
     const messages = [
       ...commentNounEnding
         .predicateWordsOf(lines, extraNouns)
-        .map((word) => fill(nounMessage, { word })),
+        .map((word) => fill(NOUN_MESSAGE, { word })),
       ...commentPunctuation
         .punctuationProblemsOf(lines)
-        .map(({ messageId, data }) => fill(marks[messageId], data)),
+        .map(({ messageId, data }) => fill(MARK_MESSAGES[messageId], data)),
     ];
     for (const message of messages) {
       report({ ruleName: commentStyleName, result, node: comment, message });

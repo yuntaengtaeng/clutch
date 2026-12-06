@@ -103,15 +103,17 @@ export const activate = (context: vscode.ExtensionContext): void => {
       settings,
     },
   };
+  const loadContext = () => loadDeckContext({ workspace, files });
+  const refreshDecks = () => {
+    void projectsDeck.refresh();
+    void setupPage.refresh();
+  };
   const stores = createDeckStores({
     settings,
     projectDecks: createVscodeProjectDeckStore(context.globalState),
     workspace,
     // 사이드바와 세팅 탭이 서로의 변경을 반영
-    onProjectChange: () => {
-      void projectsDeck.refresh();
-      void setupPage.refresh();
-    },
+    onProjectChange: refreshDecks,
   });
   const projectsDeck = createProjectsDeckSection({
     post: panel.post,
@@ -119,13 +121,14 @@ export const activate = (context: vscode.ExtensionContext): void => {
     files,
     projects,
     deck,
+    loadContext,
     stores,
     gitModeActive: () => gitMode.isActive(),
   });
   const setupPage = createDeckSetupPage({
     extensionUri: context.extensionUri,
     stores,
-    loadContext: () => loadDeckContext({ workspace, files }),
+    loadContext,
     settings,
     state: context.globalState,
     showPanel: () => vscode.commands.executeCommand(SHOW_CLUTCH_PANEL),
@@ -229,8 +232,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     ),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (!event.affectsConfiguration(SETTINGS_SECTION)) return;
-      void projectsDeck.refresh();
-      void setupPage.refresh();
+      refreshDecks();
     }),
     vscode.window.onDidChangeWindowState((state) => {
       if (state.focused) void projectsDeck.refresh();

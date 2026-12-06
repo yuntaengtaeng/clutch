@@ -1,4 +1,4 @@
-import { deckCatalog, scriptButton } from './catalog';
+import { deckCatalog, scriptButton, type ScriptButton } from './catalog';
 import { actionKey, type DeckButton } from './deckButton';
 
 /** 프로젝트 덱이 비어 있을 때 미리 골라 두는 흔한 스크립트 이름 */
@@ -20,16 +20,16 @@ export interface SetupGroup {
   items: SetupItem[];
 }
 
-const personalEntries = () =>
-  deckCatalog([]).filter(({ button }) => button.type !== 'script');
+const personalEntries = () => deckCatalog([]);
 
 /** 개인 덱 영역에 보여 주는 버튼, 스크립트는 프로젝트 덱 영역에서 */
 export const personalOffered = (): DeckButton[] =>
   personalEntries().map(({ button }) => button);
 
 /** 프로젝트 덱 영역에 보여 주는 열린 프로젝트의 스크립트 버튼 */
-export const projectOffered = (scripts: Record<string, string>): DeckButton[] =>
-  Object.keys(scripts).map(scriptButton);
+export const projectOffered = (
+  scripts: Record<string, string>,
+): ScriptButton[] => Object.keys(scripts).map(scriptButton);
 
 /** 묶음별 개인 덱 버튼, 지금 개인 덱에 있는 버튼은 골라진 상태 */
 export const personalSetupGroups = (current: DeckButton[]): SetupGroup[] => {
@@ -53,20 +53,17 @@ export const projectSetupItems = (
 ): SetupItem[] => {
   const present = new Set(current.map(actionKey));
   const preselectCommon = current.length === 0;
-  return projectOffered(scripts).flatMap((button) => {
-    if (button.type !== 'script') return [];
+  return projectOffered(scripts).map((button) => {
     const key = actionKey(button);
     const inDeck = present.has(key);
-    return [
-      {
-        key,
-        button,
-        inDeck,
-        selected:
-          inDeck || (preselectCommon && COMMON_SCRIPTS.has(button.script)),
-        detail: scripts[button.script],
-      },
-    ];
+    return {
+      key,
+      button,
+      inDeck,
+      selected:
+        inDeck || (preselectCommon && COMMON_SCRIPTS.has(button.script)),
+      detail: scripts[button.script],
+    };
   });
 };
 

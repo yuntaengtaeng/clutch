@@ -107,18 +107,16 @@ export const createDeckSetupPage = (deps: DeckSetupPageDeps) => {
   };
 
   const save = async (personal: string[], project: string[]) => {
+    // 개인 덱 저장이 부르는 refresh가 shownTarget을 바꾸기 전의 값
+    const target = shownTarget;
     const { personal: personalStore } = deps.stores;
     await personalStore.save(
       applyDeckSetup(personalStore.load(), personalOffered(), personal),
     );
-    if ('scripts' in shownTarget) {
-      const { store } = shownTarget.project;
+    if ('scripts' in target) {
+      const { store } = target.project;
       await store.save(
-        applyDeckSetup(
-          store.load(),
-          projectOffered(shownTarget.scripts),
-          project,
-        ),
+        applyDeckSetup(store.load(), projectOffered(target.scripts), project),
       );
     }
     await closeToPanel();
@@ -174,9 +172,9 @@ export const createDeckSetupPage = (deps: DeckSetupPageDeps) => {
     });
     panel.onDidDispose(() => {
       panel = undefined;
-      firstRun = false;
       // 어떤 방법으로 닫아도 처음 설치 시 자동 표시는 한 번만
-      void markDone();
+      if (firstRun) void markDone();
+      firstRun = false;
     });
   };
 

@@ -8,8 +8,10 @@ export interface CatalogEntry {
 const entries = (group: string, buttons: DeckButton[]): CatalogEntry[] =>
   buttons.map((button) => ({ group, button }));
 
+export type ScriptButton = Extract<DeckButton, { type: 'script' }>;
+
 /** 열린 프로젝트 package.json의 스크립트를 실행하는 버튼 */
-export const scriptButton = (name: string): DeckButton => ({
+export const scriptButton = (name: string): ScriptButton => ({
   label: name,
   hint: 'package.json 스크립트',
   icon: 'play',

@@ -127,10 +127,6 @@ export default defineConfig(
     },
   },
   {
-    files: ['src/core/paths.ts'],
-    rules: { 'no-restricted-syntax': ['error', ...codeStyleSyntax] },
-  },
-  {
     // 웹뷰는 브라우저에서 실행, vscode와 Node 모듈 사용 불가
     files: ['src/ui/webview/**/*.ts'],
     rules: {

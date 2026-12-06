@@ -4,7 +4,6 @@ import { addDeckButton } from '../../../core/deck/editDeck';
 import { scriptRunCommand } from '../../../core/deck/packageScripts';
 import {
   deckAvailability,
-  loadDeckContext,
   runDeckButton,
   type DeckContext,
   type DeckDeps,
@@ -28,6 +27,7 @@ export interface ProjectsDeckDeps {
   files: Pick<FileReader, 'exists'>;
   projects: ProjectActions;
   deck: DeckDeps;
+  loadContext: () => Promise<DeckContext>;
   stores: DeckStores;
   gitModeActive: () => boolean;
 }
@@ -42,11 +42,6 @@ const GIT_MODE_EXIT = {
 /** 카테고리, 프로젝트 카드, 덱 버튼, 웹뷰에는 state 메시지 하나로 전달 */
 export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
   const { personal: personalStore, project: projectDeck } = deps.stores;
-  const readContext = () =>
-    loadDeckContext({
-      workspace: deps.deck.workspace,
-      files: deps.deck.devices.files,
-    });
   const storeOf = (source: DeckSource): DeckStore | undefined =>
     source === 'personal' ? personalStore : projectDeck()?.store;
 
@@ -77,7 +72,7 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
   const buildDeck = async (): Promise<
     Pick<PanelState, 'deck' | 'folderName'>
   > => {
-    const context = await readContext();
+    const context = await deps.loadContext();
     const project = projectDeck();
     return {
       deck: [
@@ -128,7 +123,7 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
           prompt: deps.deck.devices.prompt,
           personal: personalStore,
           project: projectDeck(),
-          scripts: (await readContext()).scripts,
+          scripts: (await deps.loadContext()).scripts,
         });
       },
     },

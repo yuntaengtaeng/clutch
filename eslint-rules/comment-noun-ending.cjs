@@ -122,4 +122,4 @@ const rule = {
   },
 };
 
-module.exports = { rule, predicateWordsOf };
+module.exports = { rule, predicateWordsOf, linesOf };
