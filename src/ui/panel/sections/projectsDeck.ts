@@ -7,6 +7,7 @@ import {
 import type { FileReader } from '../../../core/ports/FileReader';
 import type { SettingsStore } from '../../../core/ports/SettingsStore';
 import { parseCategories } from '../../../core/projects/project';
+import { COMMANDS } from '../../commands';
 import type { PanelState } from '../messages';
 import type { PanelSection, PostMessage } from '../panelSection';
 import type { ProjectActions } from '../projectActions';
@@ -17,7 +18,15 @@ export interface ProjectsDeckDeps {
   files: Pick<FileReader, 'exists'>;
   projects: ProjectActions;
   deck: DeckDeps;
+  gitModeActive: () => boolean;
 }
+
+/** Git 모드 중에는 Git 모드 버튼이 코딩 배치로 돌아가는 버튼 */
+const GIT_MODE_EXIT = {
+  label: '돌아가기',
+  hint: '코딩 배치로',
+  icon: 'arrow-left',
+};
 
 /** 카테고리, 프로젝트 카드, 덱 버튼, 웹뷰에는 state 메시지 하나로 전달 */
 export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
@@ -39,11 +48,15 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
       })),
       deck: readDeck().map((button, index) => {
         const availability = deckAvailability(button, deps.deck.devices);
+        const exitsGitMode =
+          button.type === 'command' &&
+          button.command === COMMANDS.toggleGitMode &&
+          deps.gitModeActive();
         return {
           index,
-          label: button.label,
-          hint: button.hint,
-          icon: button.icon,
+          ...(exitsGitMode
+            ? GIT_MODE_EXIT
+            : { label: button.label, hint: button.hint, icon: button.icon }),
           disabledReason: availability.enabled
             ? undefined
             : availability.reason,

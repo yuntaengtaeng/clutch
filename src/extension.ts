@@ -105,6 +105,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     files,
     projects,
     deck,
+    gitModeActive: () => gitMode.isActive(),
   });
   const sessionsSection = createSessionsSection({
     post: panel.post,
@@ -139,7 +140,10 @@ export const activate = (context: vscode.ExtensionContext): void => {
     createOpenFileSection(workspace),
   ]);
 
-  const gitMode = createGitMode(createVscodeLayoutGateway(SHOW_CLUTCH_PANEL));
+  const gitMode = createGitMode(
+    createVscodeLayoutGateway(SHOW_CLUTCH_PANEL),
+    () => void projectsDeck.refresh(),
+  );
 
   const projectCommand =
     (action: (id: string) => Promise<void>) => (menu: ProjectMenuContext) =>
