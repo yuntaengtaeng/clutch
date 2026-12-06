@@ -70,6 +70,16 @@ const sentenceEndWordsOf = (line) =>
     return ends.map(lastWordOf).filter((word) => word !== null);
   });
 
+/** 주석 줄에서 서술형 어미로 끝나는 낱말, 중복 제거 */
+const predicateWordsOf = (lines, extraNouns = []) => {
+  const nouns = new Set([...NOUNS, ...extraNouns]);
+  const words = lines
+    .filter((line) => !NOT_PROSE_PATTERN.test(line))
+    .flatMap(sentenceEndWordsOf)
+    .filter((word) => isPredicateEnding(word, nouns));
+  return [...new Set(words)];
+};
+
 /** 주석 본문의 줄, 블록 주석은 줄머리 * 제거 */
 const linesOf = (comment) =>
   comment.type === 'Line'
@@ -95,15 +105,11 @@ const rule = {
     ],
   },
   create(context) {
-    const nouns = new Set([...NOUNS, ...(context.options[0]?.nouns ?? [])]);
+    const extraNouns = context.options[0]?.nouns ?? [];
     return {
       Program() {
         for (const comment of context.sourceCode.getAllComments()) {
-          const words = linesOf(comment)
-            .filter((line) => !NOT_PROSE_PATTERN.test(line))
-            .flatMap(sentenceEndWordsOf)
-            .filter((word) => isPredicateEnding(word, nouns));
-          for (const word of new Set(words)) {
+          for (const word of predicateWordsOf(linesOf(comment), extraNouns)) {
             context.report({
               loc: comment.loc,
               messageId: 'predicate',
@@ -116,4 +122,4 @@ const rule = {
   },
 };
 
-module.exports = { rule };
+module.exports = { rule, predicateWordsOf };

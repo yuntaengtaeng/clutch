@@ -16,6 +16,21 @@ const FORBIDDEN_MARKS = [
   { pattern: /\p{Extended_Pictographic}/u, name: '이모지', instead: '낱말' },
 ];
 
+/** 주석 줄의 문장 부호 문제, messages의 키와 data */
+const punctuationProblemsOf = (commentLines) => {
+  const lines = commentLines.filter((line) => !NOT_PROSE_PATTERN.test(line));
+  const problems = [];
+  if (lines.some((line) => TRAILING_PERIOD_PATTERN.test(line))) {
+    problems.push({ messageId: 'period', data: {} });
+  }
+  for (const { pattern, name, instead } of FORBIDDEN_MARKS) {
+    const mark = lines.join('\n').match(pattern)?.[0];
+    if (mark === undefined) continue;
+    problems.push({ messageId: 'mark', data: { name, mark, instead } });
+  }
+  return problems;
+};
+
 /** 주석 본문의 줄, 블록 주석은 줄머리 * 제거 */
 const linesOf = (comment) =>
   comment.type === 'Line'
@@ -36,20 +51,8 @@ const rule = {
     return {
       Program() {
         for (const comment of context.sourceCode.getAllComments()) {
-          const lines = linesOf(comment).filter(
-            (line) => !NOT_PROSE_PATTERN.test(line),
-          );
-          if (lines.some((line) => TRAILING_PERIOD_PATTERN.test(line))) {
-            context.report({ loc: comment.loc, messageId: 'period' });
-          }
-          for (const { pattern, name, instead } of FORBIDDEN_MARKS) {
-            const mark = lines.join('\n').match(pattern)?.[0];
-            if (mark === undefined) continue;
-            context.report({
-              loc: comment.loc,
-              messageId: 'mark',
-              data: { name, mark, instead },
-            });
+          for (const problem of punctuationProblemsOf(linesOf(comment))) {
+            context.report({ loc: comment.loc, ...problem });
           }
         }
       },
@@ -57,4 +60,4 @@ const rule = {
   },
 };
 
-module.exports = { rule };
+module.exports = { rule, punctuationProblemsOf };
