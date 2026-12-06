@@ -6,6 +6,7 @@ import type {
   TerminalGateway,
 } from '../../core/ports/TerminalGateway';
 import { linkSessions, type SessionView } from '../../core/sessions/session';
+import { COMMANDS } from '../commands';
 
 export interface SessionMonitorDeps {
   source: SessionSource;
@@ -22,7 +23,7 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
   const statusBar = vscode.window.createStatusBarItem(
     vscode.StatusBarAlignment.Left,
   );
-  statusBar.command = 'clutch.nextWaitingSession';
+  statusBar.command = COMMANDS.nextWaitingSession;
   statusBar.backgroundColor = new vscode.ThemeColor(
     'statusBarItem.warningBackground',
   );

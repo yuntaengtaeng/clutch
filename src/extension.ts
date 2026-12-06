@@ -30,6 +30,7 @@ import {
   syncHookScript,
 } from './ui/sessions/installClaudeHooks';
 import { createSessionMonitor } from './ui/sessions/sessionMonitor';
+import { COMMANDS } from './ui/commands';
 import { createStatusSummary } from './ui/statusSummary';
 import {
   closeSessionTerminal,
@@ -108,7 +109,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
       showNextWaiting: sessions.showNextWaiting,
       hooksInstalled: () => hooksInstalled(claudeSettings),
       installHooks: () =>
-        vscode.commands.executeCommand('clutch.installClaudeHooks'),
+        vscode.commands.executeCommand(COMMANDS.installClaudeHooks),
     },
   });
 
@@ -129,40 +130,40 @@ export const activate = (context: vscode.ExtensionContext): void => {
     }),
     sessions,
     vscode.commands.registerCommand(
-      'clutch.nextWaitingSession',
+      COMMANDS.nextWaitingSession,
       sessions.showNextWaiting,
     ),
-    vscode.commands.registerCommand('clutch.installClaudeHooks', async () => {
+    vscode.commands.registerCommand(COMMANDS.installClaudeHooks, async () => {
       const result = await installClaudeHooks(hookDeps);
       if (result === 'applied' || result === 'unchanged') {
         await panel.postSessions(sessions.current());
       }
     }),
     vscode.commands.registerCommand(
-      'clutch.session.close',
+      COMMANDS.sessionClose,
       (menu: SessionMenuContext) =>
         closeSessionTerminal(terminals, menu.terminalId, menu.title),
     ),
-    vscode.commands.registerCommand('clutch.toggleGitMode', gitMode.toggle),
-    vscode.commands.registerCommand('clutch.renameTerminal', () =>
+    vscode.commands.registerCommand(COMMANDS.toggleGitMode, gitMode.toggle),
+    vscode.commands.registerCommand(COMMANDS.renameTerminal, () =>
       renameTerminalByPrompt({ terminals, manual: manualTerminalNames }),
     ),
     vscode.window.registerWebviewViewProvider(PANEL_VIEW_ID, panel.provider),
-    vscode.commands.registerCommand('clutch.addProject', projects.add),
+    vscode.commands.registerCommand(COMMANDS.addProject, projects.add),
     vscode.commands.registerCommand(
-      'clutch.project.rename',
+      COMMANDS.projectRename,
       projectCommand(projects.rename),
     ),
     vscode.commands.registerCommand(
-      'clutch.project.changeCategory',
+      COMMANDS.projectChangeCategory,
       projectCommand(projects.changeCategory),
     ),
     vscode.commands.registerCommand(
-      'clutch.project.relink',
+      COMMANDS.projectRelink,
       projectCommand(projects.relink),
     ),
     vscode.commands.registerCommand(
-      'clutch.project.remove',
+      COMMANDS.projectRemove,
       projectCommand(projects.remove),
     ),
     vscode.workspace.onDidChangeConfiguration((event) => {

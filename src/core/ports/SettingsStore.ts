@@ -1,4 +1,14 @@
-/** clutch.* 사용자 설정, key는 clutch. 뒤의 이름 */
+/** package.json contributes.configuration의 clutch. 뒤 이름 */
+export const SETTING_KEYS = [
+  'categories',
+  'deck',
+  'devices',
+  'terminalNames',
+  'ports.ignore',
+] as const;
+export type SettingKey = (typeof SETTING_KEYS)[number];
+
+/** clutch.* 사용자 설정 */
 export interface SettingsStore {
-  read: (key: string) => unknown;
+  read: (key: SettingKey) => unknown;
 }
