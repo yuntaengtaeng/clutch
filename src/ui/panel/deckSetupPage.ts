@@ -9,7 +9,12 @@ import {
   projectSetupItems,
   type SetupItem,
 } from '../../core/deck/deckSetup';
-import type { DeckContext } from '../../core/deck/runDeckButton';
+import {
+  scriptBlock,
+  type DeckContext,
+  type ScriptBlock,
+} from '../../core/deck/runDeckButton';
+import type { SettingsStore } from '../../core/ports/SettingsStore';
 import type { FromSetup, SetupCard, SetupState, ToSetup } from './messages';
 import { renderWebviewHtml } from './PanelProvider';
 
@@ -17,14 +22,18 @@ export interface DeckSetupPageDeps {
   extensionUri: vscode.Uri;
   stores: DeckStores;
   loadContext: () => Promise<DeckContext>;
-  /** 어떤 방법으로 닫아도 처음 설치 시 자동 표시는 한 번만 */
-  markDone: () => Promise<void>;
+  settings: Pick<SettingsStore, 'isUserSet'>;
+  /** 처음 설치 시 자동 표시 여부 기록 */
+  state: vscode.Memento;
   showPanel: () => Thenable<unknown>;
 }
 
-const NO_FOLDER =
-  '폴더를 열면 이 프로젝트에서만 쓸 스크립트 버튼을 고를 수 있어요.';
-const UNTRUSTED_NOTICE = '작업 영역을 신뢰하면 스크립트 버튼을 고를 수 있어요.';
+const DONE_KEY = 'clutch.deckSetupDone';
+
+const BLOCK_NOTICE: Record<ScriptBlock, string> = {
+  noFolder: '폴더를 열면 이 프로젝트에서만 쓸 스크립트 버튼을 고를 수 있어요.',
+  untrusted: '작업 영역을 신뢰하면 스크립트 버튼을 고를 수 있어요.',
+};
 const NO_SCRIPTS =
   '이 폴더에는 package.json 스크립트가 없어요. 덱의 + 버튼에서 직접 입력할 수 있어요.';
 
@@ -52,13 +61,14 @@ export const createDeckSetupPage = (deps: DeckSetupPageDeps) => {
   let panel: vscode.WebviewPanel | undefined;
   let firstRun = false;
   /** 마지막으로 화면에 보여 준 프로젝트 영역, 저장도 같은 목록 기준 */
-  let shownTarget: ProjectTarget = { notice: NO_FOLDER };
+  let shownTarget: ProjectTarget = { notice: BLOCK_NOTICE.noFolder };
 
   const loadTarget = async (): Promise<ProjectTarget> => {
     const project = deps.stores.project();
-    if (project === undefined) return { notice: NO_FOLDER };
+    if (project === undefined) return { notice: BLOCK_NOTICE.noFolder };
     const context = await deps.loadContext();
-    if (!context.trusted) return { notice: UNTRUSTED_NOTICE };
+    const block = scriptBlock(context);
+    if (block !== undefined) return { notice: BLOCK_NOTICE[block] };
     const scripts = context.scripts ?? {};
     if (Object.keys(scripts).length === 0) return { notice: NO_SCRIPTS };
     return { project, scripts };
@@ -165,9 +175,19 @@ export const createDeckSetupPage = (deps: DeckSetupPageDeps) => {
     panel.onDidDispose(() => {
       panel = undefined;
       firstRun = false;
-      void deps.markDone();
+      // 어떤 방법으로 닫아도 처음 설치 시 자동 표시는 한 번만
+      void markDone();
     });
   };
 
-  return { open, refresh };
+  const markDone = () => deps.state.update(DONE_KEY, true);
+
+  /** 처음 설치 시 한 번, 설정 동기화로 이미 덱을 고른 기기는 제외 */
+  const openIfFirstRun = (): void => {
+    if (deps.state.get(DONE_KEY, false)) return;
+    if (deps.settings.isUserSet('deck')) void markDone();
+    else open({ firstRun: true });
+  };
+
+  return { open, openIfFirstRun, refresh };
 };

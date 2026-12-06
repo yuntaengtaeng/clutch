@@ -65,6 +65,7 @@ const createDeps = (folder = { name: 'rn-mobile', path: '/work/rn' }) => {
       settings: {
         read: vi.fn((): unknown => undefined),
         write: vi.fn(async () => {}),
+        isUserSet: vi.fn(() => false),
       },
     },
   } satisfies DeckDeps;
@@ -253,6 +254,9 @@ describe('script 버튼', () => {
       enabled: false,
       reason: '이 프로젝트 package.json에 dev 스크립트 없음',
     });
+    expect(
+      deckAvailability(dev!, deps.devices, { ...CONTEXT, scripts: undefined }),
+    ).toEqual({ enabled: false, reason: '먼저 프로젝트 폴더를 열기' });
     expect(deckAvailability(dev!, deps.devices, CONTEXT).enabled).toBe(true);
   });
 

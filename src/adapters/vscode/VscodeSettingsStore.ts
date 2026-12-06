@@ -11,4 +11,7 @@ export const createVscodeSettingsStore = (): SettingsStore => ({
       .getConfiguration(SETTINGS_SECTION)
       .update(key, value, vscode.ConfigurationTarget.Global);
   },
+  isUserSet: (key) =>
+    vscode.workspace.getConfiguration(SETTINGS_SECTION).inspect(key)
+      ?.globalValue !== undefined,
 });

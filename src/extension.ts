@@ -49,7 +49,6 @@ import {
 } from './ui/terminalActions';
 
 const SHOW_CLUTCH_PANEL = 'workbench.view.extension.clutch';
-const DECK_SETUP_DONE = 'clutch.deckSetupDone';
 
 export const activate = (context: vscode.ExtensionContext): void => {
   const os = selectOsAdapters();
@@ -128,9 +127,8 @@ export const activate = (context: vscode.ExtensionContext): void => {
     extensionUri: context.extensionUri,
     stores,
     loadContext: () => loadDeckContext({ workspace, files }),
-    markDone: async () => {
-      await context.globalState.update(DECK_SETUP_DONE, true);
-    },
+    settings,
+    state: context.globalState,
     showPanel: () => vscode.commands.executeCommand(SHOW_CLUTCH_PANEL),
   });
   const sessionsSection = createSessionsSection({
@@ -244,14 +242,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
   void (async () => {
     if (await hooksInstalled(claudeSettings)) await syncHookScript(hookDeps);
   })();
-  // 처음 설치 시 한 번 자동 표시, 설정 동기화로 이미 덱을 고른 기기는 제외
-  if (!context.globalState.get(DECK_SETUP_DONE, false)) {
-    const synced =
-      vscode.workspace.getConfiguration(SETTINGS_SECTION).inspect('deck')
-        ?.globalValue !== undefined;
-    if (synced) void context.globalState.update(DECK_SETUP_DONE, true);
-    else setupPage.open({ firstRun: true });
-  }
+  setupPage.openIfFirstRun();
   void sessionSource.pruneStale();
   void sessions.refresh();
   void vscode.commands.executeCommand(SHOW_CLUTCH_PANEL);

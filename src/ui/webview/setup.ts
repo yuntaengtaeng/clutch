@@ -1,7 +1,7 @@
 import type { SetupCard, SetupState, ToSetup } from '../panel/messages';
 import { actionButton, el } from './dom';
 import { deckFace } from './sections/deck';
-import { vscode } from './vscodeApi';
+import { setupVscode } from './vscodeApi';
 
 /** 사이드바에서 덱이 바뀌어 다시 그려도 사용자가 바꾼 선택 유지 */
 const choices = new Map<string, boolean>();
@@ -68,14 +68,14 @@ const render = (state: SetupState): void => {
   save.addEventListener('click', () => {
     const keys = (cards: SetupCard[]) =>
       cards.filter(isSelected).map((card) => card.key);
-    vscode.postMessage({
+    setupVscode.postMessage({
       type: 'saveDeck',
       personal: keys(personal),
       project: keys(scripts),
     });
   });
   const close = actionButton(state.firstRun ? '건너뛰기' : '닫기', () =>
-    vscode.postMessage({ type: 'closeSetup' }),
+    setupVscode.postMessage({ type: 'closeSetup' }),
   );
 
   root?.replaceChildren(
@@ -128,4 +128,4 @@ window.addEventListener('message', (event: MessageEvent<ToSetup>) => {
   render(event.data.state);
 });
 
-vscode.postMessage({ type: 'setupReady' });
+setupVscode.postMessage({ type: 'setupReady' });

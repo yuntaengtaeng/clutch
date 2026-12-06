@@ -36,6 +36,20 @@ const MAC_ONLY = 'macOS에서만 가능';
 const NO_FOLDER_GUIDE = '먼저 프로젝트 폴더를 열기';
 const UNTRUSTED = '신뢰하지 않은 작업 영역에서는 스크립트를 실행하지 않음';
 
+/** 스크립트 버튼을 고르거나 실행할 수 없는 이유 */
+export type ScriptBlock = 'noFolder' | 'untrusted';
+
+export const scriptBlock = (context: DeckContext): ScriptBlock | undefined => {
+  if (context.scripts === undefined) return 'noFolder';
+  if (!context.trusted) return 'untrusted';
+  return undefined;
+};
+
+const SCRIPT_BLOCK_REASON: Record<ScriptBlock, string> = {
+  noFolder: NO_FOLDER_GUIDE,
+  untrusted: UNTRUSTED,
+};
+
 export const loadDeckContext = async (deps: {
   workspace: Pick<WorkspaceGateway, 'currentFolder' | 'isTrusted'>;
   files: Pick<FileReader, 'readText' | 'exists'>;
@@ -63,7 +77,10 @@ export const deckAvailability = (
     return { enabled: false, reason: MAC_ONLY };
   }
   if (button.type === 'script') {
-    if (!context.trusted) return { enabled: false, reason: UNTRUSTED };
+    const block = scriptBlock(context);
+    if (block !== undefined) {
+      return { enabled: false, reason: SCRIPT_BLOCK_REASON[block] };
+    }
     if (context.scripts?.[button.script] === undefined) {
       return {
         enabled: false,
