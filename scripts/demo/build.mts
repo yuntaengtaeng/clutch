@@ -44,5 +44,4 @@ for (const page of ['panel', 'setup']) {
   writeFileSync(path.join(OUT, `${page}.html`), html);
 }
 copyFileSync('scripts/demo/index.html', path.join(OUT, 'index.html'));
-copyFileSync('media/logo.svg', path.join(OUT, 'logo.svg'));
 console.log(`데모: ${path.resolve(OUT, 'index.html')}`);

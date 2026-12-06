@@ -1,5 +1,3 @@
-<p align="center"><img src="media/logo.svg" alt="" width="96"></p>
-
 <h1 align="center">Clutch</h1>
 
 <p align="center"><a href="https://yuntaengtaeng.github.io/clutch/"><b>브라우저에서 눌러 보기</b></a> · <a href="https://github.com/yuntaengtaeng/clutch/releases/latest">설치</a></p>
