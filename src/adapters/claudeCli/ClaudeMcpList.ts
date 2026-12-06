@@ -4,16 +4,15 @@ import type {
 } from '../../core/ports/McpStatusSource';
 import { runCommand } from '../node/runCommand';
 
-/** 상태 앞의 체크, 엑스 기호는 콘솔 코드 페이지에 따라 깨져서 영문 문구로 판별 */
+/** 상태 앞 기호는 버전마다 달라 영문 문구로 판별 */
 const STATUS_TEXTS: readonly [string, McpStatus][] = [
   ['Connected', 'connected'],
   ['Needs authentication', 'needsAuth'],
   ['Failed', 'failed'],
 ];
 
-/** 깨진 기호는 길이와 공백 여부가 일정하지 않아 " - " 뒤 몇 글자 안에서 상태 문구 탐색 */
 const STATUS_LINE = new RegExp(
-  `^(.+?): .* - .{0,8}?(${STATUS_TEXTS.map(([text]) => text).join('|')})`,
+  `^(.+?): .* - \\S+ (${STATUS_TEXTS.map(([text]) => text).join('|')})`,
 );
 
 /** claude mcp list 출력 파싱, 한 줄이 "이름: 주소나 명령 - 기호 상태 설명", 플러그인 이름(plugin:a:b)에도 콜론이 있어 첫 ": "까지를 이름으로 사용 */
