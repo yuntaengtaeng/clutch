@@ -1,5 +1,5 @@
 import type { SetupCard, SetupState, ToSetup } from '../panel/messages';
-import { el } from './dom';
+import { actionButton, el } from './dom';
 import { deckFace } from './sections/deck';
 import { vscode } from './vscodeApi';
 
@@ -36,27 +36,31 @@ const area = (title: string, note: string, ...children: Node[]) =>
     ...children,
   );
 
+const count = (cards: SetupCard[]): number => cards.filter(isSelected).length;
+
+/** 고른 개수, 다시 연 경우에는 지금 덱과 비교해 바뀐 개수 */
+const summaryText = (
+  personal: SetupCard[],
+  scripts: SetupCard[],
+  firstRun: boolean,
+): string => {
+  const parts = [`개인 ${count(personal)}`, `프로젝트 ${count(scripts)}`];
+  if (firstRun) return parts.join(' · ');
+  const all = [...personal, ...scripts];
+  const added = all.filter((card) => isSelected(card) && !card.inDeck).length;
+  const removed = all.filter((card) => !isSelected(card) && card.inDeck).length;
+  if (added > 0) parts.push(`${added}개 추가`);
+  if (removed > 0) parts.push(`${removed}개 빠짐`);
+  return parts.join(' · ');
+};
+
 const render = (state: SetupState): void => {
   const personal = state.personal.flatMap((group) => group.items);
   const scripts = 'scripts' in state.project ? state.project.scripts : [];
-  const all = [...personal, ...scripts];
 
   const summary = el('span', 'setup-summary');
   const updateSummary = (): void => {
-    const count = (cards: SetupCard[]) => cards.filter(isSelected).length;
-    const added = all.filter((card) => isSelected(card) && !card.selected);
-    const removed = all.filter((card) => !isSelected(card) && card.selected);
-    const changes = state.firstRun
-      ? []
-      : [
-          ...(added.length > 0 ? [`${added.length}개 추가`] : []),
-          ...(removed.length > 0 ? [`${removed.length}개 빠짐`] : []),
-        ];
-    summary.textContent = [
-      `개인 ${count(personal)}`,
-      `프로젝트 ${count(scripts)}`,
-      ...changes,
-    ].join(' · ');
+    summary.textContent = summaryText(personal, scripts, state.firstRun);
   };
   updateSummary();
 
@@ -64,18 +68,15 @@ const render = (state: SetupState): void => {
   save.addEventListener('click', () => {
     const keys = (cards: SetupCard[]) =>
       cards.filter(isSelected).map((card) => card.key);
-    choices.clear();
     vscode.postMessage({
       type: 'saveDeck',
       personal: keys(personal),
       project: keys(scripts),
     });
   });
-  const skip = el('button', 'row-action', state.firstRun ? '건너뛰기' : '닫기');
-  skip.addEventListener('click', () => {
-    choices.clear();
-    vscode.postMessage({ type: 'skipSetup' });
-  });
+  const close = actionButton(state.firstRun ? '건너뛰기' : '닫기', () =>
+    vscode.postMessage({ type: 'closeSetup' }),
+  );
 
   root?.replaceChildren(
     el(
@@ -118,7 +119,7 @@ const render = (state: SetupState): void => {
           ? [el('span', 'empty', '건너뛰면 지금 덱 그대로 시작해요')]
           : []),
       ),
-      el('div', 'setup-actions', save, skip),
+      el('div', 'setup-actions', save, close),
     ),
   );
 };

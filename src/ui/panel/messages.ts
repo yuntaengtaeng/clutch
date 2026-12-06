@@ -112,6 +112,9 @@ export interface SetupCard {
   label: string;
   hint?: string;
   icon?: string;
+  /** 지금 덱에 있음, 바뀐 개수 비교 기준 */
+  inDeck: boolean;
+  /** 처음 골라진 상태 */
   selected: boolean;
 }
 
@@ -128,4 +131,4 @@ export type ToSetup = { type: 'setupState'; state: SetupState };
 export type FromSetup =
   | { type: 'setupReady' }
   | { type: 'saveDeck'; personal: string[]; project: string[] }
-  | { type: 'skipSetup' };
+  | { type: 'closeSetup' };

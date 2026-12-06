@@ -3,7 +3,9 @@ import * as vscode from 'vscode';
 import type { DeckStores, ProjectDeck } from '../../core/deck/deckStores';
 import {
   applyDeckSetup,
+  personalOffered,
   personalSetupGroups,
+  projectOffered,
   projectSetupItems,
   type SetupItem,
 } from '../../core/deck/deckSetup';
@@ -15,23 +17,33 @@ export interface DeckSetupPageDeps {
   extensionUri: vscode.Uri;
   stores: DeckStores;
   loadContext: () => Promise<DeckContext>;
+  /** 어떤 방법으로 닫아도 처음 설치 시 자동 표시는 한 번만 */
   markDone: () => Promise<void>;
-  /** 저장 후 사이드바 덱 갱신 */
-  onSaved: () => Promise<void>;
   showPanel: () => Thenable<unknown>;
 }
 
 const NO_FOLDER =
   '폴더를 열면 이 프로젝트에서만 쓸 스크립트 버튼을 고를 수 있어요.';
-const UNTRUSTED = '작업 영역을 신뢰하면 스크립트 버튼을 고를 수 있어요.';
+const UNTRUSTED_NOTICE = '작업 영역을 신뢰하면 스크립트 버튼을 고를 수 있어요.';
 const NO_SCRIPTS =
   '이 폴더에는 package.json 스크립트가 없어요. 덱의 + 버튼에서 직접 입력할 수 있어요.';
 
-const toCard = ({ key, button, selected, detail }: SetupItem): SetupCard => ({
+type ProjectTarget =
+  | { project: ProjectDeck; scripts: Record<string, string> }
+  | { notice: string };
+
+const toCard = ({
+  key,
+  button,
+  inDeck,
+  selected,
+  detail,
+}: SetupItem): SetupCard => ({
   key,
   label: button.label,
   hint: detail ?? button.hint,
   icon: button.icon,
+  inDeck,
   selected,
 });
 
@@ -39,38 +51,36 @@ const toCard = ({ key, button, selected, detail }: SetupItem): SetupCard => ({
 export const createDeckSetupPage = (deps: DeckSetupPageDeps) => {
   let panel: vscode.WebviewPanel | undefined;
   let firstRun = false;
+  /** 마지막으로 화면에 보여 준 프로젝트 영역, 저장도 같은 목록 기준 */
+  let shownTarget: ProjectTarget = { notice: NO_FOLDER };
 
-  /** 스크립트를 고를 수 있으면 그 목록 */
-  const projectScripts = async (): Promise<
-    | { notice: string }
-    | { project: ProjectDeck; scripts: Record<string, string> }
-  > => {
+  const loadTarget = async (): Promise<ProjectTarget> => {
     const project = deps.stores.project();
-    const context = await deps.loadContext();
     if (project === undefined) return { notice: NO_FOLDER };
-    if (!context.trusted) return { notice: UNTRUSTED };
+    const context = await deps.loadContext();
+    if (!context.trusted) return { notice: UNTRUSTED_NOTICE };
     const scripts = context.scripts ?? {};
     if (Object.keys(scripts).length === 0) return { notice: NO_SCRIPTS };
     return { project, scripts };
   };
 
   const buildState = async (): Promise<SetupState> => {
-    const target = await projectScripts();
+    shownTarget = await loadTarget();
     return {
       firstRun,
       personal: personalSetupGroups(deps.stores.personal.load()).map(
         (group) => ({ title: group.title, items: group.items.map(toCard) }),
       ),
       project:
-        'notice' in target
-          ? { notice: target.notice }
-          : {
-              folderName: target.project.name,
+        'scripts' in shownTarget
+          ? {
+              folderName: shownTarget.project.name,
               scripts: projectSetupItems(
-                target.project.store.load(),
-                target.scripts,
+                shownTarget.project.store.load(),
+                shownTarget.scripts,
               ).map(toCard),
-            },
+            }
+          : { notice: shownTarget.notice },
     };
   };
 
@@ -80,33 +90,28 @@ export const createDeckSetupPage = (deps: DeckSetupPageDeps) => {
     await panel.webview.postMessage(message);
   };
 
-  const close = async (): Promise<void> => {
-    await deps.markDone();
+  /** 탭을 닫고 사이드바 Clutch 패널로 이동 */
+  const closeToPanel = async (): Promise<void> => {
     panel?.dispose();
     await deps.showPanel();
   };
 
   const save = async (personal: string[], project: string[]) => {
-    const offered = personalSetupGroups([]).flatMap((group) =>
-      group.items.map((item) => item.button),
-    );
     const { personal: personalStore } = deps.stores;
     await personalStore.save(
-      applyDeckSetup(personalStore.load(), offered, personal),
+      applyDeckSetup(personalStore.load(), personalOffered(), personal),
     );
-    const target = await projectScripts();
-    if (!('notice' in target)) {
-      const { store } = target.project;
+    if ('scripts' in shownTarget) {
+      const { store } = shownTarget.project;
       await store.save(
         applyDeckSetup(
           store.load(),
-          projectSetupItems([], target.scripts).map((item) => item.button),
+          projectOffered(shownTarget.scripts),
           project,
         ),
       );
     }
-    await deps.onSaved();
-    await close();
+    await closeToPanel();
   };
 
   const handle = async (message: FromSetup): Promise<void> => {
@@ -115,8 +120,8 @@ export const createDeckSetupPage = (deps: DeckSetupPageDeps) => {
         return refresh();
       case 'saveDeck':
         return save(message.personal, message.project);
-      case 'skipSetup':
-        return close();
+      case 'closeSetup':
+        return closeToPanel();
       default: {
         const unhandled: never = message;
         return unhandled;
@@ -124,8 +129,9 @@ export const createDeckSetupPage = (deps: DeckSetupPageDeps) => {
     }
   };
 
-  const open = (isFirstRun: boolean): void => {
-    firstRun = isFirstRun;
+  /** 이미 열려 있으면 그 탭을 앞으로, 처음 설치 표시는 닫을 때까지 유지 */
+  const open = (options: { firstRun: boolean }): void => {
+    firstRun ||= options.firstRun;
     if (panel !== undefined) {
       panel.reveal();
       void refresh();
@@ -158,6 +164,8 @@ export const createDeckSetupPage = (deps: DeckSetupPageDeps) => {
     });
     panel.onDidDispose(() => {
       panel = undefined;
+      firstRun = false;
+      void deps.markDone();
     });
   };
 

@@ -8,10 +8,12 @@ import {
 } from '../../src/core/deck/deckButton';
 import {
   applyDeckSetup,
+  personalOffered,
   personalSetupGroups,
   projectSetupItems,
 } from '../../src/core/deck/deckSetup';
-import { addDeckButton, type DeckStore } from '../../src/core/deck/editDeck';
+import type { DeckStore } from '../../src/core/deck/deckStores';
+import { addDeckButton } from '../../src/core/deck/editDeck';
 import { fillTemplate } from '../../src/core/deck/fillTemplate';
 import {
   deckAvailability,
@@ -367,18 +369,25 @@ describe('덱 세팅하기', () => {
   it('프로젝트 영역은 실제 스크립트, 덱이 비었으면 흔한 이름만 미리 고름', () => {
     const items = projectSetupItems([], { dev: 'vite', storybook: 'sb' });
     expect(
-      items.map(({ key, detail, selected }) => ({ key, detail, selected })),
+      items.map(({ key, detail, inDeck, selected }) => ({
+        key,
+        detail,
+        inDeck,
+        selected,
+      })),
     ).toEqual([
-      { key: 'script:dev', detail: 'vite', selected: true },
-      { key: 'script:storybook', detail: 'sb', selected: false },
+      { key: 'script:dev', detail: 'vite', inDeck: false, selected: true },
+      {
+        key: 'script:storybook',
+        detail: 'sb',
+        inDeck: false,
+        selected: false,
+      },
     ]);
   });
 
   it('고른 버튼 다음에 보여 주지 않은 버튼을 남기고, 있던 버튼은 그 설정 유지', () => {
-    const offered = personalSetupGroups([]).flatMap((group) =>
-      group.items.map((item) => item.button),
-    );
-    const next = applyDeckSetup(current, offered, [
+    const next = applyDeckSetup(current, personalOffered(), [
       'command:git.pull',
       actionKey(current[0]!),
     ]);

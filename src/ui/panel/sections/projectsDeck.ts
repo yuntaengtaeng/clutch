@@ -1,6 +1,6 @@
 import type { DeckButton } from '../../../core/deck/deckButton';
-import type { DeckStores } from '../../../core/deck/deckStores';
-import { addDeckButton, type DeckStore } from '../../../core/deck/editDeck';
+import type { DeckStore, DeckStores } from '../../../core/deck/deckStores';
+import { addDeckButton } from '../../../core/deck/editDeck';
 import { scriptRunCommand } from '../../../core/deck/packageScripts';
 import {
   deckAvailability,
@@ -30,8 +30,6 @@ export interface ProjectsDeckDeps {
   deck: DeckDeps;
   stores: DeckStores;
   gitModeActive: () => boolean;
-  /** + 버튼이나 우클릭으로 덱을 바꾼 뒤 */
-  onDeckChange: () => void;
 }
 
 /** Git 모드 중에는 Git 모드 버튼이 코딩 배치로 돌아가는 버튼 */
@@ -44,6 +42,11 @@ const GIT_MODE_EXIT = {
 /** 카테고리, 프로젝트 카드, 덱 버튼, 웹뷰에는 state 메시지 하나로 전달 */
 export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
   const { personal: personalStore, project: projectDeck } = deps.stores;
+  const readContext = () =>
+    loadDeckContext({
+      workspace: deps.deck.workspace,
+      files: deps.deck.devices.files,
+    });
   const storeOf = (source: DeckSource): DeckStore | undefined =>
     source === 'personal' ? personalStore : projectDeck()?.store;
 
@@ -74,7 +77,7 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
   const buildDeck = async (): Promise<
     Pick<PanelState, 'deck' | 'folderName'>
   > => {
-    const context = await loadDeckContext(deps.deck);
+    const context = await readContext();
     const project = projectDeck();
     return {
       deck: [
@@ -121,15 +124,12 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
         await runDeckButton(button, deps.deck);
       },
       addDeckButton: async () => {
-        const added = await addDeckButton({
+        await addDeckButton({
           prompt: deps.deck.devices.prompt,
           personal: personalStore,
           project: projectDeck(),
-          scripts: (await loadDeckContext(deps.deck)).scripts,
+          scripts: (await readContext()).scripts,
         });
-        if (!added) return;
-        deps.onDeckChange();
-        await refresh();
       },
     },
     onReady: refresh,
@@ -138,13 +138,11 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
     },
   } satisfies PanelSection;
 
-  /** 우클릭 메뉴의 덱에서 제거 */
+  /** 우클릭 메뉴의 덱에서 제거, 갱신은 저장소 변경 알림으로 */
   const removeButton = async (menu: DeckMenuContext): Promise<void> => {
     const store = storeOf(menu.source);
     if (store === undefined) return;
     await store.save(store.load().filter((_, index) => index !== menu.index));
-    deps.onDeckChange();
-    await refresh();
   };
 
   return { ...section, refresh, removeButton };

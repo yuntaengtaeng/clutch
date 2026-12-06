@@ -1,17 +1,13 @@
 import type { Choice, ChoicePrompt } from '../ports/ChoicePrompt';
 import { deckCatalog } from './catalog';
 import { actionKey, type DeckButton } from './deckButton';
-
-export interface DeckStore {
-  load: () => DeckButton[];
-  save: (buttons: DeckButton[]) => Promise<void>;
-}
+import type { DeckStore, ProjectDeck } from './deckStores';
 
 export interface AddDeckButtonDeps {
   prompt: Pick<ChoicePrompt, 'pick' | 'input'>;
   personal: DeckStore;
   /** 폴더를 열지 않았으면 undefined */
-  project: { name: string; store: DeckStore } | undefined;
+  project: ProjectDeck | undefined;
   scripts: Record<string, string> | undefined;
 }
 
@@ -55,6 +51,7 @@ const askTarget = async (
   deps: AddDeckButtonDeps,
 ): Promise<DeckStore | undefined> => {
   if (deps.project === undefined) return deps.personal;
+  const isScript = button.type === 'script';
   const project = {
     label: '프로젝트 덱',
     description: `${deps.project.name}에서만`,
@@ -62,14 +59,13 @@ const askTarget = async (
   };
   const personal = {
     label: '개인 덱',
-    description:
-      button.type === 'script'
-        ? '다른 프로젝트에서도 같은 이름의 스크립트 실행'
-        : '모든 프로젝트',
+    description: isScript
+      ? '다른 프로젝트에서도 같은 이름의 스크립트 실행'
+      : '모든 프로젝트',
     value: deps.personal,
   };
   return deps.prompt.pick(
-    button.type === 'script' ? [project, personal] : [personal, project],
+    isScript ? [project, personal] : [personal, project],
     '어디에 추가할까요?',
   );
 };

@@ -1,4 +1,4 @@
-import { deckCatalog } from './catalog';
+import { deckCatalog, scriptButton } from './catalog';
 import { actionKey, type DeckButton } from './deckButton';
 
 /** 프로젝트 덱이 비어 있을 때 미리 골라 두는 흔한 스크립트 이름 */
@@ -7,6 +7,9 @@ const COMMON_SCRIPTS = new Set(['dev', 'start', 'build', 'test', 'lint']);
 export interface SetupItem {
   key: string;
   button: DeckButton;
+  /** 지금 덱에 있는지 여부 */
+  inDeck: boolean;
+  /** 처음 골라진 상태, 덱에 있거나 추천 */
   selected: boolean;
   /** 카드 설명 자리에 대신 보여 줄 내용 */
   detail?: string;
@@ -17,13 +20,25 @@ export interface SetupGroup {
   items: SetupItem[];
 }
 
-/** 스크립트를 뺀 카탈로그를 묶음별로, 지금 개인 덱에 있는 버튼은 골라진 상태 */
+const personalEntries = () =>
+  deckCatalog([]).filter(({ button }) => button.type !== 'script');
+
+/** 개인 덱 영역에 보여 주는 버튼, 스크립트는 프로젝트 덱 영역에서 */
+export const personalOffered = (): DeckButton[] =>
+  personalEntries().map(({ button }) => button);
+
+/** 프로젝트 덱 영역에 보여 주는 열린 프로젝트의 스크립트 버튼 */
+export const projectOffered = (scripts: Record<string, string>): DeckButton[] =>
+  Object.keys(scripts).map(scriptButton);
+
+/** 묶음별 개인 덱 버튼, 지금 개인 덱에 있는 버튼은 골라진 상태 */
 export const personalSetupGroups = (current: DeckButton[]): SetupGroup[] => {
   const present = new Set(current.map(actionKey));
   const groups: SetupGroup[] = [];
-  for (const { group, button } of deckCatalog([])) {
+  for (const { group, button } of personalEntries()) {
     const key = actionKey(button);
-    const item = { key, button, selected: present.has(key) };
+    const inDeck = present.has(key);
+    const item = { key, button, inDeck, selected: inDeck };
     const last = groups.at(-1);
     if (last?.title === group) last.items.push(item);
     else groups.push({ title: group, items: [item] });
@@ -37,17 +52,19 @@ export const projectSetupItems = (
   scripts: Record<string, string>,
 ): SetupItem[] => {
   const present = new Set(current.map(actionKey));
-  return deckCatalog(Object.keys(scripts)).flatMap(({ button }) => {
+  const preselectCommon = current.length === 0;
+  return projectOffered(scripts).flatMap((button) => {
     if (button.type !== 'script') return [];
     const key = actionKey(button);
+    const inDeck = present.has(key);
     return [
       {
         key,
         button,
-        detail: scripts[button.script],
+        inDeck,
         selected:
-          present.has(key) ||
-          (current.length === 0 && COMMON_SCRIPTS.has(button.script)),
+          inDeck || (preselectCommon && COMMON_SCRIPTS.has(button.script)),
+        detail: scripts[button.script],
       },
     ];
   });

@@ -8,6 +8,15 @@ export interface CatalogEntry {
 const entries = (group: string, buttons: DeckButton[]): CatalogEntry[] =>
   buttons.map((button) => ({ group, button }));
 
+/** 열린 프로젝트 package.json의 스크립트를 실행하는 버튼 */
+export const scriptButton = (name: string): DeckButton => ({
+  label: name,
+  hint: 'package.json 스크립트',
+  icon: 'play',
+  type: 'script',
+  script: name,
+});
+
 /** Clutch가 준비한 버튼, 스크립트 버튼은 받은 이름으로 */
 export const deckCatalog = (scriptNames: readonly string[]): CatalogEntry[] => [
   ...entries('Agent', [
@@ -52,16 +61,7 @@ export const deckCatalog = (scriptNames: readonly string[]): CatalogEntry[] => [
       args: [],
     },
   ]),
-  ...entries(
-    '스크립트 · package.json',
-    scriptNames.map((name) => ({
-      label: name,
-      hint: 'package.json 스크립트',
-      icon: 'play',
-      type: 'script',
-      script: name,
-    })),
-  ),
+  ...entries('스크립트 · package.json', scriptNames.map(scriptButton)),
   ...entries('디바이스', [
     {
       label: 'iOS 실행',

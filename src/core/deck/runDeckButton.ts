@@ -1,5 +1,6 @@
 import { chooseDeviceRun, type DeviceDeps } from '../devices/runDevice';
 import type { AppLauncher } from '../ports/AppLauncher';
+import type { FileReader } from '../ports/FileReader';
 import type { TerminalGateway } from '../ports/TerminalGateway';
 import type { TerminalShell } from '../ports/TerminalShell';
 import type { WorkspaceGateway } from '../ports/WorkspaceGateway';
@@ -35,16 +36,17 @@ const MAC_ONLY = 'macOS에서만 가능';
 const NO_FOLDER_GUIDE = '먼저 프로젝트 폴더를 열기';
 const UNTRUSTED = '신뢰하지 않은 작업 영역에서는 스크립트를 실행하지 않음';
 
-export const loadDeckContext = async (
-  deps: Pick<DeckDeps, 'workspace' | 'devices'>,
-): Promise<DeckContext> => {
+export const loadDeckContext = async (deps: {
+  workspace: Pick<WorkspaceGateway, 'currentFolder' | 'isTrusted'>;
+  files: Pick<FileReader, 'readText' | 'exists'>;
+}): Promise<DeckContext> => {
   const folder = deps.workspace.currentFolder();
   const trusted = deps.workspace.isTrusted();
   if (folder === undefined)
     return { scripts: undefined, manager: 'npm', trusted };
   const [packageJson, manager] = await Promise.all([
-    deps.devices.files.readText(`${folder.path}/package.json`),
-    packageManager(folder.path, deps.devices.files),
+    deps.files.readText(`${folder.path}/package.json`),
+    packageManager(folder.path, deps.files),
   ]);
   return { scripts: parsePackageScripts(packageJson), manager, trusted };
 };
@@ -112,7 +114,10 @@ export const runDeckButton = async (
       return;
     case 'script': {
       if (folder === undefined) throw new Error(NO_FOLDER_GUIDE);
-      const context = await loadDeckContext(deps);
+      const context = await loadDeckContext({
+        workspace: deps.workspace,
+        files: deps.devices.files,
+      });
       const availability = deckAvailability(button, deps.devices, context);
       if (!availability.enabled) throw new Error(availability.reason);
       return openTerminal(deps, {

@@ -109,6 +109,11 @@ export const activate = (context: vscode.ExtensionContext): void => {
     settings,
     projectDecks: createVscodeProjectDeckStore(context.globalState),
     workspace,
+    // 사이드바와 세팅 탭이 서로의 변경을 반영
+    onProjectChange: () => {
+      void projectsDeck.refresh();
+      void setupPage.refresh();
+    },
   });
   const projectsDeck = createProjectsDeckSection({
     post: panel.post,
@@ -118,16 +123,14 @@ export const activate = (context: vscode.ExtensionContext): void => {
     deck,
     stores,
     gitModeActive: () => gitMode.isActive(),
-    onDeckChange: () => void setupPage.refresh(),
   });
   const setupPage = createDeckSetupPage({
     extensionUri: context.extensionUri,
     stores,
-    loadContext: () => loadDeckContext(deck),
+    loadContext: () => loadDeckContext({ workspace, files }),
     markDone: async () => {
       await context.globalState.update(DECK_SETUP_DONE, true);
     },
-    onSaved: projectsDeck.refresh,
     showPanel: () => vscode.commands.executeCommand(SHOW_CLUTCH_PANEL),
   });
   const sessionsSection = createSessionsSection({
@@ -201,7 +204,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
       (menu: DeckMenuContext) => projectsDeck.removeButton(menu),
     ),
     vscode.commands.registerCommand(COMMANDS.deckSetup, () =>
-      setupPage.open(false),
+      setupPage.open({ firstRun: false }),
     ),
     vscode.workspace.onDidGrantWorkspaceTrust(
       () => void projectsDeck.refresh(),
@@ -247,7 +250,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
       vscode.workspace.getConfiguration(SETTINGS_SECTION).inspect('deck')
         ?.globalValue !== undefined;
     if (synced) void context.globalState.update(DECK_SETUP_DONE, true);
-    else setupPage.open(true);
+    else setupPage.open({ firstRun: true });
   }
   void sessionSource.pruneStale();
   void sessions.refresh();
