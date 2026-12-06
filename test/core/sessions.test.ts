@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { mergeClutchHooks } from '../../src/core/sessions/hookConfig';
+import {
+  hasClutchHooks,
+  mergeClutchHooks,
+} from '../../src/core/sessions/hookConfig';
 import {
   cleanTitle,
   linkSessions,
@@ -117,5 +120,20 @@ describe('mergeClutchHooks', () => {
     const once = mergeClutchHooks({}, 'node "old/clutch-claude-hook.js"');
     const twice = mergeClutchHooks(mergeClutchHooks(once, command), command);
     expect(twice).toEqual(mergeClutchHooks({}, command));
+  });
+});
+
+describe('hasClutchHooks', () => {
+  it('설치한 설정에서만 true', () => {
+    const command = 'node "C:/x/clutch-claude-hook.js" "C:/x/sessions"';
+    expect(hasClutchHooks(mergeClutchHooks({ model: 'opus' }, command))).toBe(
+      true,
+    );
+    expect(
+      hasClutchHooks({
+        hooks: { Stop: [{ hooks: [{ type: 'command', command: 'echo' }] }] },
+      }),
+    ).toBe(false);
+    expect(hasClutchHooks(undefined)).toBe(false);
   });
 });

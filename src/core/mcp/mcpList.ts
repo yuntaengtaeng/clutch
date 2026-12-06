@@ -1,6 +1,6 @@
 import { isRecord } from '../isRecord';
 import { parseJson } from '../parseJson';
-import { normalizePath } from '../servers/serverList';
+import { normalizePath } from '../paths';
 import type { FileReader } from '../ports/FileReader';
 import type { McpStatus, McpStatusSource } from '../ports/McpStatusSource';
 

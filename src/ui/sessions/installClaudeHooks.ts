@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import {
+  hasClutchHooks,
   HOOK_SCRIPT_NAME,
   mergeClutchHooks,
 } from '../../core/sessions/hookConfig';
@@ -16,6 +17,10 @@ export interface InstallHooksDeps {
 }
 
 const APPLY = '적용';
+const BACKUP_SUFFIX = '.clutch-backup';
+
+export type InstallResult =
+  'applied' | 'unchanged' | 'cancelled' | 'invalidJson';
 const INVALID_JSON = Symbol('invalid json');
 
 const parseJson = (text: string): unknown => {
@@ -57,12 +62,11 @@ export const syncHookScript = async (
 export const hooksInstalled = async (
   claudeSettings: vscode.Uri,
 ): Promise<boolean> =>
-  (await readText(claudeSettings))?.includes(HOOK_SCRIPT_NAME) ?? false;
+  hasClutchHooks(parseJson((await readText(claudeSettings)) ?? '{}'));
 
-/** 적용하면 true */
 export const installClaudeHooks = async (
   deps: InstallHooksDeps,
-): Promise<boolean> => {
+): Promise<InstallResult> => {
   const hookScript = await syncHookScript(deps);
 
   const currentText = await readText(deps.claudeSettings);
@@ -71,14 +75,14 @@ export const installClaudeHooks = async (
     void vscode.window.showErrorMessage(
       `${deps.claudeSettings.fsPath}이 올바른 JSON이 아니라 hooks를 추가하지 못함`,
     );
-    return false;
+    return 'invalidJson';
   }
   const command = `node ${quotedPath(hookScript)} ${quotedPath(deps.sessionStateDir)}`;
   const nextText =
     JSON.stringify(mergeClutchHooks(current, command), null, 2) + '\n';
   if (nextText === currentText) {
     void vscode.window.showInformationMessage('Claude hooks가 이미 설치됨');
-    return true;
+    return 'unchanged';
   }
 
   const before = vscode.Uri.joinPath(
@@ -95,15 +99,15 @@ export const installClaudeHooks = async (
     'Claude 설정 변경 미리보기',
   );
   const answer = await vscode.window.showInformationMessage(
-    '~/.claude/settings.json에 Clutch hooks를 추가할까요? 다른 설정과 hooks는 그대로 두고, 적용 전 파일은 settings.json.clutch-backup으로 남깁니다.',
+    `~/.claude/settings.json에 Clutch hooks를 추가할까요? 다른 설정과 hooks는 그대로 두고, 적용 전 파일은 settings.json${BACKUP_SUFFIX}으로 남깁니다.`,
     { modal: true },
     APPLY,
   );
-  if (answer !== APPLY) return false;
+  if (answer !== APPLY) return 'cancelled';
   if (currentText !== undefined) {
     await writeText(
       deps.claudeSettings.with({
-        path: `${deps.claudeSettings.path}.clutch-backup`,
+        path: `${deps.claudeSettings.path}${BACKUP_SUFFIX}`,
       }),
       currentText,
     );
@@ -112,5 +116,5 @@ export const installClaudeHooks = async (
   void vscode.window.showInformationMessage(
     'Claude hooks 설치 완료. 새로 시작하는 claude 세션부터 상태가 표시됩니다.',
   );
-  return true;
+  return 'applied';
 };

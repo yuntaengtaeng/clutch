@@ -17,7 +17,7 @@ export interface DeckDeps {
 export type DeckAvailability =
   { enabled: true } | { enabled: false; reason: string };
 
-export const NO_FOLDER_NAME = '폴더 없음';
+const NO_FOLDER_NAME = '폴더 없음';
 const MAC_ONLY = 'macOS에서만 가능';
 
 export const deckAvailability = (

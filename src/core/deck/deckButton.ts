@@ -1,3 +1,4 @@
+import { isDevicePlatform, type DevicePlatform } from '../devices/runDevice';
 import { isRecord } from '../isRecord';
 
 interface ButtonFace {
@@ -11,7 +12,7 @@ export type DeckAction =
   | { type: 'command'; command: string; args: unknown[] }
   | { type: 'openFile'; path: string }
   | { type: 'openApp'; app: string }
-  | { type: 'device'; platform: 'ios' | 'android' };
+  | { type: 'device'; platform: DevicePlatform };
 
 export type DeckButton = ButtonFace & DeckAction;
 
@@ -42,7 +43,7 @@ const parseAction = (raw: Record<string, unknown>): DeckAction | undefined => {
       if (typeof raw.app === 'string') return { type: 'openApp', app: raw.app };
       return undefined;
     case 'device':
-      return raw.platform === 'ios' || raw.platform === 'android'
+      return isDevicePlatform(raw.platform)
         ? { type: 'device', platform: raw.platform }
         : undefined;
     default:

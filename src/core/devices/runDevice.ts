@@ -7,7 +7,11 @@ import type { SettingsStore } from '../ports/SettingsStore';
 import type { FolderInfo } from '../ports/WorkspaceGateway';
 import { fillTemplate } from '../deck/fillTemplate';
 
-export type DevicePlatform = 'ios' | 'android';
+export const DEVICE_PLATFORMS = ['ios', 'android'] as const;
+export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number];
+
+export const isDevicePlatform = (value: unknown): value is DevicePlatform =>
+  DEVICE_PLATFORMS.some((platform) => platform === value);
 
 export interface DeviceDeps {
   /** 이 컴퓨터에서 쓸 수 없는 플랫폼은 undefined */
@@ -87,6 +91,12 @@ const packageManager = async (
   return 'npm';
 };
 
+const NO_DEVICE_GUIDE: Record<DevicePlatform, string> = {
+  ios: 'iOS 시뮬레이터가 없음. Xcode에서 시뮬레이터를 추가한 뒤 다시 시도',
+  android:
+    'Android 에뮬레이터가 없음. Android Studio의 Device Manager에서 만든 뒤 다시 시도',
+};
+
 const PLATFORM_LABEL: Record<DevicePlatform, string> = {
   ios: 'iOS',
   android: 'Android',
@@ -110,11 +120,7 @@ export const prepareDeviceRun = async (
   const settings = parseDeviceSettings(deps.settings.read('devices'), platform);
   const choices = deviceChoices(settings, await catalog.list());
   if (choices.length === 0) {
-    throw new Error(
-      platform === 'ios'
-        ? 'iOS 시뮬레이터가 없음. Xcode에서 시뮬레이터를 추가한 뒤 다시 시도'
-        : 'Android 에뮬레이터가 없음. Android Studio의 Device Manager에서 만든 뒤 다시 시도',
-    );
+    throw new Error(NO_DEVICE_GUIDE[platform]);
   }
   const device = await deps.prompt.pick(choices, '실행할 기기');
   if (device === undefined) return undefined;

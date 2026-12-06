@@ -35,7 +35,7 @@ export const parseSessionRecord = (raw: unknown): SessionRecord | undefined =>
     : undefined;
 
 /** 답변이 필요한 알림 종류, idle_prompt는 응답 60초 뒤의 지연 알림이라 제외 */
-const WAITING_NOTIFICATIONS = new Set([
+export const WAITING_NOTIFICATIONS = new Set([
   'permission_prompt',
   'elicitation_dialog',
   'agent_needs_input',

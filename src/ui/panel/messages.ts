@@ -1,3 +1,4 @@
+import type { McpSource } from '../../core/mcp/mcpList';
 import type { McpStatus } from '../../core/ports/McpStatusSource';
 import type { SessionStatus } from '../../core/sessions/session';
 
@@ -33,9 +34,8 @@ export interface SessionCard {
 
 export interface McpCard {
   name: string;
-  sourceLabel?: string;
+  source?: McpSource;
   status?: McpStatus;
-  statusLabel?: string;
   file?: string;
 }
 

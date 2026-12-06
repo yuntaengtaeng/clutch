@@ -1,3 +1,4 @@
+import { normalizePath } from '../paths';
 import type { PortListener, PortScanner } from '../ports/PortScanner';
 import type { ProcessControl } from '../ports/ProcessControl';
 import type { Project } from '../projects/project';
@@ -22,10 +23,6 @@ export const parseIgnoredPorts = (raw: unknown): number[] =>
   Array.isArray(raw)
     ? raw.filter((item): item is number => Number.isInteger(item))
     : [];
-
-/** Windows와 macOS 경로를 같은 형식으로 비교 (구분자, 끝 슬래시, 대소문자) */
-export const normalizePath = (path: string): string =>
-  path.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase();
 
 export const projectOfCwd = (
   cwd: string | undefined,

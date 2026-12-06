@@ -7,12 +7,7 @@ import {
   type DeckDeps,
 } from '../../core/deck/runDeckButton';
 import { loadEnvironment, type EnvDeps } from '../../core/env/environment';
-import {
-  loadMcpRows,
-  type McpDeps,
-  type McpSource,
-} from '../../core/mcp/mcpList';
-import type { McpStatus } from '../../core/ports/McpStatusSource';
+import { loadMcpRows, type McpDeps } from '../../core/mcp/mcpList';
 import { parseCategories } from '../../core/projects/project';
 import {
   loadServerRows,
@@ -53,20 +48,6 @@ export interface PanelDeps {
 }
 
 const SERVER_POLL_MS = 5_000;
-
-const MCP_SOURCE_LABELS: Record<McpSource, string> = {
-  user: '유저',
-  local: '로컬',
-  project: '프로젝트',
-  connector: '커넥터',
-  plugin: '플러그인',
-};
-
-const MCP_STATUS_LABELS: Record<McpStatus, string> = {
-  connected: '연결됨',
-  needsAuth: '인증 필요',
-  failed: '연결 실패',
-};
 
 const createNonce = (): string =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
@@ -227,9 +208,8 @@ export const createPanelProvider = (deps: PanelDeps) => {
       deps.onCounts({ mcp: rows.length });
       return rows.map(({ name, source, file, status }) => ({
         name,
-        sourceLabel: source && MCP_SOURCE_LABELS[source],
+        source,
         status,
-        statusLabel: status && MCP_STATUS_LABELS[status],
         file,
       }));
     },
@@ -280,6 +260,11 @@ export const createPanelProvider = (deps: PanelDeps) => {
         return postEnvironment(true);
       case 'refreshMcp':
         return postMcp(true);
+      default: {
+        // 메시지 종류를 추가하고 처리를 빠뜨리면 컴파일 오류
+        const unhandled: never = message;
+        return unhandled;
+      }
     }
   };
 

@@ -130,7 +130,8 @@ export const activate = (context: vscode.ExtensionContext): void => {
       sessions.showNextWaiting,
     ),
     vscode.commands.registerCommand('clutch.installClaudeHooks', async () => {
-      if (await installClaudeHooks(hookDeps)) {
+      const result = await installClaudeHooks(hookDeps);
+      if (result === 'applied' || result === 'unchanged') {
         await panel.postSessions(sessions.current());
       }
     }),

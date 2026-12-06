@@ -1,4 +1,6 @@
 import { ALL_CATEGORY, filterByCategory } from '../../core/projects/project';
+import type { McpSource } from '../../core/mcp/mcpList';
+import type { McpStatus } from '../../core/ports/McpStatusSource';
 import type {
   DeckCard,
   EnvGroupCard,
@@ -195,29 +197,52 @@ const foldGroup = (summary: string, rows: HTMLElement[]): HTMLElement =>
     el('div', 'list', ...rows),
   );
 
+const MCP_SOURCE_LABELS: Record<McpSource, string> = {
+  user: '유저',
+  local: '로컬',
+  project: '프로젝트',
+  connector: '커넥터',
+  plugin: '플러그인',
+};
+
+const MCP_STATUS_LABELS: Record<McpStatus, string> = {
+  connected: '연결됨',
+  needsAuth: '인증 필요',
+  failed: '연결 실패',
+};
+
+const sourceLabel = (source: McpSource | undefined): string =>
+  source === undefined ? '기타' : MCP_SOURCE_LABELS[source];
+
 const renderMcpRow = (server: McpCard): HTMLElement =>
   fileRow(
     server.file,
     el('span', 'list-title', server.name),
-    el('span', 'list-detail', server.sourceLabel ?? ''),
-    server.statusLabel === undefined
+    el('span', 'list-detail', sourceLabel(server.source)),
+    server.status === undefined
       ? ''
-      : el('span', `status mcp-${server.status ?? ''}`, server.statusLabel),
+      : el(
+          'span',
+          `status mcp-${server.status}`,
+          MCP_STATUS_LABELS[server.status],
+        ),
   );
 
 /** 출처별 접힌 그룹, 제목에 연결된 수와 전체 수 */
 const groupMcp = (servers: McpCard[]): HTMLElement[] => {
-  const groups = new Map<string, McpCard[]>();
+  const groups = new Map<McpSource | undefined, McpCard[]>();
   for (const server of servers) {
-    const key = server.sourceLabel ?? '기타';
-    groups.set(key, [...(groups.get(key) ?? []), server]);
+    groups.set(server.source, [...(groups.get(server.source) ?? []), server]);
   }
-  return [...groups].map(([title, items]) => {
+  return [...groups].map(([source, items]) => {
     const connected = items.filter((item) => item.status === 'connected');
     const counts = items.some((item) => item.status !== undefined)
       ? `${connected.length}/${items.length}`
       : String(items.length);
-    return foldGroup(`${title} ${counts}`, items.map(renderMcpRow));
+    return foldGroup(
+      `${sourceLabel(source)} ${counts}`,
+      items.map(renderMcpRow),
+    );
   });
 };
 
@@ -419,6 +444,11 @@ window.addEventListener('message', (event: MessageEvent<ToWebview>) => {
     case 'environment':
       renderEnvironment(event.data.groups);
       return;
+    default: {
+      // 메시지 종류를 추가하고 처리를 빠뜨리면 컴파일 오류
+      const unhandled: never = event.data;
+      return unhandled;
+    }
   }
 });
 

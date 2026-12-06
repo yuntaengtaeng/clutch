@@ -1,4 +1,5 @@
 import { isRecord } from '../isRecord';
+import { WAITING_NOTIFICATIONS } from './session';
 
 /** 설치한 hook 명령에 들어가는 파일 이름, 다시 설치할 때 이전 항목을 찾는 표식 */
 export const HOOK_SCRIPT_NAME = 'clutch-claude-hook.js';
@@ -12,7 +13,7 @@ const HOOK_EVENTS: readonly { event: string; matcher?: string }[] = [
   { event: 'PermissionRequest', matcher: '*' },
   {
     event: 'Notification',
-    matcher: 'permission_prompt|elicitation_dialog|agent_needs_input',
+    matcher: [...WAITING_NOTIFICATIONS].join('|'),
   },
   { event: 'Stop' },
   { event: 'StopFailure' },
@@ -29,6 +30,14 @@ const isClutchGroup = (group: unknown): boolean =>
       isRecord(hook) &&
       typeof hook.command === 'string' &&
       hook.command.includes(HOOK_SCRIPT_NAME),
+  );
+
+/** Claude 설정(settings.json 내용)에 Clutch hook 항목이 하나라도 있는지 */
+export const hasClutchHooks = (settings: unknown): boolean =>
+  isRecord(settings) &&
+  isRecord(settings.hooks) &&
+  Object.values(settings.hooks).some(
+    (groups) => Array.isArray(groups) && groups.some(isClutchGroup),
   );
 
 /** 다른 hooks와 설정은 그대로 두고 Clutch 항목만 추가하거나 교체 */
