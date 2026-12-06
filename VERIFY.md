@@ -34,6 +34,15 @@ pnpm smoke deck-run     # 장면 하나
 
 웹뷰 화면이나 메시지를 바꾸면 해당 장면을 고치거나 새 장면을 추가하고 `pnpm smoke`로 확인합니다. UI 변경을 보고할 때는 `.smoke`의 스크린샷을 함께 봅니다.
 
+## 데모 페이지
+
+```
+pnpm demo        # dist-demo에 빌드, main에 push하면 GitHub Pages로 배포
+pnpm demo:gif    # 데모를 녹화해 docs/demo.gif 갱신, 프레임 원본은 .smoke/demo
+```
+
+smoke와 같은 방식(빌드한 웹뷰 + 가짜 API)이고, 가짜 API(`scripts/demo/fakeApi.mts`)가 메시지에 반응해 화면을 바꾸고 실제 확장이 할 일을 안내 문구로 보여 줍니다. 웹뷰 메시지를 추가하면 여기서도 처리하지 않으면 컴파일 오류가 납니다.
+
 ## 실제 VS Code
 
 ```

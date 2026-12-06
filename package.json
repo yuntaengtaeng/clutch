@@ -355,11 +355,14 @@
     "dev:host": "pnpm build && node scripts/dev-host.mts",
     "install:local": "pnpm package && code --install-extension clutch.vsix --force",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && prettier --check .",
-    "smoke": "pnpm build && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/smoke/run.mts"
+    "smoke": "pnpm build && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/smoke/run.mts",
+    "demo": "pnpm build && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/demo/build.mts",
+    "demo:gif": "pnpm demo && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/demo/gif.mts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.7",
+    "@types/pngjs": "^6.0.5",
     "@types/vscode": "^1.146.0",
     "@vscode/codicons": "0.0.46-24",
     "@vscode/vsce": "^4.1.1",
@@ -369,7 +372,9 @@
     "eslint-import-resolver-typescript": "^4.4.6",
     "eslint-plugin-import-x": "^4.19.0",
     "eslint-plugin-prettier": "^5.5.7",
+    "gifenc": "^1.0.3",
     "globals": "^17.15.0",
+    "pngjs": "^7.0.0",
     "prettier": "^3.10.2",
     "puppeteer-core": "^26.0.0",
     "stylelint": "^18.2.0",

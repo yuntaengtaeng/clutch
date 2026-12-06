@@ -54,6 +54,7 @@ export default defineConfig(
       '*.vsix',
       '.claude/worktrees/**',
       '.smoke/**',
+      'dist-demo/**',
     ],
   },
   js.configs.recommended,

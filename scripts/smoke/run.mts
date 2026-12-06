@@ -1,11 +1,12 @@
 /// <reference lib="dom" />
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
 import puppeteer, { type Browser } from 'puppeteer-core';
 
+import { findChrome } from './chrome.mts';
 import { webviewHtml } from '../../src/ui/panel/webviewHtml.ts';
 import { SCENES, type Posted, type Scene } from './scenes.mts';
 
@@ -20,28 +21,6 @@ const manifest = JSON.parse(
 ) as Record<string, string>;
 const asset = (name: string): string =>
   pathToFileURL(path.join(webviewDir, manifest[name] ?? name)).href;
-
-const CHROME_CANDIDATES = [
-  process.env.CHROME_PATH,
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome',
-  '/usr/bin/google-chrome-stable',
-  '/usr/bin/chromium',
-];
-
-const findChrome = (): string => {
-  const found = CHROME_CANDIDATES.find(
-    (candidate) => candidate !== undefined && existsSync(candidate),
-  );
-  if (found === undefined) {
-    throw new Error(
-      'Chrome을 찾지 못함, CHROME_PATH 환경 변수로 실행 파일 경로 지정',
-    );
-  }
-  return found;
-};
 
 const SMOKE_NONCE = 'smoke';
 

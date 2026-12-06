@@ -1,10 +1,16 @@
-# Clutch
+<p align="center"><img src="media/logo.svg" alt="" width="96"></p>
+
+<h1 align="center">Clutch</h1>
+
+<p align="center"><a href="https://yuntaengtaeng.github.io/clutch/"><b>브라우저에서 눌러 보기</b></a> · <a href="https://github.com/yuntaengtaeng/clutch/releases/latest">설치</a></p>
 
 VS Code를 떠나지 않고 프로젝트 전환, 자주 쓰는 명령, 로컬 서버, Claude Code 세션을 한 곳에서 다루는 개인용 익스텐션입니다. 오른쪽 보조 사이드바에 패널로 뜹니다.
 
 macOS와 Windows를 지원합니다. 마켓플레이스에는 올리지 않고 `.vsix`로 설치합니다.
 
-<img src="docs/panel.png" alt="Clutch 패널 (예시 데이터)" width="360">
+<img src="docs/demo.gif" alt="Clutch 패널과 덱 세팅하기 데모 (예시 데이터)">
+
+[데모 페이지](https://yuntaengtaeng.github.io/clutch/)에서 같은 화면을 직접 눌러 볼 수 있습니다. 예시 데이터로 동작하고, 실제 확장이 하는 일은 아래쪽 안내 문구로 보여 줍니다.
 
 ## 기능
 
@@ -109,7 +115,9 @@ iOS 실행은 macOS에서만 동작하고, Windows에서는 버튼이 비활성�
 ```bash
 pnpm dev:host    # 빌드 후 확장 개발 호스트 실행
 pnpm watch       # 변경 시 다시 빌드
-pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm exec prettier --check .
+pnpm check       # typecheck, lint, test, build, prettier
+pnpm demo        # 데모 페이지를 dist-demo에 빌드
+pnpm demo:gif    # 데모를 녹화해 docs/demo.gif 갱신
 ```
 
 폴더 구조는 헥사고날 방식입니다.
