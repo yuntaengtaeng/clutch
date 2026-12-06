@@ -39,7 +39,9 @@ const renderMcpRow = (server: McpCard): HTMLElement =>
 const groupMcp = (servers: McpCard[]): HTMLElement[] => {
   const groups = new Map<McpSource | undefined, McpCard[]>();
   for (const server of servers) {
-    groups.set(server.source, [...(groups.get(server.source) ?? []), server]);
+    const group = groups.get(server.source);
+    if (group === undefined) groups.set(server.source, [server]);
+    else group.push(server);
   }
   return [...groups].map(([source, items]) => {
     const connected = items.filter((item) => item.status === 'connected');

@@ -1,5 +1,5 @@
 import type { ServerCard } from '../../panel/messages';
-import { actionButton, el, section } from '../dom';
+import { actionButton, el, section, skeleton } from '../dom';
 import { vscode } from '../vscodeApi';
 
 const renderServerRow = (server: ServerCard): HTMLElement =>
@@ -21,15 +21,18 @@ const renderServerRow = (server: ServerCard): HTMLElement =>
     ),
   );
 
+/** servers가 undefined면 첫 목록을 읽는 중 */
 export const renderServers = (
-  servers: ServerCard[],
-  failed: boolean,
+  servers: ServerCard[] | undefined,
+  failed = false,
 ): HTMLElement => {
   const empty = failed ? '포트 목록을 읽지 못함' : '실행 중인 개발 서버 없음';
   return section(
     '서버',
-    servers.length === 0
-      ? el('p', 'empty', empty)
-      : el('div', 'server-list', ...servers.map(renderServerRow)),
+    servers === undefined
+      ? skeleton(2)
+      : servers.length === 0
+        ? el('p', 'empty', empty)
+        : el('div', 'server-list', ...servers.map(renderServerRow)),
   );
 };

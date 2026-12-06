@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 
+import { parseJson } from '../../core/parseJson';
 import {
   hasClutchHooks,
   HOOK_SCRIPT_NAME,
@@ -18,18 +19,6 @@ export interface InstallHooksDeps {
 
 const APPLY = '적용';
 const BACKUP_SUFFIX = '.clutch-backup';
-
-export type InstallResult =
-  'applied' | 'unchanged' | 'cancelled' | 'invalidJson';
-const INVALID_JSON = Symbol('invalid json');
-
-const parseJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return INVALID_JSON;
-  }
-};
 
 const readText = async (uri: vscode.Uri): Promise<string | undefined> => {
   try {
@@ -62,27 +51,27 @@ export const syncHookScript = async (
 export const hooksInstalled = async (
   claudeSettings: vscode.Uri,
 ): Promise<boolean> =>
-  hasClutchHooks(parseJson((await readText(claudeSettings)) ?? '{}'));
+  hasClutchHooks(parseJson(await readText(claudeSettings)));
 
 export const installClaudeHooks = async (
   deps: InstallHooksDeps,
-): Promise<InstallResult> => {
+): Promise<void> => {
   const hookScript = await syncHookScript(deps);
 
   const currentText = await readText(deps.claudeSettings);
   const current = parseJson(currentText ?? '{}');
-  if (current === INVALID_JSON) {
+  if (current === undefined) {
     void vscode.window.showErrorMessage(
       `${deps.claudeSettings.fsPath}이 올바른 JSON이 아니라 hooks를 추가하지 못함`,
     );
-    return 'invalidJson';
+    return;
   }
   const command = `node ${quotedPath(hookScript)} ${quotedPath(deps.sessionStateDir)}`;
   const nextText =
     JSON.stringify(mergeClutchHooks(current, command), null, 2) + '\n';
   if (nextText === currentText) {
     void vscode.window.showInformationMessage('Claude hooks가 이미 설치됨');
-    return 'unchanged';
+    return;
   }
 
   const before = vscode.Uri.joinPath(
@@ -103,7 +92,7 @@ export const installClaudeHooks = async (
     { modal: true },
     APPLY,
   );
-  if (answer !== APPLY) return 'cancelled';
+  if (answer !== APPLY) return;
   if (currentText !== undefined) {
     await writeText(
       deps.claudeSettings.with({
@@ -116,5 +105,4 @@ export const installClaudeHooks = async (
   void vscode.window.showInformationMessage(
     'Claude hooks 설치 완료. 새로 시작하는 claude 세션부터 상태가 표시됩니다.',
   );
-  return 'applied';
 };

@@ -22,7 +22,7 @@ const openTabs = (): Set<vscode.Tab> =>
   new Set(vscode.window.tabGroups.all.flatMap((group) => group.tabs));
 
 export const createVscodeLayoutGateway = (
-  clutchViewContainerId: string,
+  showClutchPanelCommand: string,
 ): LayoutGateway => {
   let previousTab: vscode.Tab | undefined;
   let openedInGit: vscode.Tab[] = [];
@@ -33,7 +33,7 @@ export const createVscodeLayoutGateway = (
     watching = undefined;
     const open = openTabs();
     await vscode.window.tabGroups.close(
-      openedInGit.filter((tab) => open.has(tab) && isGitView(tab)),
+      openedInGit.filter((tab) => open.has(tab)),
     );
     openedInGit = [];
     const tab = previousTab;
@@ -51,7 +51,7 @@ export const createVscodeLayoutGateway = (
       previousTab = vscode.window.tabGroups.activeTabGroup.activeTab;
       openedInGit = [];
       watching = vscode.window.tabGroups.onDidChangeTabs(({ opened }) => {
-        openedInGit.push(...opened);
+        openedInGit.push(...opened.filter(isGitView));
       });
       await run([
         'workbench.view.scm',
@@ -64,7 +64,7 @@ export const createVscodeLayoutGateway = (
       await run([
         'workbench.view.explorer',
         'workbench.action.focusPanel',
-        `workbench.view.extension.${clutchViewContainerId}`,
+        showClutchPanelCommand,
         'workbench.action.focusActiveEditorGroup',
       ]);
     },

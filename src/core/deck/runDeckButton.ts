@@ -1,14 +1,10 @@
-import {
-  bootDevice,
-  chooseDeviceRun,
-  type DeviceDeps,
-} from '../devices/runDevice';
+import { chooseDeviceRun, type DeviceDeps } from '../devices/runDevice';
 import type { AppLauncher } from '../ports/AppLauncher';
 import type { TerminalGateway } from '../ports/TerminalGateway';
 import type { TerminalShell } from '../ports/TerminalShell';
 import type { WorkspaceGateway } from '../ports/WorkspaceGateway';
 import type { DeckButton } from './deckButton';
-import { fillTemplate } from './fillTemplate';
+import { fillTemplate, NO_FOLDER_NAME } from './fillTemplate';
 
 export interface DeckDeps {
   workspace: WorkspaceGateway;
@@ -21,7 +17,6 @@ export interface DeckDeps {
 export type DeckAvailability =
   { enabled: true } | { enabled: false; reason: string };
 
-const NO_FOLDER_NAME = '폴더 없음';
 const MAC_ONLY = 'macOS에서만 가능';
 
 export const deckAvailability = (
@@ -74,7 +69,7 @@ export const runDeckButton = async (
       if (folder === undefined) throw new Error('먼저 프로젝트 폴더를 열기');
       const run = await chooseDeviceRun(button.platform, folder, deps.devices);
       if (run === undefined) return;
-      await bootDevice(button.platform, run.device, deps.devices);
+      await run.boot();
       return openTerminal(deps, {
         name: `${button.platform} · ${run.device}`,
         cwd: folder.path,

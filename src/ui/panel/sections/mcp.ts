@@ -19,12 +19,7 @@ export const createMcpSection = (deps: McpSectionDeps) => {
         deps.workspace.currentFolder()?.path,
       );
       deps.onCount(rows.length);
-      return rows.map(({ name, source, file, status }) => ({
-        name,
-        source,
-        status,
-        file,
-      }));
+      return rows;
     },
     (servers) => deps.post({ type: 'mcp', servers }),
   );

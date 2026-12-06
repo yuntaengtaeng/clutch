@@ -43,7 +43,7 @@ import {
   renameTerminalByPrompt,
 } from './ui/terminalActions';
 
-const VIEW_CONTAINER_ID = 'clutch';
+const SHOW_CLUTCH_PANEL = 'workbench.view.extension.clutch';
 
 export const activate = (context: vscode.ExtensionContext): void => {
   const os = selectOsAdapters();
@@ -69,9 +69,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
   const sessionSource = createNodeSessionSource(
     hookDeps.sessionStateDir.fsPath,
   );
-  const summary = createStatusSummary(
-    `workbench.view.extension.${VIEW_CONTAINER_ID}`,
-  );
+  const summary = createStatusSummary(SHOW_CLUTCH_PANEL);
   const sessions = createSessionMonitor({
     source: sessionSource,
     terminals,
@@ -141,7 +139,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     createOpenFileSection(workspace),
   ]);
 
-  const gitMode = createGitMode(createVscodeLayoutGateway(VIEW_CONTAINER_ID));
+  const gitMode = createGitMode(createVscodeLayoutGateway(SHOW_CLUTCH_PANEL));
 
   const projectCommand =
     (action: (id: string) => Promise<void>) => (menu: ProjectMenuContext) =>
@@ -162,10 +160,8 @@ export const activate = (context: vscode.ExtensionContext): void => {
       sessions.showNextWaiting,
     ),
     vscode.commands.registerCommand(COMMANDS.installClaudeHooks, async () => {
-      const result = await installClaudeHooks(hookDeps);
-      if (result === 'applied' || result === 'unchanged') {
-        await sessionsSection.postSessions(sessions.current());
-      }
+      await installClaudeHooks(hookDeps);
+      await sessionsSection.postSessions(sessions.current());
     }),
     vscode.commands.registerCommand(
       COMMANDS.sessionClose,
@@ -207,11 +203,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
   void (async () => {
     if (await hooksInstalled(claudeSettings)) await syncHookScript(hookDeps);
   })();
-  void (async () => {
-    await sessionSource.pruneStale();
-    await sessions.refresh();
-  })();
-  void vscode.commands.executeCommand(
-    `workbench.view.extension.${VIEW_CONTAINER_ID}`,
-  );
+  void sessionSource.pruneStale();
+  void sessions.refresh();
+  void vscode.commands.executeCommand(SHOW_CLUTCH_PANEL);
 };

@@ -1,6 +1,5 @@
 import { ALL_CATEGORY } from '../../core/projects/project';
 import type { PanelState, ToWebview } from '../panel/messages';
-import { section, skeleton } from './dom';
 import { renderDeck } from './sections/deck';
 import { renderEnvironment } from './sections/environment';
 import { renderMcp } from './sections/mcp';
@@ -79,7 +78,7 @@ window.addEventListener('message', (event: MessageEvent<ToWebview>) => {
   }
 });
 
-serverArea.replaceChildren(section('서버', skeleton(2)));
+serverArea.replaceChildren(renderServers(undefined));
 mcpArea.replaceChildren(renderMcp(undefined));
 envArea.replaceChildren(renderEnvironment(undefined));
 
