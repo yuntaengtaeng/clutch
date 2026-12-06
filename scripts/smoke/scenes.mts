@@ -1,0 +1,237 @@
+import type {
+  FromSetup,
+  FromWebview,
+  PanelState,
+  SetupState,
+  ToSetup,
+  ToWebview,
+} from '../../src/ui/panel/messages';
+
+/** 웹뷰가 보낸 메시지, ready와 setupReady는 제외하고 기록 */
+export type Posted = FromWebview | FromSetup;
+
+export interface Scene {
+  name: string;
+  /** VERIFY.md 기능 지도의 한 줄 */
+  feature: string;
+  page: 'panel' | 'setup';
+  width: number;
+  /** 웹뷰가 준비되면 확장이 보내는 메시지 */
+  messages: ToWebview[] | ToSetup[];
+  /** 차례로 클릭할 puppeteer 선택자 */
+  clicks?: string[];
+  expect: {
+    visible?: string[];
+    count?: Record<string, number>;
+    /** 선택자: 포함해야 하는 글자 */
+    text?: Record<string, string>;
+    posted?: Posted[];
+  };
+}
+
+const PANEL_STATE: PanelState = {
+  categories: ['앱', '웹'],
+  projects: [
+    { id: '1', name: 'shop-app', category: '앱', isOpen: true, missing: false },
+    {
+      id: '2',
+      name: 'admin-web',
+      category: '웹',
+      isOpen: false,
+      missing: false,
+    },
+    { id: '3', name: 'old-blog', category: '웹', isOpen: false, missing: true },
+  ],
+  deck: [
+    {
+      source: 'personal',
+      index: 0,
+      label: 'Claude',
+      hint: '새 세션',
+      icon: 'sparkle',
+    },
+    {
+      source: 'personal',
+      index: 1,
+      label: 'Git 모드',
+      hint: '변경 사항 보기',
+      icon: 'git-branch',
+    },
+    {
+      source: 'project',
+      index: 0,
+      label: 'dev',
+      hint: 'package.json 스크립트',
+      icon: 'play',
+      tooltip: 'pnpm run dev → vite',
+    },
+    {
+      source: 'project',
+      index: 1,
+      label: 'storybook',
+      hint: 'package.json 스크립트',
+      icon: 'play',
+      disabledReason: '이 프로젝트 package.json에 storybook 스크립트 없음',
+    },
+  ],
+  folderName: 'shop-app',
+};
+
+const SETUP_STATE: SetupState = {
+  firstRun: false,
+  personal: [
+    {
+      title: 'Agent',
+      items: [
+        {
+          key: 'terminal:claude',
+          label: 'Claude',
+          hint: '새 세션',
+          icon: 'sparkle',
+          inDeck: true,
+          selected: true,
+        },
+      ],
+    },
+    {
+      title: 'Git',
+      items: [
+        {
+          key: 'command:git.pull',
+          label: 'Pull',
+          hint: '원격 변경 가져오기',
+          icon: 'repo-pull',
+          inDeck: false,
+          selected: false,
+        },
+      ],
+    },
+  ],
+  project: {
+    folderName: 'shop-app',
+    scripts: [
+      {
+        key: 'script:dev',
+        label: 'dev',
+        hint: 'vite',
+        icon: 'play',
+        inDeck: true,
+        selected: true,
+      },
+    ],
+  },
+};
+
+export const SCENES: Scene[] = [
+  {
+    name: 'panel-overview',
+    feature:
+      '패널 첫 화면: 답변 필요 배너, 열린 프로젝트 강조, 폴더를 찾을 수 없는 카드, 개인 덱과 프로젝트 덱 구분선, MCP 인증 필요 강조',
+    page: 'panel',
+    width: 360,
+    messages: [
+      { type: 'state', state: PANEL_STATE },
+      {
+        type: 'sessions',
+        hooksInstalled: true,
+        sessions: [
+          {
+            terminalId: 'a',
+            status: 'waiting',
+            title: 'API 타입 정리',
+            folder: 'api',
+          },
+          {
+            terminalId: 'b',
+            status: 'working',
+            title: '결제 화면',
+            folder: 'shop-app',
+          },
+        ],
+      },
+      {
+        type: 'servers',
+        failed: false,
+        servers: [
+          { port: 5173, pid: 1, title: 'shop-app', detail: 'node · PID 1' },
+        ],
+      },
+      {
+        type: 'mcp',
+        servers: [{ name: 'Notion', source: 'connector', status: 'needsAuth' }],
+      },
+      { type: 'environment', groups: [] },
+    ],
+    expect: {
+      visible: [
+        '.banner',
+        '.card.open',
+        '.card.missing',
+        '.deck-divider',
+        '.mcp-needsAuth',
+      ],
+      count: { '.deck-button': 4, ".deck-button[aria-disabled='true']": 1 },
+      text: {
+        '.deck-divider': 'shop-app 프로젝트',
+        '.card.missing': '폴더를 찾을 수 없음',
+        '.banner': 'API 타입 정리 답변 필요',
+      },
+    },
+  },
+  {
+    name: 'deck-run',
+    feature: '덱 버튼 클릭은 runDeck 전송, 비활성 버튼은 전송하지 않음',
+    page: 'panel',
+    width: 360,
+    messages: [{ type: 'state', state: PANEL_STATE }],
+    clicks: [
+      ".deck-button:not([aria-disabled='true'])",
+      ".deck-button[aria-disabled='true']",
+    ],
+    expect: { posted: [{ type: 'runDeck', source: 'personal', index: 0 }] },
+  },
+  {
+    name: 'hooks-guide',
+    feature: 'hooks가 없으면 세션 자리에 설치 안내, 버튼은 installHooks 전송',
+    page: 'panel',
+    width: 360,
+    messages: [{ type: 'sessions', hooksInstalled: false, sessions: [] }],
+    clicks: ['button::-p-text(hooks 설치)'],
+    expect: { posted: [{ type: 'installHooks' }] },
+  },
+  {
+    name: 'mcp-refresh',
+    feature: 'MCP 새로고침 버튼은 refreshMcp 전송',
+    page: 'panel',
+    width: 360,
+    messages: [
+      {
+        type: 'mcp',
+        servers: [{ name: 'github', source: 'user', status: 'connected' }],
+      },
+    ],
+    clicks: [
+      "::-p-xpath(//section[.//h2[text()='MCP']]//button[contains(@class,'codicon-refresh')])",
+    ],
+    expect: { posted: [{ type: 'refreshMcp' }] },
+  },
+  {
+    name: 'setup-save',
+    feature:
+      '덱 세팅하기: 카드를 켜면 바뀐 개수 표시, 저장은 고른 키로 saveDeck 전송',
+    page: 'setup',
+    width: 1000,
+    messages: [{ type: 'setupState', state: SETUP_STATE }],
+    clicks: ['.deck-button::-p-text(Pull)', '.primary-action'],
+    expect: {
+      text: { '.setup-summary': '개인 2 · 프로젝트 1 · 1개 추가' },
+      posted: [
+        {
+          type: 'saveDeck',
+          personal: ['terminal:claude', 'command:git.pull'],
+          project: ['script:dev'],
+        },
+      ],
+    },
+  },
+];

@@ -47,7 +47,15 @@ const codeStyleSyntax = [
 ];
 
 export default defineConfig(
-  { ignores: ['dist/**', 'node_modules/**', '*.vsix', '.claude/worktrees/**'] },
+  {
+    ignores: [
+      'dist/**',
+      'node_modules/**',
+      '*.vsix',
+      '.claude/worktrees/**',
+      '.smoke/**',
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.recommended,
   eslintPluginPrettierRecommended,

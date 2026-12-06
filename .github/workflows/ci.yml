@@ -23,3 +23,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - name: 웹뷰 smoke (러너에 설치된 Chrome 사용)
+        if: runner.os == 'Linux'
+        run: pnpm smoke

@@ -354,7 +354,8 @@
     "package": "pnpm build && vsce package --no-dependencies --out clutch.vsix",
     "dev:host": "pnpm build && node scripts/dev-host.mts",
     "install:local": "pnpm package && code --install-extension clutch.vsix --force",
-    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && prettier --check ."
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && prettier --check .",
+    "smoke": "pnpm build && node scripts/smoke/run.mts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -370,6 +371,7 @@
     "eslint-plugin-prettier": "^5.5.7",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
+    "puppeteer-core": "^26.0.0",
     "stylelint": "^18.2.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",

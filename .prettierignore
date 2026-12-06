@@ -3,3 +3,4 @@ dist/
 CLAUDE.md
 clutch-plan.md
 .claude/worktrees/
+.smoke/

@@ -1,0 +1,42 @@
+# 검증 방법
+
+## 한 번에 검사
+
+```
+pnpm check
+```
+
+typecheck, lint(ESLint, Stylelint), test(Vitest), build, prettier 순서로 돌고, 하나라도 실패하면 멈춥니다. push와 PR마다 CI(`.github/workflows/ci.yml`)가 ubuntu와 windows에서 같은 명령을 돌립니다.
+
+## 웹뷰 smoke
+
+```
+pnpm smoke              # 모든 장면
+pnpm smoke deck-run     # 장면 하나
+```
+
+- 빌드한 `dist/webview`의 패널(`panel.js`)과 덱 세팅하기(`setup.js`)를 Chrome(headless)에 띄웁니다. `acquireVsCodeApi` 대신 넣은 가짜 API가 보낸 메시지를 기록하고, 준비 신호가 오면 장면의 메시지를 보냅니다.
+- 장면마다 화면 요소, 글자, 보낸 메시지를 확인하고, `.smoke/<장면>.png` 스크린샷을 남깁니다. 실패하면 종료 코드 1입니다.
+- Chrome은 설치된 것을 씁니다. 다른 위치에 있으면 `CHROME_PATH`로 지정합니다.
+- 확장 호스트 쪽(VS Code API 연결)은 확인하지 않습니다. 그쪽 로직은 core 단위 테스트가 맡고, 실제 동작은 아래 `pnpm dev:host`로 봅니다.
+
+### 기능 지도
+
+장면 정의는 `scripts/smoke/scenes.mts`에 있습니다.
+
+| 장면           | 기능            | 정상 결과                                                                                                                          |
+| -------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| panel-overview | 패널 첫 화면    | 답변 필요 배너, 열린 프로젝트 강조, "폴더를 찾을 수 없음" 카드, "shop-app 프로젝트" 구분선, 비활성 덱 버튼 1개, MCP 인증 필요 강조 |
+| deck-run       | 덱 버튼 실행    | 활성 버튼 클릭은 `runDeck` 전송, 비활성 버튼 클릭은 전송 없음                                                                      |
+| hooks-guide    | hooks 설치 안내 | 세션 자리에 안내, 버튼은 `installHooks` 전송                                                                                       |
+| mcp-refresh    | MCP 새로고침    | `refreshMcp` 전송                                                                                                                  |
+| setup-save     | 덱 세팅하기     | 카드를 켜면 "1개 추가", 저장은 고른 키로 `saveDeck` 전송                                                                           |
+
+웹뷰 화면이나 메시지를 바꾸면 해당 장면을 고치거나 새 장면을 추가하고 `pnpm smoke`로 확인합니다. UI 변경을 보고할 때는 `.smoke`의 스크린샷을 함께 봅니다.
+
+## 실제 VS Code
+
+```
+pnpm dev:host        # 이 저장소를 익스텐션으로 로드한 새 창
+pnpm install:local   # vsix로 설치, VS Code를 완전히 다시 시작해야 반영
+```
