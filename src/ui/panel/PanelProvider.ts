@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import * as vscode from 'vscode';
 
 import type { FromWebview } from './messages';
@@ -21,11 +23,13 @@ export const renderWebviewHtml = (
   extensionUri: vscode.Uri,
   script: string,
 ): string => {
-  // 버전이 같으면 주소도 같아 웹뷰가 이전 빌드의 CSS를 재사용, 로드마다 다른 쿼리로 새로 읽기
+  const dir = vscode.Uri.joinPath(extensionUri, 'dist', 'webview');
+  // 빌드 파일 이름에 내용 해시, 다시 빌드할 수 있어 열 때마다 조회
+  const manifest = JSON.parse(
+    readFileSync(vscode.Uri.joinPath(dir, 'manifest.json').fsPath, 'utf8'),
+  ) as Record<string, string>;
   const asset = (name: string): vscode.Uri =>
-    webview
-      .asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', 'webview', name))
-      .with({ query: `v=${Date.now()}` });
+    webview.asWebviewUri(vscode.Uri.joinPath(dir, manifest[name] ?? name));
   return webviewHtml({
     cspSource: webview.cspSource,
     nonce: createNonce(),

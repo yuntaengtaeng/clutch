@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
@@ -14,8 +14,12 @@ const repoRoot = path.resolve(
   '../..',
 );
 const outDir = path.join(repoRoot, '.smoke');
+const webviewDir = path.join(repoRoot, 'dist', 'webview');
+const manifest = JSON.parse(
+  readFileSync(path.join(webviewDir, 'manifest.json'), 'utf8'),
+) as Record<string, string>;
 const asset = (name: string): string =>
-  pathToFileURL(path.join(repoRoot, 'dist', 'webview', name)).href;
+  pathToFileURL(path.join(webviewDir, manifest[name] ?? name)).href;
 
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
