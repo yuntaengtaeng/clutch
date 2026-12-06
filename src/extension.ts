@@ -59,11 +59,14 @@ export const activate = (context: vscode.ExtensionContext): void => {
     storage: context.globalStorageUri,
     sessionStateDir: vscode.Uri.joinPath(context.globalStorageUri, 'sessions'),
   };
+  const sessionSource = createNodeSessionSource(
+    hookDeps.sessionStateDir.fsPath,
+  );
   const summary = createStatusSummary(
     `workbench.view.extension.${VIEW_CONTAINER_ID}`,
   );
   const sessions = createSessionMonitor({
-    source: createNodeSessionSource(hookDeps.sessionStateDir.fsPath),
+    source: sessionSource,
     terminals,
     onUpdate: (views) => {
       summary.update({ sessions: views.length });
@@ -174,7 +177,10 @@ export const activate = (context: vscode.ExtensionContext): void => {
   void (async () => {
     if (await hooksInstalled(claudeSettings)) await syncHookScript(hookDeps);
   })();
-  void sessions.refresh();
+  void (async () => {
+    await sessionSource.pruneStale();
+    await sessions.refresh();
+  })();
   void vscode.commands.executeCommand(
     `workbench.view.extension.${VIEW_CONTAINER_ID}`,
   );

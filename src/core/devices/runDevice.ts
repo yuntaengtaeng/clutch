@@ -107,8 +107,8 @@ export interface DeviceRun {
   command: string;
 }
 
-/** 기기와 실행 명령을 고르고 기기를 부팅, 취소하면 undefined */
-export const prepareDeviceRun = async (
+/** 실행할 기기와 명령 고르기, 취소하면 undefined */
+export const chooseDeviceRun = async (
   platform: DevicePlatform,
   folder: FolderInfo,
   deps: DeviceDeps,
@@ -147,8 +147,20 @@ export const prepareDeviceRun = async (
     command = `${await packageManager(folder, deps.files)} run ${script}`;
   }
 
+  return { device, command: fillTemplate(command, { device }) };
+};
+
+/** 기기를 켜고 부팅이 끝날 때까지 진행 표시 */
+export const bootDevice = async (
+  platform: DevicePlatform,
+  device: string,
+  deps: Pick<DeviceDeps, 'catalogs' | 'prompt'>,
+): Promise<void> => {
+  const catalog = deps.catalogs[platform];
+  if (catalog === undefined) {
+    throw new Error(`${PLATFORM_LABEL[platform]} 실행은 macOS에서만 가능`);
+  }
   await deps.prompt.withProgress(`${device} 부팅 중`, () =>
     catalog.boot(device),
   );
-  return { device, command: fillTemplate(command, { device }) };
 };

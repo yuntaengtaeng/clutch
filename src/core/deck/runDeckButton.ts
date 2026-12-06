@@ -1,4 +1,8 @@
-import { prepareDeviceRun, type DeviceDeps } from '../devices/runDevice';
+import {
+  bootDevice,
+  chooseDeviceRun,
+  type DeviceDeps,
+} from '../devices/runDevice';
 import type { AppLauncher } from '../ports/AppLauncher';
 import type { TerminalGateway } from '../ports/TerminalGateway';
 import type { TerminalShell } from '../ports/TerminalShell';
@@ -68,8 +72,9 @@ export const runDeckButton = async (
       return;
     case 'device': {
       if (folder === undefined) throw new Error('먼저 프로젝트 폴더를 열기');
-      const run = await prepareDeviceRun(button.platform, folder, deps.devices);
+      const run = await chooseDeviceRun(button.platform, folder, deps.devices);
       if (run === undefined) return;
+      await bootDevice(button.platform, run.device, deps.devices);
       return openTerminal(deps, {
         name: `${button.platform} · ${run.device}`,
         cwd: folder.path,

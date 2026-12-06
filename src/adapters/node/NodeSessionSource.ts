@@ -24,25 +24,28 @@ export const readSessionRecord = async (
 
 export const createNodeSessionSource = (dir: string): SessionSource => {
   mkdirSync(dir, { recursive: true });
+  const recordFiles = async (): Promise<string[]> =>
+    (await readdir(dir))
+      .filter((name) => name.endsWith('.json'))
+      .map((name) => path.join(dir, name));
   return {
     list: async () => {
-      const files = (await readdir(dir))
-        .filter((name) => name.endsWith('.json'))
-        .map((name) => path.join(dir, name));
+      const records = await Promise.all(
+        (await recordFiles()).map(readSessionRecord),
+      );
+      return records.filter((record) => record !== undefined);
+    },
+    pruneStale: async () => {
+      const files = await recordFiles();
       const records = await Promise.all(files.map(readSessionRecord));
       const now = Date.now();
-      const fresh: SessionRecord[] = [];
       await Promise.all(
         records.map(async (record, index) => {
-          if (record === undefined) return;
-          if (now - record.updatedAt > STALE_MS) {
+          if (record !== undefined && now - record.updatedAt > STALE_MS) {
             await rm(files[index]!, { force: true });
-            return;
           }
-          fresh.push(record);
         }),
       );
-      return fresh;
     },
     onChange: (listener) => {
       let timer: ReturnType<typeof setTimeout> | undefined;
