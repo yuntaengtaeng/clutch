@@ -23,6 +23,16 @@ const adapterNames = readdirSync('src/adapters', { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
 
+/** 경로 구분자 변환을 한 곳에 모으는 규칙, 같은 정규화가 여러 파일에 흩어졌던 일의 재발 방지 */
+const pathSyntax = [
+  {
+    selector:
+      "CallExpression[callee.property.name=/^replace(All)?$/][arguments.0.value='\\\\']",
+    message:
+      '경로 구분자를 직접 바꾸지 말고 core/paths.ts의 toPosixPath(셸에 넣을 경로)나 normalizePath(비교) 사용. 임시 치환 대신 그 함수를 고칠 것',
+  },
+];
+
 const codeStyleSyntax = [
   {
     // 메서드, getter와 setter, this를 쓰는 함수는 예외
@@ -37,7 +47,7 @@ const codeStyleSyntax = [
 ];
 
 export default defineConfig(
-  { ignores: ['dist/**', 'node_modules/**', '*.vsix'] },
+  { ignores: ['dist/**', 'node_modules/**', '*.vsix', '.claude/worktrees/**'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   eslintPluginPrettierRecommended,
@@ -70,7 +80,7 @@ export default defineConfig(
   {
     rules: {
       'func-style': ['error', 'expression'],
-      'no-restricted-syntax': ['error', ...codeStyleSyntax],
+      'no-restricted-syntax': ['error', ...codeStyleSyntax, ...pathSyntax],
     },
   },
   {
@@ -107,6 +117,10 @@ export default defineConfig(
         },
       ],
     },
+  },
+  {
+    files: ['src/core/paths.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...codeStyleSyntax] },
   },
   {
     // 웹뷰는 브라우저에서 실행, vscode와 Node 모듈 사용 불가

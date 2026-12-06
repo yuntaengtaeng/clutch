@@ -27,7 +27,7 @@ import type {
   SessionMenuContext,
 } from './ui/panel/messages';
 import { createDeckSetupPage } from './ui/panel/deckSetupPage';
-import { createPanelProvider, PANEL_VIEW_ID } from './ui/panel/PanelProvider';
+import { createPanelProvider } from './ui/panel/PanelProvider';
 import { createProjectActions } from './ui/panel/projectActions';
 import { createEnvironmentSection } from './ui/panel/sections/environment';
 import { createMcpSection } from './ui/panel/sections/mcp';
@@ -43,12 +43,11 @@ import {
 import { createSessionMonitor } from './ui/sessions/sessionMonitor';
 import { COMMANDS } from './ui/commands';
 import { createStatusSummary } from './ui/statusSummary';
+import { PANEL_VIEW_ID, SHOW_CLUTCH_PANEL } from './ui/viewIds';
 import {
   closeSessionTerminal,
   renameTerminalByPrompt,
 } from './ui/terminalActions';
-
-const SHOW_CLUTCH_PANEL = 'workbench.view.extension.clutch';
 
 export const activate = (context: vscode.ExtensionContext): void => {
   const os = selectOsAdapters();

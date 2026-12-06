@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import { parseJson } from '../../core/parseJson';
+import { toPosixPath } from '../../core/paths';
 import {
   hasClutchHooks,
   HOOK_SCRIPT_NAME,
@@ -33,8 +34,7 @@ const writeText = async (uri: vscode.Uri, text: string): Promise<void> => {
 };
 
 /** 셸 종류(Git Bash, PowerShell, sh)와 관계없이 동작하는 따옴표 안의 슬래시 경로 */
-const quotedPath = (uri: vscode.Uri): string =>
-  `"${uri.fsPath.replaceAll('\\', '/')}"`;
+const quotedPath = (uri: vscode.Uri): string => `"${toPosixPath(uri.fsPath)}"`;
 
 /** 설정의 hook 명령이 가리키는 저장 폴더 사본을 지금 버전의 스크립트로 교체 */
 export const syncHookScript = async (

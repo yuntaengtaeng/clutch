@@ -6,9 +6,13 @@ import { deckCatalog } from '../src/core/deck/catalog';
 import { actionKey, parseDeck } from '../src/core/deck/deckButton';
 import { SETTING_KEYS } from '../src/core/ports/SettingsStore';
 import { COMMANDS } from '../src/ui/commands';
+import { PANEL_VIEW_ID, SHOW_CLUTCH_PANEL } from '../src/ui/viewIds';
 
 const contributes = JSON.parse(readFileSync('package.json', 'utf8'))
   .contributes as {
+  viewsContainers: Record<string, { id: string }[]>;
+  views: Record<string, { id: string }[]>;
+  menus: Record<string, { when?: string }[]>;
   commands: { command: string }[];
   configuration: { properties: Record<string, { default?: unknown }> };
 };
@@ -46,5 +50,25 @@ describe('package.json', () => {
         expect(commands).toContain(button.command);
       }
     }
+  });
+
+  it('웹뷰 view ID와 패널 열기 명령이 contributes와 같음', () => {
+    const viewIds = Object.values(contributes.views).flatMap((list) =>
+      list.map(({ id }) => id),
+    );
+    expect(viewIds).toContain(PANEL_VIEW_ID);
+    const containerIds = Object.values(contributes.viewsContainers).flatMap(
+      (list) => list.map(({ id }) => id),
+    );
+    expect(
+      containerIds.map((id) => `workbench.view.extension.${id}`),
+    ).toContain(SHOW_CLUTCH_PANEL);
+    const menuViewIds = Object.values(contributes.menus)
+      .flat()
+      .flatMap(({ when }) => [
+        ...(when ?? '').matchAll(/webviewId == '([^']+)'/g),
+      ])
+      .map((match) => match[1]);
+    expect(new Set(menuViewIds)).toEqual(new Set([PANEL_VIEW_ID]));
   });
 });

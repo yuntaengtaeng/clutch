@@ -9,8 +9,6 @@ import type {
   UnhandledMessages,
 } from './panelSection';
 
-export const PANEL_VIEW_ID = 'clutch.panel';
-
 const createNonce = (): string =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
     byte.toString(16).padStart(2, '0'),

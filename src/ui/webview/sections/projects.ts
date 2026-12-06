@@ -38,7 +38,11 @@ const renderProjectCard = (project: ProjectCard): HTMLElement => {
     'button',
     classes.filter(Boolean).join(' '),
     el('span', 'card-name', project.name),
-    el('span', 'card-sub', project.missing ? '폴더 없음' : project.category),
+    el(
+      'span',
+      'card-sub',
+      project.missing ? '폴더를 찾을 수 없음' : project.category,
+    ),
   );
   card.title = '클릭: 열린 창으로 이동, 없으면 새 창. Ctrl/Cmd+클릭: 현재 창';
   const menu: ProjectMenuContext = {
