@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import puppeteer, { type Browser } from 'puppeteer-core';
 
+import { webviewHtml } from '../../src/ui/panel/webviewHtml.ts';
 import { SCENES, type Posted, type Scene } from './scenes.mts';
 
 const repoRoot = path.resolve(
@@ -38,28 +39,36 @@ const findChrome = (): string => {
   return found;
 };
 
-/** acquireVsCodeApi 대신 보낸 메시지를 기록하고 준비 신호에 장면 메시지로 응답하는 페이지 */
-const harnessHtml = (scene: Scene): string => `<!DOCTYPE html>
-<html lang="ko"><head><meta charset="UTF-8">
-<link rel="stylesheet" href="${asset('panel.css')}"></head>
-<body><div id="root"></div>
-<script>
-const sceneMessages = ${JSON.stringify(scene.messages)};
-window.__posted = [];
-window.acquireVsCodeApi = () => ({
-  getState: () => undefined,
-  setState: () => {},
-  postMessage: (message) => {
-    if (message.type === 'ready' || message.type === 'setupReady') {
-      for (const m of sceneMessages) window.postMessage(m, '*');
-      return;
-    }
-    window.__posted.push(message);
-  },
-});
-</script>
-<script src="${asset(`${scene.page}.js`)}"></script>
-</body></html>`;
+const SMOKE_NONCE = 'smoke';
+
+/** 확장이 쓰는 것과 같은 웹뷰 HTML, 파일 주소라 CSP 출처는 file: */
+const harnessHtml = (scene: Scene): string =>
+  webviewHtml({
+    cspSource: 'file:',
+    nonce: SMOKE_NONCE,
+    cssHref: asset('panel.css'),
+    scriptSrc: asset(`${scene.page}.js`),
+  });
+
+/** acquireVsCodeApi 대신 보낸 메시지를 기록하고 준비 신호에 장면 메시지로 응답, CSP와 관계없이 페이지 스크립트보다 먼저 실행 */
+const installFakeApi = (sceneMessages: unknown[]): void => {
+  const win = window as unknown as {
+    __posted: unknown[];
+    acquireVsCodeApi: () => unknown;
+  };
+  win.__posted = [];
+  win.acquireVsCodeApi = () => ({
+    getState: () => undefined,
+    setState: () => {},
+    postMessage: (message: { type: string }) => {
+      if (message.type === 'ready' || message.type === 'setupReady') {
+        for (const m of sceneMessages) window.postMessage(m, '*');
+        return;
+      }
+      win.__posted.push(message);
+    },
+  });
+};
 
 const runScene = async (browser: Browser, scene: Scene): Promise<string[]> => {
   const failures: string[] = [];
@@ -68,6 +77,7 @@ const runScene = async (browser: Browser, scene: Scene): Promise<string[]> => {
     failures.push(`페이지 오류: ${String(error)}`),
   );
   await page.setViewport({ width: scene.width, height: 800 });
+  await page.evaluateOnNewDocument(installFakeApi, scene.messages);
   const htmlPath = path.join(outDir, `${scene.name}.html`);
   writeFileSync(htmlPath, harnessHtml(scene));
   await page.goto(pathToFileURL(htmlPath).href);

@@ -2,4 +2,6 @@
 export interface ManualTerminalNames {
   has: (terminalId: string) => boolean;
   add: (terminalId: string) => Promise<void>;
+  /** 열려 있는 터미널의 기록만 남기기 */
+  retain: (liveIds: readonly string[]) => Promise<void>;
 }

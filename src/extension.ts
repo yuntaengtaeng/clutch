@@ -49,6 +49,8 @@ import {
   renameTerminalByPrompt,
 } from './ui/terminalActions';
 
+const DECK_SETUP_DONE_KEY = 'clutch.deckSetupDone';
+
 export const activate = (context: vscode.ExtensionContext): void => {
   const os = selectOsAdapters();
   const settings = createVscodeSettingsStore();
@@ -56,7 +58,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
   const workspace = createVscodeWorkspaceGateway();
   const terminals = createVscodeTerminalGateway();
   const manualTerminalNames = createVscodeManualTerminalNames(
-    context.globalState,
+    context.workspaceState,
   );
 
   const claudeSettings = vscode.Uri.file(`${homedir()}/.claude/settings.json`);
@@ -108,13 +110,8 @@ export const activate = (context: vscode.ExtensionContext): void => {
     void projectsDeck.refresh();
     void setupPage.refresh();
   };
-  const stores = createDeckStores({
-    settings,
-    projectDecks: createVscodeProjectDeckStore(context.globalState),
-    workspace,
-    // 사이드바와 세팅 탭이 서로의 변경을 반영
-    onProjectChange: refreshDecks,
-  });
+  const projectDecks = createVscodeProjectDeckStore(context.globalState);
+  const stores = createDeckStores({ settings, projectDecks, workspace });
   const projectsDeck = createProjectsDeckSection({
     post: panel.post,
     settings,
@@ -130,7 +127,10 @@ export const activate = (context: vscode.ExtensionContext): void => {
     stores,
     loadContext,
     settings,
-    state: context.globalState,
+    firstRunDone: {
+      read: () => context.globalState.get(DECK_SETUP_DONE_KEY, false),
+      mark: () => context.globalState.update(DECK_SETUP_DONE_KEY, true),
+    },
     showPanel: () => vscode.commands.executeCommand(SHOW_CLUTCH_PANEL),
   });
   const sessionsSection = createSessionsSection({
@@ -230,6 +230,8 @@ export const activate = (context: vscode.ExtensionContext): void => {
       COMMANDS.projectRemove,
       projectCommand(projects.remove),
     ),
+    // 사이드바와 세팅 탭이 서로의 덱 변경을 반영
+    projectDecks.onDidChange(refreshDecks),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (!event.affectsConfiguration(SETTINGS_SECTION)) return;
       refreshDecks();

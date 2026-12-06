@@ -313,13 +313,14 @@ describe('addDeckButton', () => {
       { label: 'Claude', type: 'terminal', run: 'claude' },
     ]);
     const prompt = scriptedPrompt([]);
-    const added = await addDeckButton({
+    const personal = memoryStore([claude!]);
+    await addDeckButton({
       prompt,
-      personal: memoryStore([claude!]),
+      personal,
       project: undefined,
       scripts: undefined,
     });
-    expect(added).toBe(false);
+    expect(personal.load()).toEqual([claude]);
     expect(prompt.shown[0]).not.toContain('Claude');
     expect(prompt.shown[0]).toContain('Claude 이어서');
   });

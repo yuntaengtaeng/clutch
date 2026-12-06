@@ -355,7 +355,7 @@
     "dev:host": "pnpm build && node scripts/dev-host.mts",
     "install:local": "pnpm package && code --install-extension clutch.vsix --force",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && prettier --check .",
-    "smoke": "pnpm build && node scripts/smoke/run.mts"
+    "smoke": "pnpm build && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/smoke/run.mts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

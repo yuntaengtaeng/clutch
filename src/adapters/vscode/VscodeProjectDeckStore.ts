@@ -1,4 +1,4 @@
-import type * as vscode from 'vscode';
+import * as vscode from 'vscode';
 
 import { normalizePath } from '../../core/paths';
 import type { ProjectDeckStore } from '../../core/ports/ProjectDeckStore';
@@ -9,6 +9,7 @@ const KEY = 'clutch.projectDecks';
 export const createVscodeProjectDeckStore = (
   state: vscode.Memento,
 ): ProjectDeckStore => {
+  const changed = new vscode.EventEmitter<void>();
   const all = (): Record<string, unknown> => state.get(KEY) ?? {};
   return {
     load: (folderPath) => all()[normalizePath(folderPath)],
@@ -17,6 +18,8 @@ export const createVscodeProjectDeckStore = (
         ...all(),
         [normalizePath(folderPath)]: buttons,
       });
+      changed.fire();
     },
+    onDidChange: (listener) => changed.event(listener),
   };
 };

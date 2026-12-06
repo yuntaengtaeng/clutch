@@ -70,10 +70,8 @@ const askTarget = async (
   );
 };
 
-/** 준비된 버튼이나 직접 입력한 버튼을 고른 덱 끝에 추가, 추가했으면 true */
-export const addDeckButton = async (
-  deps: AddDeckButtonDeps,
-): Promise<boolean> => {
+/** 준비된 버튼이나 직접 입력한 버튼을 고른 덱 끝에 추가 */
+export const addDeckButton = async (deps: AddDeckButtonDeps): Promise<void> => {
   const present = new Set(
     [...deps.personal.load(), ...(deps.project?.store.load() ?? [])].map(
       actionKey,
@@ -102,14 +100,13 @@ export const addDeckButton = async (
     },
   ];
   const picked = await deps.prompt.pick(choices, '덱에 추가할 버튼');
-  if (picked === undefined) return false;
+  if (picked === undefined) return;
   const button =
     picked.kind === 'catalog'
       ? picked.button
       : await askCustom(picked.kind, deps.prompt);
-  if (button === undefined) return false;
+  if (button === undefined) return;
   const target = await askTarget(button, deps);
-  if (target === undefined) return false;
+  if (target === undefined) return;
   await target.save([...target.load(), button]);
-  return true;
 };

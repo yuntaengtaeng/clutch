@@ -3,8 +3,8 @@ import type * as vscode from 'vscode';
 import type { ManualTerminalNames } from '../../core/ports/ManualTerminalNames';
 
 const KEY = 'clutch.manualTerminalIds';
-const MAX_IDS = 50;
 
+/** 터미널은 창(작업 영역)별이라 workspaceState에 저장 */
 export const createVscodeManualTerminalNames = (
   state: vscode.Memento,
 ): ManualTerminalNames => {
@@ -12,8 +12,13 @@ export const createVscodeManualTerminalNames = (
   return {
     has: (terminalId) => read().includes(terminalId),
     add: async (terminalId) => {
-      const ids = [...read().filter((id) => id !== terminalId), terminalId];
-      await state.update(KEY, ids.slice(-MAX_IDS));
+      if (read().includes(terminalId)) return;
+      await state.update(KEY, [...read(), terminalId]);
+    },
+    retain: async (liveIds) => {
+      const ids = read();
+      const kept = ids.filter((id) => liveIds.includes(id));
+      if (kept.length !== ids.length) await state.update(KEY, kept);
     },
   };
 };

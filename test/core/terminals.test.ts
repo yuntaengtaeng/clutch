@@ -46,10 +46,17 @@ describe('autoNameFor', () => {
 const createDeps = (manualIds: string[] = []) => {
   let listener:
     ((terminal: TerminalRef, commandLine: string) => void) | undefined;
+  let listChange: (() => void) | undefined;
   const deps = {
     terminals: {
       open: vi.fn(),
-      list: vi.fn(async () => []),
+      list: vi.fn(async (): Promise<TerminalRef[]> => [
+        { id: '2', name: 'bash', namedByCreator: false },
+      ]),
+      onListChange: vi.fn((next: () => void) => {
+        listChange = next;
+        return { dispose: vi.fn() };
+      }),
       onCommandStart: vi.fn((next: typeof listener) => {
         listener = next;
         return { dispose: vi.fn() };
@@ -64,6 +71,7 @@ const createDeps = (manualIds: string[] = []) => {
     manual: {
       has: vi.fn((id: string) => manualIds.includes(id)),
       add: vi.fn(async () => {}),
+      retain: vi.fn(async () => {}),
     },
     workspace: {
       currentFolder: vi.fn(() => ({ name: 'rn', path: '/rn' })),
@@ -75,7 +83,7 @@ const createDeps = (manualIds: string[] = []) => {
       { id: '1', name: 'bash', namedByCreator: false, ...terminal },
       commandLine,
     );
-  return { deps, run };
+  return { deps, run, changeList: () => listChange?.() };
 };
 
 describe('startTerminalNaming', () => {
@@ -91,6 +99,16 @@ describe('startTerminalNaming', () => {
     run({ namedByCreator: true }, 'yarn start');
     run({ name: 'metro' }, 'yarn start');
     expect(deps.terminals.rename).not.toHaveBeenCalled();
+  });
+});
+
+describe('수동 이름 기록 정리', () => {
+  it('터미널이 열리거나 닫히면 열려 있는 터미널의 기록만 유지', async () => {
+    const { deps, changeList } = createDeps(['1', '2']);
+    changeList();
+    await vi.waitFor(() =>
+      expect(deps.manual.retain).toHaveBeenCalledWith(['2']),
+    );
   });
 });
 

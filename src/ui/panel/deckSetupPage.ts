@@ -23,12 +23,10 @@ export interface DeckSetupPageDeps {
   stores: DeckStores;
   loadContext: () => Promise<DeckContext>;
   settings: Pick<SettingsStore, 'isUserSet'>;
-  /** 처음 설치 시 자동 표시 여부 기록 */
-  state: vscode.Memento;
+  /** 처음 설치 시 자동 표시를 이미 했는지 여부 */
+  firstRunDone: { read: () => boolean; mark: () => Thenable<void> };
   showPanel: () => Thenable<unknown>;
 }
-
-const DONE_KEY = 'clutch.deckSetupDone';
 
 const BLOCK_NOTICE: Record<ScriptBlock, string> = {
   noFolder: '폴더를 열면 이 프로젝트에서만 쓸 스크립트 버튼을 고를 수 있어요.',
@@ -173,17 +171,15 @@ export const createDeckSetupPage = (deps: DeckSetupPageDeps) => {
     panel.onDidDispose(() => {
       panel = undefined;
       // 어떤 방법으로 닫아도 처음 설치 시 자동 표시는 한 번만
-      if (firstRun) void markDone();
+      if (firstRun) void deps.firstRunDone.mark();
       firstRun = false;
     });
   };
 
-  const markDone = () => deps.state.update(DONE_KEY, true);
-
   /** 처음 설치 시 한 번, 설정 동기화로 이미 덱을 고른 기기는 제외 */
   const openIfFirstRun = (): void => {
-    if (deps.state.get(DONE_KEY, false)) return;
-    if (deps.settings.isUserSet('deck')) void markDone();
+    if (deps.firstRunDone.read()) return;
+    if (deps.settings.isUserSet('deck')) void deps.firstRunDone.mark();
     else open({ firstRun: true });
   };
 

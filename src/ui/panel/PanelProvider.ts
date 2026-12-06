@@ -8,6 +8,7 @@ import type {
   SectionMessage,
   UnhandledMessages,
 } from './panelSection';
+import { webviewHtml } from './webviewHtml';
 
 const createNonce = (): string =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
@@ -25,20 +26,12 @@ export const renderWebviewHtml = (
     webview
       .asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', 'webview', name))
       .with({ query: `v=${Date.now()}` });
-  const nonce = createNonce();
-  return `<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; font-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="${asset('panel.css').toString()}">
-</head>
-<body data-vscode-context='{"preventDefaultContextMenuItems": true}'>
-  <div id="root"></div>
-  <script nonce="${nonce}" src="${asset(script).toString()}"></script>
-</body>
-</html>`;
+  return webviewHtml({
+    cspSource: webview.cspSource,
+    nonce: createNonce(),
+    cssHref: asset('panel.css').toString(),
+    scriptSrc: asset(script).toString(),
+  });
 };
 
 /** 웹뷰를 만들고 메시지와 생명주기를 등록된 섹션에 나눠 주는 일만 담당 */
