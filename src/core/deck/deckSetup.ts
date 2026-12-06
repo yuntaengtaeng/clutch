@@ -1,13 +1,15 @@
 import { deckCatalog } from './catalog';
 import { actionKey, type DeckButton } from './deckButton';
 
-/** 프로젝트와 관계없이 덱 세팅하기에서 고를 수 있는 흔한 스크립트 이름 */
-const SETUP_SCRIPTS = ['dev', 'start', 'build', 'test', 'lint'];
+/** 프로젝트 덱이 비어 있을 때 미리 골라 두는 흔한 스크립트 이름 */
+const COMMON_SCRIPTS = new Set(['dev', 'start', 'build', 'test', 'lint']);
 
 export interface SetupItem {
   key: string;
   button: DeckButton;
   selected: boolean;
+  /** 카드 설명 자리에 대신 보여 줄 내용 */
+  detail?: string;
 }
 
 export interface SetupGroup {
@@ -15,13 +17,11 @@ export interface SetupGroup {
   items: SetupItem[];
 }
 
-const setupCatalog = () => deckCatalog(SETUP_SCRIPTS);
-
-/** 카탈로그를 묶음별로, 지금 개인 덱에 있는 버튼은 골라진 상태 */
-export const deckSetupGroups = (current: DeckButton[]): SetupGroup[] => {
+/** 스크립트를 뺀 카탈로그를 묶음별로, 지금 개인 덱에 있는 버튼은 골라진 상태 */
+export const personalSetupGroups = (current: DeckButton[]): SetupGroup[] => {
   const present = new Set(current.map(actionKey));
   const groups: SetupGroup[] = [];
-  for (const { group, button } of setupCatalog()) {
+  for (const { group, button } of deckCatalog([])) {
     const key = actionKey(button);
     const item = { key, button, selected: present.has(key) };
     const last = groups.at(-1);
@@ -31,21 +31,43 @@ export const deckSetupGroups = (current: DeckButton[]): SetupGroup[] => {
   return groups;
 };
 
-/** 고른 카탈로그 버튼 다음에 카탈로그에 없는 기존 버튼, 이미 있던 버튼은 그 설정 유지 */
+/** 열린 프로젝트의 실제 스크립트, 설명은 실제 명령 */
+export const projectSetupItems = (
+  current: DeckButton[],
+  scripts: Record<string, string>,
+): SetupItem[] => {
+  const present = new Set(current.map(actionKey));
+  return deckCatalog(Object.keys(scripts)).flatMap(({ button }) => {
+    if (button.type !== 'script') return [];
+    const key = actionKey(button);
+    return [
+      {
+        key,
+        button,
+        detail: scripts[button.script],
+        selected:
+          present.has(key) ||
+          (current.length === 0 && COMMON_SCRIPTS.has(button.script)),
+      },
+    ];
+  });
+};
+
+/** 고른 버튼 다음에 보여 주지 않은 기존 버튼, 이미 있던 버튼은 그 설정 유지 */
 export const applyDeckSetup = (
   current: DeckButton[],
+  offered: DeckButton[],
   selectedKeys: readonly string[],
 ): DeckButton[] => {
-  const catalog = setupCatalog().map(({ button }) => button);
-  const catalogKeys = new Set(catalog.map(actionKey));
+  const offeredKeys = new Set(offered.map(actionKey));
   const selected = new Set(selectedKeys);
   const existing = new Map(
     current.map((button) => [actionKey(button), button]),
   );
   return [
-    ...catalog
+    ...offered
       .filter((button) => selected.has(actionKey(button)))
       .map((button) => existing.get(actionKey(button)) ?? button),
-    ...current.filter((button) => !catalogKeys.has(actionKey(button))),
+    ...current.filter((button) => !offeredKeys.has(actionKey(button))),
   ];
 };

@@ -6,7 +6,11 @@ import {
   serializeButton,
   type DeckButton,
 } from '../../src/core/deck/deckButton';
-import { applyDeckSetup, deckSetupGroups } from '../../src/core/deck/deckSetup';
+import {
+  applyDeckSetup,
+  personalSetupGroups,
+  projectSetupItems,
+} from '../../src/core/deck/deckSetup';
 import { addDeckButton, type DeckStore } from '../../src/core/deck/editDeck';
 import { fillTemplate } from '../../src/core/deck/fillTemplate';
 import {
@@ -352,22 +356,35 @@ describe('덱 세팅하기', () => {
     { label: 'metro', type: 'terminal', run: 'yarn start' },
   ]);
 
-  it('지금 개인 덱에 있는 버튼은 골라진 상태', () => {
-    const items = deckSetupGroups(current).flatMap((group) => group.items);
+  it('개인 덱 영역은 스크립트를 빼고, 지금 덱에 있는 버튼은 골라진 상태', () => {
+    const items = personalSetupGroups(current).flatMap((group) => group.items);
     expect(
       items.filter((item) => item.selected).map((item) => item.key),
     ).toEqual([actionKey(current[0]!)]);
-    expect(items.map((item) => item.button.label)).toContain('lint');
+    expect(items.some((item) => item.button.type === 'script')).toBe(false);
   });
 
-  it('고른 버튼 다음에 카탈로그에 없는 버튼을 남기고, 있던 버튼은 그 설정 유지', () => {
-    const next = applyDeckSetup(current, [
-      'script:dev',
+  it('프로젝트 영역은 실제 스크립트, 덱이 비었으면 흔한 이름만 미리 고름', () => {
+    const items = projectSetupItems([], { dev: 'vite', storybook: 'sb' });
+    expect(
+      items.map(({ key, detail, selected }) => ({ key, detail, selected })),
+    ).toEqual([
+      { key: 'script:dev', detail: 'vite', selected: true },
+      { key: 'script:storybook', detail: 'sb', selected: false },
+    ]);
+  });
+
+  it('고른 버튼 다음에 보여 주지 않은 버튼을 남기고, 있던 버튼은 그 설정 유지', () => {
+    const offered = personalSetupGroups([]).flatMap((group) =>
+      group.items.map((item) => item.button),
+    );
+    const next = applyDeckSetup(current, offered, [
+      'command:git.pull',
       actionKey(current[0]!),
     ]);
     expect(next.map((button) => button.label)).toEqual([
       '내 Claude',
-      'dev',
+      'Pull',
       'metro',
     ]);
   });

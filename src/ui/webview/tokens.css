@@ -12,6 +12,7 @@
   --clutch-space-2: 8px;
   --clutch-space-3: 12px;
   --clutch-space-4: 16px;
+  --clutch-space-6: 24px;
 
   --clutch-radius-md: 8px;
   --clutch-radius-full: 999px;
@@ -26,4 +27,5 @@
   --clutch-size-port: 48px;
   --clutch-size-status: 64px;
   --clutch-size-deck-min: 112px;
+  --clutch-size-page: 720px;
 }

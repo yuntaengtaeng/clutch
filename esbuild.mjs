@@ -17,7 +17,11 @@ const targets = [
     format: 'cjs',
   },
   {
-    entryPoints: ['src/ui/webview/panel.ts', 'src/ui/webview/panel.css'],
+    entryPoints: [
+      'src/ui/webview/panel.ts',
+      'src/ui/webview/setup.ts',
+      'src/ui/webview/panel.css',
+    ],
     outdir: 'dist/webview',
     platform: 'browser',
     format: 'iife',

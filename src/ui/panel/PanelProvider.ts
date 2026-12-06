@@ -16,9 +16,11 @@ const createNonce = (): string =>
     byte.toString(16).padStart(2, '0'),
   ).join('');
 
-const renderHtml = (
+/** panel.css를 쓰고 dist/webview의 script를 실행하는 웹뷰 HTML */
+export const renderWebviewHtml = (
   webview: vscode.Webview,
   extensionUri: vscode.Uri,
+  script: string,
 ): string => {
   // 버전이 같으면 주소도 같아 웹뷰가 이전 빌드의 CSS를 재사용, 로드마다 다른 쿼리로 새로 읽기
   const asset = (name: string): vscode.Uri =>
@@ -36,7 +38,7 @@ const renderHtml = (
 </head>
 <body data-vscode-context='{"preventDefaultContextMenuItems": true}'>
   <div id="root"></div>
-  <script nonce="${nonce}" src="${asset('panel.js').toString()}"></script>
+  <script nonce="${nonce}" src="${asset(script).toString()}"></script>
 </body>
 </html>`;
 };
@@ -85,7 +87,11 @@ export const createPanelProvider = (extensionUri: vscode.Uri) => {
           vscode.Uri.joinPath(extensionUri, 'dist', 'webview'),
         ],
       };
-      webviewView.webview.html = renderHtml(webviewView.webview, extensionUri);
+      webviewView.webview.html = renderWebviewHtml(
+        webviewView.webview,
+        extensionUri,
+        'panel.js',
+      );
       webviewView.webview.onDidReceiveMessage(async (message: FromWebview) => {
         try {
           await handleMessage(message);

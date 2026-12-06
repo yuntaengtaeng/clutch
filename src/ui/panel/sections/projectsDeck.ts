@@ -1,9 +1,5 @@
-import {
-  parseDeck,
-  serializeButton,
-  type DeckButton,
-} from '../../../core/deck/deckButton';
-import { applyDeckSetup, deckSetupGroups } from '../../../core/deck/deckSetup';
+import type { DeckButton } from '../../../core/deck/deckButton';
+import type { DeckStores } from '../../../core/deck/deckStores';
 import { addDeckButton, type DeckStore } from '../../../core/deck/editDeck';
 import { scriptRunCommand } from '../../../core/deck/packageScripts';
 import {
@@ -14,7 +10,6 @@ import {
   type DeckDeps,
 } from '../../../core/deck/runDeckButton';
 import type { FileReader } from '../../../core/ports/FileReader';
-import type { ProjectDeckStore } from '../../../core/ports/ProjectDeckStore';
 import type { SettingsStore } from '../../../core/ports/SettingsStore';
 import { parseCategories } from '../../../core/projects/project';
 import { COMMANDS } from '../../commands';
@@ -33,10 +28,10 @@ export interface ProjectsDeckDeps {
   files: Pick<FileReader, 'exists'>;
   projects: ProjectActions;
   deck: DeckDeps;
-  projectDecks: ProjectDeckStore;
+  stores: DeckStores;
   gitModeActive: () => boolean;
-  /** 덱 세팅하기를 끝냈거나 건너뛰었는지 */
-  setup: { isDone: () => boolean; markDone: () => Promise<void> };
+  /** + 버튼이나 우클릭으로 덱을 바꾼 뒤 */
+  onDeckChange: () => void;
 }
 
 /** Git 모드 중에는 Git 모드 버튼이 코딩 배치로 돌아가는 버튼 */
@@ -48,33 +43,9 @@ const GIT_MODE_EXIT = {
 
 /** 카테고리, 프로젝트 카드, 덱 버튼, 웹뷰에는 state 메시지 하나로 전달 */
 export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
-  const personalStore: DeckStore = {
-    load: () => parseDeck(deps.settings.read('deck')),
-    save: (buttons) =>
-      deps.settings.write('deck', buttons.map(serializeButton)),
-  };
-  const projectDeck = (): { name: string; store: DeckStore } | undefined => {
-    const folder = deps.deck.workspace.currentFolder();
-    if (folder === undefined) return undefined;
-    return {
-      name: folder.name,
-      store: {
-        load: () => parseDeck(deps.projectDecks.load(folder.path)),
-        save: (buttons) =>
-          deps.projectDecks.save(folder.path, buttons.map(serializeButton)),
-      },
-    };
-  };
+  const { personal: personalStore, project: projectDeck } = deps.stores;
   const storeOf = (source: DeckSource): DeckStore | undefined =>
     source === 'personal' ? personalStore : projectDeck()?.store;
-
-  /** 명령으로 다시 연 덱 세팅하기 */
-  let setupRequested = false;
-  const closeSetup = async (): Promise<void> => {
-    setupRequested = false;
-    await deps.setup.markDone();
-    await refresh();
-  };
 
   const toCard =
     (source: DeckSource, context: DeckContext) =>
@@ -101,7 +72,7 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
     };
 
   const buildDeck = async (): Promise<
-    Pick<PanelState, 'deck' | 'folderName' | 'deckSetup'>
+    Pick<PanelState, 'deck' | 'folderName'>
   > => {
     const context = await loadDeckContext(deps.deck);
     const project = projectDeck();
@@ -111,19 +82,6 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
         ...(project?.store.load() ?? []).map(toCard('project', context)),
       ],
       folderName: project?.name,
-      deckSetup:
-        setupRequested || !deps.setup.isDone()
-          ? deckSetupGroups(personalStore.load()).map((group) => ({
-              title: group.title,
-              items: group.items.map(({ key, button, selected }) => ({
-                key,
-                label: button.label,
-                hint: button.hint,
-                icon: button.icon,
-                selected,
-              })),
-            }))
-          : undefined,
     };
   };
 
@@ -169,13 +127,10 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
           project: projectDeck(),
           scripts: (await loadDeckContext(deps.deck)).scripts,
         });
-        if (added) await refresh();
+        if (!added) return;
+        deps.onDeckChange();
+        await refresh();
       },
-      finishDeckSetup: async ({ keys }) => {
-        await personalStore.save(applyDeckSetup(personalStore.load(), keys));
-        await closeSetup();
-      },
-      skipDeckSetup: closeSetup,
     },
     onReady: refresh,
     onVisibilityChange: (visible) => {
@@ -188,13 +143,9 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
     const store = storeOf(menu.source);
     if (store === undefined) return;
     await store.save(store.load().filter((_, index) => index !== menu.index));
+    deps.onDeckChange();
     await refresh();
   };
 
-  const openSetup = async (): Promise<void> => {
-    setupRequested = true;
-    await refresh();
-  };
-
-  return { ...section, refresh, removeButton, openSetup };
+  return { ...section, refresh, removeButton };
 };

@@ -174,16 +174,62 @@ button:disabled {
 .setup-actions {
   display: flex;
   gap: var(--clutch-space-2);
-  margin-top: var(--clutch-space-4);
 }
 
 .primary-action {
-  flex: 1;
   padding: var(--clutch-space-2) var(--clutch-space-4);
   border: none;
   border-radius: var(--clutch-radius-full);
   background: var(--clutch-color-accent);
   color: var(--clutch-color-on-accent);
+  font-weight: 600;
+}
+
+/* 에디터 탭의 덱 세팅하기 */
+.setup-page #root {
+  max-width: var(--clutch-size-page);
+  margin: 0 auto;
+  padding: var(--clutch-space-6) var(--clutch-space-4) 0;
+}
+
+.setup-title {
+  margin: 0 0 var(--clutch-space-1);
+  font-size: var(--clutch-font-size-lg);
+}
+
+.setup-area {
+  margin-top: var(--clutch-space-6);
+}
+
+.setup-area-title {
+  margin: 0 0 var(--clutch-space-1);
+  font-size: var(--clutch-font-size-md);
+}
+
+.setup-area > .deck {
+  margin-top: var(--clutch-space-3);
+}
+
+.setup-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--clutch-space-3);
+  margin-top: var(--clutch-space-6);
+  padding: var(--clutch-space-3) 0 var(--clutch-space-4);
+  border-top: var(--clutch-border-width) solid var(--clutch-color-border);
+  background: var(--clutch-color-bg);
+}
+
+.setup-footer-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clutch-space-1);
+}
+
+.setup-summary {
   font-weight: 600;
 }
 

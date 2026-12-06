@@ -16,6 +16,8 @@ import {
 import { createVscodeTerminalGateway } from './adapters/vscode/VscodeTerminalGateway';
 import { createVscodeWorkspaceGateway } from './adapters/vscode/VscodeWorkspaceGateway';
 import { selectOsAdapters } from './composition/selectOsAdapters';
+import { createDeckStores } from './core/deck/deckStores';
+import { loadDeckContext } from './core/deck/runDeckButton';
 import { createGitMode } from './core/git/gitMode';
 import { HOOK_SCRIPT_NAME } from './core/sessions/hookConfig';
 import { startTerminalNaming } from './core/terminals/terminalNaming';
@@ -24,6 +26,7 @@ import type {
   ProjectMenuContext,
   SessionMenuContext,
 } from './ui/panel/messages';
+import { createDeckSetupPage } from './ui/panel/deckSetupPage';
 import { createPanelProvider, PANEL_VIEW_ID } from './ui/panel/PanelProvider';
 import { createProjectActions } from './ui/panel/projectActions';
 import { createEnvironmentSection } from './ui/panel/sections/environment';
@@ -102,20 +105,30 @@ export const activate = (context: vscode.ExtensionContext): void => {
       settings,
     },
   };
+  const stores = createDeckStores({
+    settings,
+    projectDecks: createVscodeProjectDeckStore(context.globalState),
+    workspace,
+  });
   const projectsDeck = createProjectsDeckSection({
     post: panel.post,
     settings,
     files,
     projects,
     deck,
-    projectDecks: createVscodeProjectDeckStore(context.globalState),
+    stores,
     gitModeActive: () => gitMode.isActive(),
-    setup: {
-      isDone: () => context.globalState.get(DECK_SETUP_DONE, false),
-      markDone: async () => {
-        await context.globalState.update(DECK_SETUP_DONE, true);
-      },
+    onDeckChange: () => void setupPage.refresh(),
+  });
+  const setupPage = createDeckSetupPage({
+    extensionUri: context.extensionUri,
+    stores,
+    loadContext: () => loadDeckContext(deck),
+    markDone: async () => {
+      await context.globalState.update(DECK_SETUP_DONE, true);
     },
+    onSaved: projectsDeck.refresh,
+    showPanel: () => vscode.commands.executeCommand(SHOW_CLUTCH_PANEL),
   });
   const sessionsSection = createSessionsSection({
     post: panel.post,
@@ -187,10 +200,9 @@ export const activate = (context: vscode.ExtensionContext): void => {
       COMMANDS.deckRemove,
       (menu: DeckMenuContext) => projectsDeck.removeButton(menu),
     ),
-    vscode.commands.registerCommand(COMMANDS.deckSetup, async () => {
-      await vscode.commands.executeCommand(SHOW_CLUTCH_PANEL);
-      await projectsDeck.openSetup();
-    }),
+    vscode.commands.registerCommand(COMMANDS.deckSetup, () =>
+      setupPage.open(false),
+    ),
     vscode.workspace.onDidGrantWorkspaceTrust(
       () => void projectsDeck.refresh(),
     ),
@@ -216,8 +228,9 @@ export const activate = (context: vscode.ExtensionContext): void => {
       projectCommand(projects.remove),
     ),
     vscode.workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration(SETTINGS_SECTION))
-        void projectsDeck.refresh();
+      if (!event.affectsConfiguration(SETTINGS_SECTION)) return;
+      void projectsDeck.refresh();
+      void setupPage.refresh();
     }),
     vscode.window.onDidChangeWindowState((state) => {
       if (state.focused) void projectsDeck.refresh();
@@ -228,6 +241,14 @@ export const activate = (context: vscode.ExtensionContext): void => {
   void (async () => {
     if (await hooksInstalled(claudeSettings)) await syncHookScript(hookDeps);
   })();
+  // 처음 설치 시 한 번 자동 표시, 설정 동기화로 이미 덱을 고른 기기는 제외
+  if (!context.globalState.get(DECK_SETUP_DONE, false)) {
+    const synced =
+      vscode.workspace.getConfiguration(SETTINGS_SECTION).inspect('deck')
+        ?.globalValue !== undefined;
+    if (synced) void context.globalState.update(DECK_SETUP_DONE, true);
+    else setupPage.open(true);
+  }
   void sessionSource.pruneStale();
   void sessions.refresh();
   void vscode.commands.executeCommand(SHOW_CLUTCH_PANEL);

@@ -1,11 +1,11 @@
-import type { FromWebview } from '../panel/messages';
+import type { FromSetup, FromWebview } from '../panel/messages';
 
 interface WebviewState {
   category: string;
 }
 
 declare const acquireVsCodeApi: () => {
-  postMessage: (message: FromWebview) => void;
+  postMessage: (message: FromWebview | FromSetup) => void;
   getState: () => WebviewState | undefined;
   setState: (state: WebviewState) => void;
 };
