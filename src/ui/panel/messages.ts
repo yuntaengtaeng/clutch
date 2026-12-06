@@ -25,6 +25,17 @@ export interface DeckCard {
   tooltip?: string;
 }
 
+export interface DeckSetupGroup {
+  title: string;
+  items: {
+    key: string;
+    label: string;
+    hint?: string;
+    icon?: string;
+    selected: boolean;
+  }[];
+}
+
 export interface ServerCard {
   port: number;
   pid: number;
@@ -58,6 +69,8 @@ export interface PanelState {
   deck: DeckCard[];
   /** 프로젝트 덱 구분선에 쓸 열린 폴더 이름 */
   folderName?: string;
+  /** 있으면 덱 대신 덱 세팅하기 화면 */
+  deckSetup?: DeckSetupGroup[];
 }
 
 /** 웹뷰 우클릭 메뉴 명령이 받는 인자 (data-vscode-context) */
@@ -97,6 +110,8 @@ export type FromWebview =
   | { type: 'openProject'; id: string; newWindow: boolean }
   | { type: 'runDeck'; source: DeckSource; index: number }
   | { type: 'addDeckButton' }
+  | { type: 'finishDeckSetup'; keys: string[] }
+  | { type: 'skipDeckSetup' }
   | { type: 'openServer'; port: number }
   | { type: 'killServer'; server: ServerCard }
   | { type: 'showTerminal'; terminalId: string }

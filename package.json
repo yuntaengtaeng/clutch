@@ -95,6 +95,11 @@
         "command": "clutch.deck.remove",
         "title": "덱에서 제거",
         "category": "Clutch"
+      },
+      {
+        "command": "clutch.deck.setup",
+        "title": "덱 세팅하기",
+        "category": "Clutch"
       }
     ],
     "menus": {
@@ -239,30 +244,32 @@
           },
           "default": [
             {
-              "label": "claude",
-              "hint": "새 터미널",
+              "label": "Claude",
+              "hint": "새 세션",
               "icon": "sparkle",
               "type": "terminal",
               "run": "claude"
             },
             {
+              "label": "Git 모드",
+              "hint": "변경 사항 보기",
+              "icon": "git-branch",
+              "type": "command",
+              "command": "clutch.toggleGitMode"
+            },
+            {
               "label": "iOS 실행",
+              "hint": "시뮬레이터 선택",
               "icon": "device-mobile",
               "type": "device",
               "platform": "ios"
             },
             {
               "label": "Android 실행",
+              "hint": "에뮬레이터 선택",
               "icon": "device-mobile",
               "type": "device",
               "platform": "android"
-            },
-            {
-              "label": "Git",
-              "hint": "변경 사항 보기",
-              "icon": "git-branch",
-              "type": "command",
-              "command": "clutch.toggleGitMode"
             }
           ],
           "description": "덱 버튼 목록"

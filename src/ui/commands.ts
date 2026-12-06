@@ -11,4 +11,5 @@ export const COMMANDS = {
   nextWaitingSession: 'clutch.nextWaitingSession',
   sessionClose: 'clutch.session.close',
   deckRemove: 'clutch.deck.remove',
+  deckSetup: 'clutch.deck.setup',
 } as const;

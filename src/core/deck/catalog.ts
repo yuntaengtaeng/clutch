@@ -8,10 +8,8 @@ export interface CatalogEntry {
 const entries = (group: string, buttons: DeckButton[]): CatalogEntry[] =>
   buttons.map((button) => ({ group, button }));
 
-/** Clutch가 준비한 버튼, 스크립트는 열린 프로젝트 package.json에서 */
-export const deckCatalog = (
-  scripts: Record<string, string> | undefined,
-): CatalogEntry[] => [
+/** Clutch가 준비한 버튼, 스크립트 버튼은 받은 이름으로 */
+export const deckCatalog = (scriptNames: readonly string[]): CatalogEntry[] => [
   ...entries('Agent', [
     {
       label: 'Claude',
@@ -56,7 +54,7 @@ export const deckCatalog = (
   ]),
   ...entries(
     '스크립트 · package.json',
-    Object.keys(scripts ?? {}).map((name) => ({
+    scriptNames.map((name) => ({
       label: name,
       hint: 'package.json 스크립트',
       icon: 'play',

@@ -3,6 +3,7 @@ import {
   serializeButton,
   type DeckButton,
 } from '../../../core/deck/deckButton';
+import { applyDeckSetup, deckSetupGroups } from '../../../core/deck/deckSetup';
 import { addDeckButton, type DeckStore } from '../../../core/deck/editDeck';
 import { scriptRunCommand } from '../../../core/deck/packageScripts';
 import {
@@ -34,6 +35,8 @@ export interface ProjectsDeckDeps {
   deck: DeckDeps;
   projectDecks: ProjectDeckStore;
   gitModeActive: () => boolean;
+  /** 덱 세팅하기를 끝냈거나 건너뛰었는지 */
+  setup: { isDone: () => boolean; markDone: () => Promise<void> };
 }
 
 /** Git 모드 중에는 Git 모드 버튼이 코딩 배치로 돌아가는 버튼 */
@@ -65,6 +68,14 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
   const storeOf = (source: DeckSource): DeckStore | undefined =>
     source === 'personal' ? personalStore : projectDeck()?.store;
 
+  /** 명령으로 다시 연 덱 세팅하기 */
+  let setupRequested = false;
+  const closeSetup = async (): Promise<void> => {
+    setupRequested = false;
+    await deps.setup.markDone();
+    await refresh();
+  };
+
   const toCard =
     (source: DeckSource, context: DeckContext) =>
     (button: DeckButton, index: number): DeckCard => {
@@ -90,7 +101,7 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
     };
 
   const buildDeck = async (): Promise<
-    Pick<PanelState, 'deck' | 'folderName'>
+    Pick<PanelState, 'deck' | 'folderName' | 'deckSetup'>
   > => {
     const context = await loadDeckContext(deps.deck);
     const project = projectDeck();
@@ -100,6 +111,19 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
         ...(project?.store.load() ?? []).map(toCard('project', context)),
       ],
       folderName: project?.name,
+      deckSetup:
+        setupRequested || !deps.setup.isDone()
+          ? deckSetupGroups(personalStore.load()).map((group) => ({
+              title: group.title,
+              items: group.items.map(({ key, button, selected }) => ({
+                key,
+                label: button.label,
+                hint: button.hint,
+                icon: button.icon,
+                selected,
+              })),
+            }))
+          : undefined,
     };
   };
 
@@ -147,6 +171,11 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
         });
         if (added) await refresh();
       },
+      finishDeckSetup: async ({ keys }) => {
+        await personalStore.save(applyDeckSetup(personalStore.load(), keys));
+        await closeSetup();
+      },
+      skipDeckSetup: closeSetup,
     },
     onReady: refresh,
     onVisibilityChange: (visible) => {
@@ -162,5 +191,10 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
     await refresh();
   };
 
-  return { ...section, refresh, removeButton };
+  const openSetup = async (): Promise<void> => {
+    setupRequested = true;
+    await refresh();
+  };
+
+  return { ...section, refresh, removeButton, openSetup };
 };

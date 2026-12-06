@@ -84,7 +84,7 @@ export const addDeckButton = async (
     ),
   );
   const choices: Choice<AddChoice>[] = [
-    ...deckCatalog(deps.scripts)
+    ...deckCatalog(Object.keys(deps.scripts ?? {}))
       .filter(({ button }) => !present.has(actionKey(button)))
       .map(({ group, button }) => ({
         label: button.label,

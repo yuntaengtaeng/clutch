@@ -152,6 +152,41 @@ button:disabled {
   opacity: 0.45;
 }
 
+.deck-button[aria-pressed='true'] {
+  border-color: var(--clutch-color-accent);
+}
+
+.deck-button[aria-pressed='false'] .deck-icon {
+  color: var(--clutch-color-text-muted);
+}
+
+.setup-group {
+  margin-top: var(--clutch-space-3);
+}
+
+.setup-group-title {
+  margin: 0 0 var(--clutch-space-2);
+  font-size: var(--clutch-font-size-sm);
+  font-weight: 600;
+  color: var(--clutch-color-text-muted);
+}
+
+.setup-actions {
+  display: flex;
+  gap: var(--clutch-space-2);
+  margin-top: var(--clutch-space-4);
+}
+
+.primary-action {
+  flex: 1;
+  padding: var(--clutch-space-2) var(--clutch-space-4);
+  border: none;
+  border-radius: var(--clutch-radius-full);
+  background: var(--clutch-color-accent);
+  color: var(--clutch-color-on-accent);
+  font-weight: 600;
+}
+
 /* 개인 덱과 프로젝트 덱 사이 */
 .deck-divider {
   display: flex;

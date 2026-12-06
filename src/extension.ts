@@ -46,6 +46,7 @@ import {
 } from './ui/terminalActions';
 
 const SHOW_CLUTCH_PANEL = 'workbench.view.extension.clutch';
+const DECK_SETUP_DONE = 'clutch.deckSetupDone';
 
 export const activate = (context: vscode.ExtensionContext): void => {
   const os = selectOsAdapters();
@@ -109,6 +110,12 @@ export const activate = (context: vscode.ExtensionContext): void => {
     deck,
     projectDecks: createVscodeProjectDeckStore(context.globalState),
     gitModeActive: () => gitMode.isActive(),
+    setup: {
+      isDone: () => context.globalState.get(DECK_SETUP_DONE, false),
+      markDone: async () => {
+        await context.globalState.update(DECK_SETUP_DONE, true);
+      },
+    },
   });
   const sessionsSection = createSessionsSection({
     post: panel.post,
@@ -180,6 +187,10 @@ export const activate = (context: vscode.ExtensionContext): void => {
       COMMANDS.deckRemove,
       (menu: DeckMenuContext) => projectsDeck.removeButton(menu),
     ),
+    vscode.commands.registerCommand(COMMANDS.deckSetup, async () => {
+      await vscode.commands.executeCommand(SHOW_CLUTCH_PANEL);
+      await projectsDeck.openSetup();
+    }),
     vscode.workspace.onDidGrantWorkspaceTrust(
       () => void projectsDeck.refresh(),
     ),

@@ -6,6 +6,7 @@ import {
   serializeButton,
   type DeckButton,
 } from '../../src/core/deck/deckButton';
+import { applyDeckSetup, deckSetupGroups } from '../../src/core/deck/deckSetup';
 import { addDeckButton, type DeckStore } from '../../src/core/deck/editDeck';
 import { fillTemplate } from '../../src/core/deck/fillTemplate';
 import {
@@ -341,6 +342,33 @@ describe('addDeckButton', () => {
     });
     expect(personal.load()).toEqual([
       { label: 'metro', icon: 'terminal', type: 'terminal', run: 'yarn start' },
+    ]);
+  });
+});
+
+describe('덱 세팅하기', () => {
+  const current = parseDeck([
+    { label: '내 Claude', type: 'terminal', run: 'claude' },
+    { label: 'metro', type: 'terminal', run: 'yarn start' },
+  ]);
+
+  it('지금 개인 덱에 있는 버튼은 골라진 상태', () => {
+    const items = deckSetupGroups(current).flatMap((group) => group.items);
+    expect(
+      items.filter((item) => item.selected).map((item) => item.key),
+    ).toEqual([actionKey(current[0]!)]);
+    expect(items.map((item) => item.button.label)).toContain('lint');
+  });
+
+  it('고른 버튼 다음에 카탈로그에 없는 버튼을 남기고, 있던 버튼은 그 설정 유지', () => {
+    const next = applyDeckSetup(current, [
+      'script:dev',
+      actionKey(current[0]!),
+    ]);
+    expect(next.map((button) => button.label)).toEqual([
+      '내 Claude',
+      'dev',
+      'metro',
     ]);
   });
 });
