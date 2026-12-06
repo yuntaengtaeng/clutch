@@ -126,7 +126,7 @@ export const SCENES: Scene[] = [
   {
     name: 'panel-overview',
     feature:
-      '패널 첫 화면: 답변 필요 배너, 열린 프로젝트 강조, 폴더를 찾을 수 없는 카드, 개인 덱과 프로젝트 덱 구분선, MCP 인증 필요 강조',
+      '패널 첫 화면: 답변 필요 배너, 열린 프로젝트 강조, 폴더가 사라진 카드, 개인 덱과 프로젝트 덱 구분선, MCP 인증 필요 강조',
     page: 'panel',
     width: 360,
     messages: [
@@ -173,7 +173,7 @@ export const SCENES: Scene[] = [
       count: { '.deck-button': 4, ".deck-button[aria-disabled='true']": 1 },
       text: {
         '.deck-divider': 'shop-app 프로젝트',
-        '.card.missing': '폴더를 찾을 수 없음',
+        '.card.missing': '폴더 사라짐',
         '.banner': 'API 타입 정리 답변 필요',
       },
     },
