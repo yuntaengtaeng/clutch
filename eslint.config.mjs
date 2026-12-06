@@ -144,6 +144,23 @@ export default defineConfig(
     },
   },
   {
+    // 메시지 타입을 나눈 vscode, setupVscode를 거치도록 원본 API는 한 곳에서만
+    files: ['src/ui/webview/**/*.ts'],
+    ignores: ['src/ui/webview/vscodeApi.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...codeStyleSyntax,
+        ...pathSyntax,
+        {
+          selector: "Identifier[name='acquireVsCodeApi']",
+          message:
+            'acquireVsCodeApi 대신 vscodeApi.ts의 vscode(사이드바)나 setupVscode(세팅 탭) 사용',
+        },
+      ],
+    },
+  },
+  {
     // 계층 경계: 조립은 extension.ts, 의존 방향은 바깥 -> core
     files: ['src/**/*.ts'],
     plugins: { 'import-x': importX },
