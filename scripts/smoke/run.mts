@@ -40,9 +40,12 @@ const installFakeApi = (sceneMessages: unknown[]): void => {
     acquireVsCodeApi: () => unknown;
   };
   win.__posted = [];
+  // 새로고침해도 남도록 sessionStorage, 실제 웹뷰 상태처럼 다시 열어도 유지
   win.acquireVsCodeApi = () => ({
-    getState: () => undefined,
-    setState: () => {},
+    getState: () =>
+      JSON.parse(sessionStorage.getItem('webviewState') ?? 'null') ?? undefined,
+    setState: (state: unknown) =>
+      sessionStorage.setItem('webviewState', JSON.stringify(state)),
     postMessage: (message: { type: string }) => {
       if (message.type === 'ready' || message.type === 'setupReady') {
         for (const m of sceneMessages) window.postMessage(m, '*');
@@ -72,6 +75,12 @@ const runScene = async (browser: Browser, scene: Scene): Promise<string[]> => {
     const target = await page.$(selector);
     if (target === null) failures.push(`클릭할 요소 없음: ${selector}`);
     else await target.click();
+  }
+  if (scene.reload === true) {
+    await page.reload();
+    await page.waitForFunction(
+      () => (document.getElementById('root')?.childElementCount ?? 0) > 0,
+    );
   }
 
   const { visible = [], count = {}, text = {}, posted } = scene.expect;

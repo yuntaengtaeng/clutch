@@ -20,6 +20,8 @@ export interface Scene {
   messages: ToWebview[] | ToSetup[];
   /** 차례로 클릭할 puppeteer 선택자 */
   clicks?: string[];
+  /** 클릭 뒤 웹뷰를 다시 열고 확인, 패널을 숨겼다 다시 보인 경우 */
+  reload?: boolean;
   expect: {
     visible?: string[];
     count?: Record<string, number>;
@@ -214,6 +216,25 @@ export const SCENES: Scene[] = [
       "::-p-xpath(//section[.//h2[text()='MCP']]//button[contains(@class,'codicon-refresh')])",
     ],
     expect: { posted: [{ type: 'refreshMcp' }] },
+  },
+  {
+    name: 'fold-remember',
+    feature:
+      '접은 그룹은 패널을 다시 열어도 접힌 상태 유지, 인증 필요가 있어 처음엔 펼쳐진 커넥터 그룹 포함',
+    page: 'panel',
+    width: 360,
+    messages: [
+      {
+        type: 'mcp',
+        servers: [
+          { name: 'github', source: 'user', status: 'connected' },
+          { name: 'Notion', source: 'connector', status: 'needsAuth' },
+        ],
+      },
+    ],
+    clicks: ['summary::-p-text(커넥터)'],
+    reload: true,
+    expect: { count: { 'details[open]': 0 } },
   },
   {
     name: 'setup-save',

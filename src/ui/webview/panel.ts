@@ -6,7 +6,7 @@ import { renderMcp } from './sections/mcp';
 import { renderProjects } from './sections/projects';
 import { renderServers } from './sections/servers';
 import { renderBanner, renderSessions } from './sections/sessions';
-import { vscode } from './vscodeApi';
+import { updateState, vscode } from './vscodeApi';
 
 const bannerArea = document.createElement('div');
 bannerArea.className = 'banner-area';
@@ -39,7 +39,7 @@ const render = (): void => {
   projectArea.replaceChildren(
     renderProjects(panelState, category, (selected) => {
       category = selected;
-      vscode.setState({ category });
+      updateState({ category });
       render();
     }),
   );

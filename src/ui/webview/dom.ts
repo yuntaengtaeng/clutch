@@ -1,4 +1,4 @@
-import { vscode } from './vscodeApi';
+import { updateState, vscode } from './vscodeApi';
 
 export const el = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -73,8 +73,8 @@ export const fileRow = (
   return row;
 };
 
-/** 사용자가 펼치거나 접은 그룹, 목록을 다시 그려도 그 상태 유지 */
-const foldChoices = new Map<string, boolean>();
+/** 사용자가 펼치거나 접은 그룹, 웹뷰를 다시 열어도 그 상태 유지 */
+const foldChoices = new Map(Object.entries(vscode.getState()?.folds ?? {}));
 
 /** 제목만 보이는 그룹, 사용자가 고른 적이 없으면 defaultOpen */
 export const foldGroup = (
@@ -89,7 +89,13 @@ export const foldGroup = (
     el('summary', 'env-summary', summary),
     el('div', 'list', ...rows),
   );
-  group.open = foldChoices.get(key) ?? defaultOpen;
-  group.addEventListener('toggle', () => foldChoices.set(key, group.open));
+  const initial = foldChoices.get(key) ?? defaultOpen;
+  group.open = initial;
+  group.addEventListener('toggle', () => {
+    // 처음 값을 넣을 때도 toggle이 와서 고른 적 없는 기본값은 기록 제외
+    if (!foldChoices.has(key) && group.open === initial) return;
+    foldChoices.set(key, group.open);
+    updateState({ folds: Object.fromEntries(foldChoices) });
+  });
   return group;
 };

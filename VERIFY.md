@@ -30,6 +30,7 @@ pnpm smoke deck-run     # 장면 하나
 | deck-run       | 덱 버튼 실행    | 활성 버튼 클릭은 `runDeck` 전송, 비활성 버튼 클릭은 전송 없음                                                              |
 | hooks-guide    | hooks 설치 안내 | 세션 자리에 안내, 버튼은 `installHooks` 전송                                                                               |
 | mcp-refresh    | MCP 새로고침    | `refreshMcp` 전송                                                                                                          |
+| fold-remember  | 그룹 접기 기억  | 접은 그룹은 웹뷰를 다시 열어도 접힌 상태, 인증 필요가 있어 처음엔 펼쳐진 커넥터 그룹 포함                                  |
 | setup-save     | 덱 세팅하기     | 카드를 켜면 "1개 추가", 저장은 고른 키로 `saveDeck` 전송                                                                   |
 
 웹뷰 화면이나 메시지를 바꾸면 해당 장면을 고치거나 새 장면을 추가하고 `pnpm smoke`로 확인합니다. UI 변경을 보고할 때는 `.smoke`의 스크린샷을 함께 봅니다.
