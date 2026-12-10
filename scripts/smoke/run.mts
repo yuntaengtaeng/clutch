@@ -77,6 +77,8 @@ const runScene = async (browser: Browser, scene: Scene): Promise<string[]> => {
     else await target.click();
   }
   if (scene.reload === true) {
+    // details의 toggle 이벤트는 클릭 뒤 비동기로 와서 저장을 기다린 뒤 새로고침
+    await page.waitForFunction(() => sessionStorage.getItem('webviewState'));
     await page.reload();
     await page.waitForFunction(
       () => (document.getElementById('root')?.childElementCount ?? 0) > 0,

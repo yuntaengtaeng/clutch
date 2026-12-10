@@ -236,7 +236,10 @@ export default defineConfig(
     plugins: { clutch: clutchPlugin },
     rules: {
       // 주석의 서술형 어미(-ㅁ, -다) 금지
-      'clutch/comment-noun-ending': ['error', { nouns: ['프로그램'] }],
+      'clutch/comment-noun-ending': [
+        'error',
+        { nouns: ['프로그램', '새로고침'] },
+      ],
       'clutch/comment-punctuation': 'error',
     },
   },
