@@ -136,7 +136,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
   const sessionsSection = createSessionsSection({
     post: panel.post,
     current: sessions.current,
-    showTerminal: terminals.show,
+    showTerminal: sessions.show,
     showNextWaiting: sessions.showNextWaiting,
     hooksInstalled: () => hooksInstalled(claudeSettings),
     installHooks: () =>

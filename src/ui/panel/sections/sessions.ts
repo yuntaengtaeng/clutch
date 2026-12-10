@@ -1,9 +1,9 @@
-import type { SessionView } from '../../../core/sessions/session';
+import type { MonitoredSession } from '../../sessions/sessionMonitor';
 import type { PanelSection, PostMessage } from '../panelSection';
 
 export interface SessionsSectionDeps {
   post: PostMessage;
-  current: () => SessionView[];
+  current: () => MonitoredSession[];
   showTerminal: (terminalId: string) => void;
   showNextWaiting: () => void;
   hooksInstalled: () => Promise<boolean>;
@@ -12,16 +12,19 @@ export interface SessionsSectionDeps {
 
 /** Claude 세션 목록과 hooks 설치 안내 */
 export const createSessionsSection = (deps: SessionsSectionDeps) => {
-  const postSessions = async (sessions: SessionView[]): Promise<void> => {
+  const postSessions = async (sessions: MonitoredSession[]): Promise<void> => {
     await deps.post({
       type: 'sessions',
       hooksInstalled: await deps.hooksInstalled(),
-      sessions: sessions.map(({ terminalId, status, title, folder }) => ({
-        terminalId,
-        status,
-        title,
-        folder,
-      })),
+      sessions: sessions.map(
+        ({ terminalId, status, title, folder, needsAnswer }) => ({
+          terminalId,
+          status,
+          title,
+          folder,
+          needsAnswer,
+        }),
+      ),
     });
   };
 

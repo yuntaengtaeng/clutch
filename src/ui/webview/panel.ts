@@ -61,7 +61,7 @@ window.addEventListener('message', (event: MessageEvent<ToWebview>) => {
     case 'sessions': {
       const { sessions, hooksInstalled } = event.data;
       const banner = renderBanner(
-        sessions.filter((session) => session.status === 'waiting'),
+        sessions.filter((session) => session.needsAnswer),
       );
       bannerArea.hidden = banner === '';
       bannerArea.replaceChildren(banner);

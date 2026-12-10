@@ -142,12 +142,21 @@ export const SCENES: Scene[] = [
             status: 'waiting',
             title: 'API 타입 정리',
             folder: 'api',
+            needsAnswer: true,
+          },
+          {
+            terminalId: 'c',
+            status: 'waiting',
+            title: '이미 본 세션',
+            folder: 'web',
+            needsAnswer: false,
           },
           {
             terminalId: 'b',
             status: 'working',
             title: '결제 화면',
             folder: 'shop-app',
+            needsAnswer: false,
           },
         ],
       },
@@ -176,6 +185,7 @@ export const SCENES: Scene[] = [
       text: {
         '.deck-divider': 'shop-app 프로젝트',
         '.card.missing': '폴더 사라짐',
+        // 이미 본 입력 대기 세션은 배너에서 제외되어 2건이 아닌 1건
         '.banner': 'API 타입 정리 답변 필요',
       },
     },

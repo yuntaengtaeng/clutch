@@ -82,6 +82,26 @@ const STATUS_ORDER: Record<SessionStatus, number> = {
   done: 2,
 };
 
+/**
+ * 입력 대기 중에 사용자가 이미 본 세션, 대기에서 벗어나면 빠져서 다음 대기 때 다시 알림
+ * viewedTerminalId: 지금 보고 있는 터미널
+ */
+export const updateSeen = (
+  seen: ReadonlySet<string>,
+  sessions: readonly SessionView[],
+  viewedTerminalId: string | undefined,
+): Set<string> =>
+  new Set(
+    sessions
+      .filter(
+        (session) =>
+          session.status === 'waiting' &&
+          (seen.has(session.sessionId) ||
+            session.terminalId === viewedTerminalId),
+      )
+      .map((session) => session.sessionId),
+  );
+
 /** 터미널마다 가장 최근 세션 하나, 입력 대기가 맨 위 */
 export const linkSessions = (
   records: readonly SessionRecord[],

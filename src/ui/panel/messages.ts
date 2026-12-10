@@ -37,6 +37,8 @@ export interface SessionCard {
   status: SessionStatus;
   title: string;
   folder: string;
+  /** 입력 대기 중 사용자가 그 터미널을 아직 안 본 상태 여부, 배너 대상 */
+  needsAnswer: boolean;
 }
 
 export interface McpCard {

@@ -8,6 +8,8 @@ import {
   cleanTitle,
   linkSessions,
   statusForHookEvent,
+  updateSeen,
+  type SessionView,
   type SessionRecord,
 } from '../../src/core/sessions/session';
 
@@ -135,5 +137,32 @@ describe('hasClutchHooks', () => {
       }),
     ).toBe(false);
     expect(hasClutchHooks(undefined)).toBe(false);
+  });
+});
+
+describe('updateSeen', () => {
+  const view = (sessionId: string, status: SessionView['status']) => ({
+    sessionId,
+    terminalId: `t${sessionId}`,
+    status,
+    title: sessionId,
+    folder: 'app',
+  });
+
+  it('보고 있는 터미널의 입력 대기 세션은 본 것으로 기록', () => {
+    const sessions = [view('1', 'waiting'), view('2', 'waiting')];
+    expect([...updateSeen(new Set(), sessions, 't1')]).toEqual(['1']);
+  });
+
+  it('본 세션은 입력 대기 동안 유지, 대기에서 벗어나면 빠져 다음 대기 때 다시 알림', () => {
+    const seen = new Set(['1']);
+    expect([...updateSeen(seen, [view('1', 'waiting')], undefined)]).toEqual([
+      '1',
+    ]);
+    const afterAnswer = updateSeen(seen, [view('1', 'working')], undefined);
+    expect([...afterAnswer]).toEqual([]);
+    expect([
+      ...updateSeen(afterAnswer, [view('1', 'waiting')], undefined),
+    ]).toEqual([]);
   });
 });

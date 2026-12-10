@@ -67,6 +67,13 @@ export const createVscodeTerminalGateway = (): TerminalGateway &
     close: (id) => {
       byId.get(id)?.dispose();
     },
+    activeId: () => {
+      const active = vscode.window.activeTerminal;
+      for (const [id, terminal] of byId) if (terminal === active) return id;
+      return undefined;
+    },
+    onActiveChange: (listener) =>
+      vscode.window.onDidChangeActiveTerminal(() => listener()),
     onListChange: (listener) => {
       const subscriptions = [
         vscode.window.onDidOpenTerminal(listener),

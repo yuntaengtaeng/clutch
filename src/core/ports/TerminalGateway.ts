@@ -24,6 +24,9 @@ export interface TerminalGateway {
   show: (id: string) => void;
   /** 터미널을 닫아 그 안에서 실행 중인 프로그램도 종료 */
   close: (id: string) => void;
+  /** 활성 터미널, 목록에 아직 없는 터미널이면 undefined */
+  activeId: () => string | undefined;
+  onActiveChange: (listener: () => void) => Subscription;
   /** 터미널이 열리거나 닫힐 때 */
   onListChange: (listener: () => void) => Subscription;
   /** reveal이 없으면 그 터미널이 활성 상태가 될 때 적용 */

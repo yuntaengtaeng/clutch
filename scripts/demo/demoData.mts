@@ -135,18 +135,21 @@ export const sessions = (): SessionCard[] => [
     status: 'waiting',
     title: 'API 타입 정리',
     folder: 'api-server',
+    needsAnswer: true,
   },
   {
     terminalId: 'b',
     status: 'working',
     title: '결제 화면 구현',
     folder: 'shop-app',
+    needsAnswer: false,
   },
   {
     terminalId: 'c',
     status: 'done',
     title: '테스트 보강',
     folder: 'admin-web',
+    needsAnswer: false,
   },
 ];
 
