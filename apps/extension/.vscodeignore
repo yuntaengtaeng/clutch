@@ -1,5 +1,8 @@
 **
-!dist/**
+!dist/**/*.js
+!dist/**/*.css
+!dist/**/*.json
+!dist/**/*.ttf
 !media/**
 !package.json
 !LICENSE
