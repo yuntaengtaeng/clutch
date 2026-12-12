@@ -25,6 +25,8 @@ export interface Scene {
   messages: ToWebview[] | ToSetup[] | ToShift[];
   /** 차례로 클릭할 puppeteer 선택자 */
   clicks?: string[];
+  /** 클릭 뒤 차례로 끌어 놓을 [잡을 요소, 놓을 요소] */
+  drags?: [string, string][];
   /** 클릭 뒤 웹뷰를 다시 열고 확인, 패널을 숨겼다 다시 보인 경우 */
   reload?: boolean;
   expect: {
@@ -480,7 +482,7 @@ export const SCENES: Scene[] = [
   {
     name: 'settings-order',
     feature:
-      '설정 > 패널에서 순서를 내리고 섹션을 숨기면 바뀐 설정 전체를 updateSettings로 전송',
+      '설정 > 패널에서 손잡이를 끌어 순서를 바꾸고 스위치로 섹션을 숨기면 바뀐 설정 전체를 updateSettings로 전송',
     page: 'panel',
     width: 360,
     messages: [
@@ -490,24 +492,14 @@ export const SCENES: Scene[] = [
     clicks: [
       '.settings-button',
       '.settings-row::-p-text(패널)',
-      "[aria-label='프로젝트 아래로']",
       "[aria-label='MCP 보이기']",
     ],
+    drags: [["[aria-label='프로젝트 옮기기']", "[aria-label='세션 옮기기']"]],
     expect: {
       posted: [
         {
           type: 'updateSettings',
-          settings: {
-            ...SETTINGS,
-            order: [
-              'sessions',
-              'projects',
-              'deck',
-              'servers',
-              'mcp',
-              'environment',
-            ],
-          },
+          settings: { ...SETTINGS, hidden: ['mcp'] },
         },
         {
           type: 'updateSettings',
@@ -528,6 +520,20 @@ export const SCENES: Scene[] = [
     },
   },
   {
+    name: 'deck-reorder',
+    feature:
+      '덱 버튼을 끌어 같은 덱 안 다른 버튼 위에 놓으면 moveDeckButton 전송, 끈 버튼은 실행하지 않음',
+    page: 'panel',
+    width: 360,
+    messages: [{ type: 'state', state: PANEL_STATE }],
+    drags: [
+      ['.deck-button::-p-text(Git 모드)', '.deck-button::-p-text(Claude)'],
+    ],
+    expect: {
+      posted: [{ type: 'moveDeckButton', source: 'personal', from: 1, to: 0 }],
+    },
+  },
+  {
     name: 'gear-sheet',
     feature:
       '패널 기어 한 줄(얼굴, 문장, 열린 알림 수), 누르면 알림, 일, 지식, 기억 시트와 대화 입력, 알림 지난 것으로는 gearCloseRecord 전송',
@@ -539,7 +545,6 @@ export const SCENES: Scene[] = [
         gear: {
           enabled: true,
           mood: 'conflict',
-          face: '!',
           moodLabel: '헉',
           line: '테이블 메모 계획이 지난 결정과 부딪혀요',
           openCount: 1,
@@ -566,7 +571,7 @@ export const SCENES: Scene[] = [
         },
       },
     ],
-    clicks: ['.gear-row', "[aria-label='지난 것으로']"],
+    clicks: ['.gear-row', 'button::-p-text(지난 것으로)'],
     expect: {
       visible: ['.gear-sheet'],
       text: { '.gear-row': '테이블 메모 계획이 지난 결정과 부딪혀요' },
@@ -586,7 +591,6 @@ export const SCENES: Scene[] = [
         gear: {
           enabled: true,
           mood: 'idle',
-          face: '·_·',
           moodLabel: '멍',
           line: '지켜보는 중',
           openCount: 0,
@@ -608,7 +612,11 @@ export const SCENES: Scene[] = [
         },
       },
     ],
-    clicks: ['.gear-row', 'button::-p-text(일)', "[aria-label='터미널 열기']"],
+    clicks: [
+      '.gear-row',
+      '[role=tab]::-p-text(일)',
+      'button::-p-text(터미널 열기)',
+    ],
     expect: {
       visible: ["[aria-label='맡길 일 (새 worktree 세션)']"],
       count: { '.gear-record': 1 },
@@ -653,7 +661,7 @@ export const SCENES: Scene[] = [
   {
     name: 'settings-gear',
     feature:
-      '설정 > 기어: 켬/끔, 알아서 견주기, 일마다 Haiku와 Sonnet 고르기, 인증은 내 claude와 같음',
+      '설정 > 기어: 켜기, 새 계획 바로 검토, 일마다 Haiku와 Sonnet 고르기, 인증은 내 claude와 같음',
     page: 'panel',
     width: 360,
     messages: [{ type: 'settings', settings: SETTINGS }],
@@ -847,7 +855,7 @@ export const SCENES: Scene[] = [
   {
     name: 'shift-related',
     feature:
-      '시프트 계획 탭: 기어가 찾은 관련 지난 결정, 의견이 없으면 지난 결정과 견주기 버튼으로 compareDecisions 전송',
+      '시프트 계획 탭: 기어가 찾은 관련 지난 결정, 의견이 없으면 기어에게 검토 받기 버튼으로 compareDecisions 전송',
     page: 'shift',
     width: 720,
     messages: [{ type: 'shiftState', state: RELATED_STATE }],

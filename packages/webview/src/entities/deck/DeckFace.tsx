@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, Ref } from 'react';
 import { css, cx } from 'styled-system/css';
 
 import { ellipsis } from '../../shared/ui/styles';
@@ -33,14 +33,16 @@ export const DeckFace = ({
   label,
   hint,
   icon,
+  className,
   ...button
 }: {
   label: string;
   hint?: string;
   icon?: string;
+  ref?: Ref<HTMLButtonElement>;
 } & ButtonHTMLAttributes<HTMLButtonElement>) => (
   // deck-button은 smoke 선택자
-  <button className={cx('deck-button', face)} {...button}>
+  <button className={cx('deck-button', face, className)} {...button}>
     <span
       data-part="icon"
       className={cx(

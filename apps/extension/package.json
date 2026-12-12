@@ -461,7 +461,7 @@
         "clutch.gear.autoCompare": {
           "type": "boolean",
           "default": true,
-          "description": "새 계획에 관련 결정이 있으면 기어가 알아서 견줘 의견을 냄. 끄면 버튼을 누를 때만"
+          "description": "새 계획이 지난 결정과 부딪히는지 기어가 바로 검토. 끄면 계획 화면의 검토 버튼을 누를 때만"
         },
         "clutch.gear.model": {
           "type": "object",

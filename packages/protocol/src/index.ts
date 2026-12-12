@@ -95,7 +95,7 @@ export interface PanelSettings {
   reverseCodeLens: boolean;
   /** 끄면 기억을 쓰는 도움(관련 결정, 리버스 요약, 대화)도 중지 */
   gearEnabled: boolean;
-  /** 관련 결정이 있으면 알아서 견주기, 끄면 버튼으로만 */
+  /** 관련 결정이 있으면 바로 계획 검토, 끄면 버튼으로만 */
   gearAutoCompare: boolean;
   gearModels: Record<GearJob, GearModel>;
   /** 하트비트 시각(시), 로컬 시간 */
@@ -108,7 +108,6 @@ export interface PanelSettings {
 export interface GearCard {
   enabled: boolean;
   mood: GearMood;
-  face: string;
   moodLabel: string;
   /** 기어 줄의 한 문장 */
   line: string;
@@ -178,6 +177,8 @@ export type FromWebview =
   | { type: 'openProject'; id: string; newWindow: boolean }
   | { type: 'runDeck'; source: DeckSource; index: number }
   | { type: 'addDeckButton' }
+  /** 같은 덱 안에서 from 자리 버튼을 to 자리로 */
+  | { type: 'moveDeckButton'; source: DeckSource; from: number; to: number }
   | { type: 'openServer'; port: number }
   | { type: 'killServer'; server: ServerCard }
   | { type: 'showTerminal'; terminalId: string }
@@ -255,7 +256,7 @@ export type ToShift =
 export type FromShift =
   | { type: 'shiftReady' }
   | { type: 'focusSession' }
-  /** 관련 결정과 이 판 견주기, 자동 견주기를 끈 경우의 버튼 */
+  /** 관련 결정과 이 판 검토, 바로 검토를 끈 경우의 버튼 */
   | { type: 'compareDecisions'; version: number }
   /** 변경 탭을 열 때 한 번, 다시 누르면 새로 읽기 */
   | { type: 'loadChanges' }

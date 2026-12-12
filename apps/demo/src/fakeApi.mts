@@ -62,7 +62,6 @@ let settings: PanelSettings = {
 let gear: GearCard = {
   enabled: true,
   mood: 'pleased',
-  face: '^v^',
   moodLabel: '헤헤',
   line: '자리 비운 사이 바뀐 것 2',
   openCount: 1,
@@ -168,6 +167,9 @@ const panel = (message: FromWebview): void => {
       return;
     case 'addProject':
       toast('폴더 선택 창에서 프로젝트 추가');
+      return;
+    case 'moveDeckButton':
+      toast(`덱 버튼 ${message.from + 1}번째를 ${message.to + 1}번째로`);
       return;
     case 'addDeckButton':
       toast('준비된 버튼이나 직접 입력한 명령을 골라 덱에 추가');

@@ -28,7 +28,7 @@ export interface ShiftTabsDeps {
   linked: () => LinkedSession[];
   showTerminal: (terminalId: string) => void;
   gearEnabled: () => boolean;
-  /** 관련 결정과 이 판 견주기 */
+  /** 관련 결정과 이 판 검토 */
   compare: (sessionId: string, version: number) => Promise<void>;
 }
 

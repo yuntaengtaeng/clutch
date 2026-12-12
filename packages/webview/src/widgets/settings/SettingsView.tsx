@@ -1,11 +1,12 @@
 import type { PanelSectionKey } from '@clutch/core/panel/panelLayout';
 import type { GearJob, GearModel } from '@clutch/core/gear/runner';
+import { moveItem } from '@clutch/core/moveItem';
 import type { ClaudeLinkState, McpCard, PanelSettings } from '@clutch/protocol';
 import { type ReactNode, useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
+import { useSortable } from '../../shared/lib/useSortable';
 import { ActionButton } from '../../shared/ui/ActionButton';
-import { iconButton } from '../../shared/ui/Section';
 import { ellipsis, rowBox, toggleChip } from '../../shared/ui/styles';
 import { Toggle } from '../../shared/ui/Toggle';
 
@@ -58,7 +59,7 @@ const row = css(rowBox, { w: 'full' });
 
 const JOB_NAMES: Record<GearJob, string> = {
   chat: '대화',
-  compare: '지난 결정과 견주기',
+  compare: '계획 검토',
   reverse: '리버스 요약',
   heartbeat: '하트비트',
   dispatch: '맡기기',
@@ -91,11 +92,74 @@ const orderSummary = (settings: PanelSettings): string => {
     : head.join(' · ');
 };
 
-const move = <T,>(items: T[], from: number, to: number): T[] => {
-  const next = [...items];
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item!);
-  return next;
+const dragHandle = css({
+  flex: 'none',
+  p: '1',
+  borderWidth: 'none',
+  borderRadius: 'md',
+  bg: 'transparent',
+  color: 'fg.muted',
+  cursor: 'grab',
+  touchAction: 'none',
+  _hover: { color: 'accent' },
+  _focusVisible: { color: 'accent' },
+});
+
+/** 손잡이를 끌어 섹션 순서 바꾸기, 스위치로 보이기 */
+const PanelOrder = ({
+  settings,
+  onChange,
+}: {
+  settings: PanelSettings;
+  onChange: (settings: PanelSettings) => void;
+}) => {
+  const { drag, itemRef, handleProps } = useSortable(
+    settings.order.length,
+    (from, to) =>
+      onChange({ ...settings, order: moveItem(settings.order, from, to) }),
+  );
+  return settings.order.map((key, index) => {
+    const name = SECTION_NAMES[key];
+    return (
+      <div
+        key={key}
+        ref={itemRef(index)}
+        className={cx(
+          row,
+          css({
+            '&[data-dragging=true]': { opacity: 'dim' },
+            '&[data-drop=true]': { borderColor: 'accent' },
+          }),
+        )}
+        data-dragging={drag?.from === index}
+        data-drop={
+          drag !== undefined && drag.over === index && drag.from !== index
+        }
+      >
+        <button
+          className={cx('codicon codicon-gripper', dragHandle)}
+          aria-label={`${name} 옮기기`}
+          title="끌어서 순서 바꾸기"
+          {...handleProps(index)}
+        />
+        <span className={css({ flex: '1', fontWeight: 'semibold' })}>
+          {name}
+        </span>
+        <Toggle
+          checked={!settings.hidden.includes(key)}
+          label={`${name} 보이기`}
+          onChange={(shown) =>
+            onChange({
+              ...settings,
+              hidden: shown
+                ? settings.hidden.filter((item) => item !== key)
+                : [...settings.hidden, key],
+            })
+          }
+        />
+      </div>
+    );
+  });
 };
 
 const NavRow = ({
@@ -227,50 +291,7 @@ export const SettingsView = ({
         </span>
       </>
     ),
-    panel: settings.order.map((key, index) => {
-      const name = SECTION_NAMES[key];
-      return (
-        <div key={key} className={row}>
-          <span className={css({ flex: '1', fontWeight: 'semibold' })}>
-            {name}
-          </span>
-          <button
-            className={cx('codicon codicon-arrow-up', iconButton)}
-            aria-label={`${name} 위로`}
-            disabled={index === 0}
-            onClick={() =>
-              onChange({
-                ...settings,
-                order: move(settings.order, index, index - 1),
-              })
-            }
-          />
-          <button
-            className={cx('codicon codicon-arrow-down', iconButton)}
-            aria-label={`${name} 아래로`}
-            disabled={index === settings.order.length - 1}
-            onClick={() =>
-              onChange({
-                ...settings,
-                order: move(settings.order, index, index + 1),
-              })
-            }
-          />
-          <Toggle
-            checked={!settings.hidden.includes(key)}
-            label={`${name} 보이기`}
-            onChange={(shown) =>
-              onChange({
-                ...settings,
-                hidden: shown
-                  ? settings.hidden.filter((item) => item !== key)
-                  : [...settings.hidden, key],
-              })
-            }
-          />
-        </div>
-      );
-    }),
+    panel: <PanelOrder settings={settings} onChange={onChange} />,
     reverse: (
       <ToggleRow
         title="CodeLens"
@@ -291,8 +312,8 @@ export const SettingsView = ({
           onChange={(gearEnabled) => onChange({ ...settings, gearEnabled })}
         />
         <ToggleRow
-          title="알아서 견주기"
-          detail="새 계획에 관련 결정이 있으면 바로 의견, 끄면 버튼으로"
+          title="새 계획 바로 검토"
+          detail="새 계획이 지난 결정과 부딪히는지 기어가 바로 알려 줌. 끄면 계획 화면의 검토 버튼으로"
           checked={settings.gearAutoCompare}
           onChange={(gearAutoCompare) =>
             onChange({ ...settings, gearAutoCompare })
@@ -358,8 +379,14 @@ export const SettingsView = ({
           머지된 worktree 알림은 읽는 곳 없이도 같은 시각에
         </span>
         {(Object.keys(JOB_NAMES) as GearJob[]).map((job) => (
-          <div key={job} className={row}>
-            <span className={css({ flex: '1', fontWeight: 'semibold' })}>
+          <div key={job} className={cx(row, css({ flexWrap: 'wrap' }))}>
+            <span
+              className={css({
+                flex: '1',
+                fontWeight: 'semibold',
+                whiteSpace: 'nowrap',
+              })}
+            >
               {JOB_NAMES[job]}
             </span>
             {MODELS.map((model) => (

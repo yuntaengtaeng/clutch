@@ -68,7 +68,7 @@ const VersionDiff = ({
   );
 };
 
-/** 이 판과 관련 있어 보이는 지난 결정, 기어 의견이 없으면 견주기 버튼 */
+/** 이 판과 관련 있어 보이는 지난 결정, 기어 의견이 없으면 검토 버튼 */
 const RelatedDecisions = ({ note }: { note: PlanNote }) => (
   <section
     className={cx(
@@ -99,7 +99,7 @@ const RelatedDecisions = ({ note }: { note: PlanNote }) => (
     {note.opinion === undefined ? (
       <span className={css({ display: 'block', mt: '2' })}>
         <ActionButton
-          label="지난 결정과 견주기"
+          label="기어에게 검토 받기"
           onClick={() =>
             shiftVscode.postMessage({
               type: 'compareDecisions',

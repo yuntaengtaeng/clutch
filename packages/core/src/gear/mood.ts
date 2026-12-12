@@ -13,19 +13,19 @@ export type GearMood =
   | 'dispatching'
   | 'sleeping';
 
-export const MOODS: Record<GearMood, { face: string; label: string }> = {
-  idle: { face: '·_·', label: '멍' },
-  hello: { face: '^_^', label: '안녕' },
-  looking: { face: 'o_o', label: '두리번' },
-  thinking: { face: '-_-', label: '끙' },
-  digging: { face: '>_<', label: '삽질' },
-  searching: { face: '._.', label: '끄적' },
-  pleased: { face: '^v^', label: '헤헤' },
-  conflict: { face: '!', label: '헉' },
-  puzzled: { face: '?', label: '갸웃' },
-  sweating: { face: ';_;', label: '진땀' },
-  dispatching: { face: '=3', label: '슝' },
-  sleeping: { face: 'z z', label: '쿨쿨' },
+export const MOOD_LABELS: Record<GearMood, string> = {
+  idle: '멍',
+  hello: '안녕',
+  looking: '두리번',
+  thinking: '끙',
+  digging: '삽질',
+  searching: '끄적',
+  pleased: '헤헤',
+  conflict: '헉',
+  puzzled: '갸웃',
+  sweating: '진땀',
+  dispatching: '슝',
+  sleeping: '쿨쿨',
 };
 
 /** 일하는 중이면 그 일의 얼굴 */

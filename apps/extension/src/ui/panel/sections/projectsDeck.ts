@@ -19,6 +19,7 @@ import type {
   PanelState,
 } from '@clutch/protocol';
 import type { PanelSection, PostMessage } from '../panelSection';
+import { moveItem } from '@clutch/core/moveItem';
 import type { ProjectActions } from '../projectActions';
 
 export interface ProjectsDeckDeps {
@@ -117,6 +118,11 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
         const button = storeOf(source)?.load()[index];
         if (button === undefined) return;
         await runDeckButton(button, deps.deck);
+      },
+      moveDeckButton: async ({ source, from, to }) => {
+        const store = storeOf(source);
+        if (store === undefined) return;
+        await store.save(moveItem(store.load(), from, to));
       },
       addDeckButton: async () => {
         await addDeckButton({

@@ -1,28 +1,31 @@
-import { cva } from 'styled-system/css';
+import { css } from 'styled-system/css';
 
-const pill = cva({
-  base: {
-    flex: 'none',
-    py: '0',
-    px: '2',
-    border: 'base',
+const track = css({
+  flex: 'none',
+  display: 'flex',
+  alignItems: 'center',
+  w: '8',
+  h: '5',
+  p: '0',
+  border: 'base',
+  borderRadius: 'full',
+  bg: 'surface.hover',
+  cursor: 'pointer',
+  '&[aria-checked=true]': { borderColor: 'accent', bg: 'accent' },
+  '& > span': {
+    ml: '1',
+    w: '3',
+    h: '3',
     borderRadius: 'full',
-    bg: 'transparent',
-    color: 'fg.muted',
+    bg: 'fg.muted',
   },
-  variants: {
-    on: {
-      true: {
-        borderColor: 'accent',
-        bg: 'accent',
-        color: 'accent.fg',
-        fontWeight: 'semibold',
-      },
-    },
+  '&[aria-checked=true] > span': {
+    bg: 'accent.fg',
+    transform: 'translateX(12px)',
   },
 });
 
-/** 켬, 끔 알약, label은 화면 낭독용 이름 */
+/** 켜고 끄는 스위치, label은 화면 낭독용 이름 */
 export const Toggle = ({
   checked,
   label,
@@ -36,9 +39,9 @@ export const Toggle = ({
     role="switch"
     aria-checked={checked}
     aria-label={label}
-    className={pill({ on: checked })}
+    className={track}
     onClick={() => onChange(!checked)}
   >
-    {checked ? '켬' : '끔'}
+    <span />
   </button>
 );

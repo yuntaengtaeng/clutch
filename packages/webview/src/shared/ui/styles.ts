@@ -2,6 +2,7 @@ import { css } from 'styled-system/css';
 
 /** 테두리 있는 한 줄 (MCP, 환경 목록) */
 export const rowBox = css.raw({
+  boxSizing: 'border-box',
   display: 'flex',
   alignItems: 'center',
   gap: '2',

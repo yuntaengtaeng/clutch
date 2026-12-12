@@ -10,13 +10,54 @@ export const STATUS_LABELS: Record<Session['status'], string> = {
   done: '쉼',
 };
 
-/** 라임은 입력 대기, 옅은 라임은 작업 중, 회색은 쉬는 세션 */
+/** 라임은 입력 대기, 옅은 라임은 작업 중, 회색은 쉬는 세션, 다른 프로젝트 줄의 상태 표시 */
 export const statusColor = cva({
   variants: {
     status: {
       waiting: { bg: 'accent' },
       working: { bg: 'accent.dim' },
       done: { bg: 'fg.muted' },
+    },
+  },
+});
+
+/** 왼쪽 블록 바탕, 아이콘, 상태 글자 색 */
+const block = cva({
+  base: {
+    flex: 'none',
+    display: 'grid',
+    placeItems: 'center',
+    w: '12',
+    fontSize: 'md',
+  },
+  variants: {
+    status: {
+      waiting: { bg: 'accent', color: 'accent.fg' },
+      working: {
+        bg: 'accent.soft',
+        color: 'accent',
+        borderRightWidth: 'thin',
+        borderRightStyle: 'solid',
+        borderRightColor: 'accent.line',
+      },
+      done: { bg: 'surface.hover', color: 'fg.muted' },
+    },
+  },
+});
+
+const STATUS_ICONS: Record<Session['status'], string> = {
+  waiting: 'comment',
+  working: 'loading',
+  done: 'check',
+};
+
+const statusText = cva({
+  base: { fontWeight: 'semibold' },
+  variants: {
+    status: {
+      waiting: { color: 'accent' },
+      working: { color: 'accent' },
+      done: { color: 'fg.muted' },
     },
   },
 });
@@ -50,6 +91,7 @@ export const SessionCard = ({
         bg: 'surface',
         overflow: 'hidden',
         _hover: { bg: 'surface.hover' },
+        '&[data-status=waiting]': { borderColor: 'accent.line' },
       }),
     )}
     data-status={status}
@@ -70,15 +112,21 @@ export const SessionCard = ({
       title={STATUS_LABELS[status]}
       onClick={onClick}
     >
-      <span
-        aria-hidden="true"
-        className={cx(css({ w: '1', flex: 'none' }), statusColor({ status }))}
-      />
+      <span aria-hidden="true" className={block({ status })}>
+        <span
+          className={cx(
+            `codicon codicon-${STATUS_ICONS[status]}`,
+            status === 'working' && css({ animation: 'spin' }),
+          )}
+        />
+      </span>
       <span
         className={css({
           display: 'flex',
           flexDirection: 'column',
           minW: '0',
+          justifyContent: 'center',
+          minH: '12',
           py: '2',
           px: '3',
         })}
@@ -86,9 +134,12 @@ export const SessionCard = ({
         <span className={css(ellipsis, { fontWeight: 'semibold' })}>
           {title}
         </span>
-        {detail !== undefined && (
-          <span className={css(ellipsis, { color: 'fg.muted' })}>{detail}</span>
-        )}
+        <span className={css(ellipsis, { color: 'fg.muted' })}>
+          <span className={statusText({ status })}>
+            {STATUS_LABELS[status]}
+          </span>
+          {detail !== undefined && <> · {detail}</>}
+        </span>
       </span>
     </button>
     {aside}

@@ -76,6 +76,31 @@ const runScene = async (browser: Browser, scene: Scene): Promise<string[]> => {
     if (target === null) failures.push(`클릭할 요소 없음: ${selector}`);
     else await target.click();
   }
+  for (const [fromSelector, toSelector] of scene.drags ?? []) {
+    const [from, to] = await Promise.all([
+      page.$(fromSelector),
+      page.$(toSelector),
+    ]);
+    const [fromBox, toBox] = await Promise.all([
+      from?.boundingBox(),
+      to?.boundingBox(),
+    ]);
+    if (fromBox == null || toBox == null) {
+      failures.push(`끌 요소 없음: ${fromSelector} → ${toSelector}`);
+      continue;
+    }
+    await page.mouse.move(
+      fromBox.x + fromBox.width / 2,
+      fromBox.y + fromBox.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      toBox.x + toBox.width / 2,
+      toBox.y + toBox.height / 2,
+      { steps: 8 },
+    );
+    await page.mouse.up();
+  }
   if (scene.reload === true) {
     // details의 toggle 이벤트는 클릭 뒤 비동기로 와서 저장을 기다린 뒤 새로고침
     await page.waitForFunction(() => sessionStorage.getItem('webviewState'));

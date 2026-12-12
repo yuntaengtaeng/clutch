@@ -12,7 +12,14 @@ export const tokens = {
       fg: { value: '#000000' },
       // 작업 중 세션처럼 라임보다 한 단계 약하게
       dim: { value: '#5a8a22' },
+      // 기어 줄처럼 라임을 옅게 두른 테두리
+      line: { value: '#a9ff3c55' },
+      // 작업 중 세션 블록 바탕
+      soft: { value: '#a9ff3c26' },
     },
+    // 패널 위로 올라오는 시트 바탕
+    sheet: { value: '#0b0b0b' },
+    scrim: { value: '#000000a0' },
     transparent: { value: 'transparent' },
   },
   spacing: {
@@ -22,12 +29,18 @@ export const tokens = {
     '3': { value: '12px' },
     '4': { value: '16px' },
     '6': { value: '24px' },
+    '16': { value: '64px' },
   },
   sizes: {
     '0': { value: '0' },
     '1': { value: '4px' },
     '2': { value: '8px' },
+    '3': { value: '12px' },
     '4': { value: '16px' },
+    '5': { value: '20px' },
+    '6': { value: '24px' },
+    '8': { value: '32px' },
+    '12': { value: '48px' },
     full: { value: '100%' },
     cardMin: { value: '96px' },
     port: { value: '48px' },
@@ -36,7 +49,10 @@ export const tokens = {
     page: { value: '720px' },
   },
   radii: {
+    sm: { value: '4px' },
     md: { value: '8px' },
+    lg: { value: '12px' },
+    xl: { value: '16px' },
     // 알약 모양, 4배수 규칙의 예외
     full: { value: '999px' },
   },
@@ -67,9 +83,17 @@ export const tokens = {
   },
   zIndex: {
     sticky: { value: '1' },
+    sheet: { value: '10' },
+  },
+  shadows: {
+    sheet: { value: '0 -16px 32px #000000' },
   },
   animations: {
     pulse: { value: 'skeleton-pulse 1.2s ease-in-out infinite' },
+    blink: { value: 'gear-blink 4s infinite' },
+    wiggle: { value: 'gear-wiggle 1.6s ease-in-out infinite' },
+    sheetIn: { value: 'gear-sheet-in 0.16s ease-out' },
+    spin: { value: 'clutch-spin 1s linear infinite' },
   },
 };
 
@@ -81,6 +105,21 @@ export const clutchPreset = definePreset({
     keyframes: {
       'skeleton-pulse': {
         '50%': { background: 'token(colors.surface.hover)' },
+      },
+      'gear-blink': {
+        '0%, 92%, 100%': { transform: 'scaleY(1)' },
+        '96%': { transform: 'scaleY(0.1)' },
+      },
+      'gear-wiggle': {
+        '0%, 100%': { transform: 'rotate(0)' },
+        '50%': { transform: 'rotate(-12deg)' },
+      },
+      'clutch-spin': {
+        to: { transform: 'rotate(360deg)' },
+      },
+      'gear-sheet-in': {
+        from: { transform: 'translateY(16px)', opacity: '0' },
+        to: { transform: 'translateY(0)', opacity: '1' },
       },
     },
   },

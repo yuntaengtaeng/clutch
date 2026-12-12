@@ -1,7 +1,7 @@
 import { isRecord } from '../isRecord';
 import type { GearJob, GearModel } from './runner';
 
-/** 뜻이 부딪히는지 판단하는 견주기만 Sonnet, 나머지는 Haiku */
+/** 뜻이 부딪히는지 판단하는 계획 검토만 Sonnet, 나머지는 Haiku */
 export const DEFAULT_GEAR_MODELS: Record<GearJob, GearModel> = {
   chat: 'haiku',
   compare: 'sonnet',

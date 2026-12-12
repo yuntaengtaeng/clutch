@@ -11,7 +11,7 @@ import {
   stringList,
   type WorktreeEntry,
 } from '@clutch/core/gear/heartbeat';
-import { MOODS, moodOf, type GearActivity } from '@clutch/core/gear/mood';
+import { MOOD_LABELS, moodOf, type GearActivity } from '@clutch/core/gear/mood';
 import {
   chatPrompt,
   comparePrompt,
@@ -76,7 +76,7 @@ const RECENT_MS = 7 * 24 * 60 * 60_000;
 
 const ACTIVITY_LINES: Record<GearActivity, string> = {
   chat: '생각 중',
-  compare: '지난 결정과 견주는 중',
+  compare: '계획 검토 중',
   reverse: '리버스 파는 중',
   records: '기록 찾는 중',
   heartbeat: '소식 둘러보는 중',
@@ -422,8 +422,7 @@ export const createGear = (deps: GearDeps) => {
     return {
       enabled: enabled(),
       mood,
-      face: MOODS[mood].face,
-      moodLabel: MOODS[mood].label,
+      moodLabel: MOOD_LABELS[mood],
       line,
       openCount: open.length,
       busy: activity !== undefined,
