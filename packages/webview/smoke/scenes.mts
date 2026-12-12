@@ -614,6 +614,7 @@ export const SCENES: Scene[] = [
     ],
     clicks: [
       '.gear-row',
+      "[aria-label='기록']",
       '[role=tab]::-p-text(일)',
       'button::-p-text(터미널 열기)',
     ],

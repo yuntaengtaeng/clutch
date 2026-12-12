@@ -11,8 +11,8 @@ import { GEAR_FACES } from './faces';
 
 type View = 'chat' | GearRecordKind | 'memory';
 
-const VIEWS: { view: View; label: string }[] = [
-  { view: 'chat', label: '대화' },
+/** 머리의 기록 버튼을 눌러야 보이는 목록 */
+const RECORD_VIEWS: { view: View; label: string }[] = [
   { view: 'notice', label: '알림' },
   { view: 'task', label: '일' },
   { view: 'knowledge', label: '지식' },
@@ -478,55 +478,94 @@ const GearSheet = ({
             오늘 {gear.usageToday}
           </span>
           <button
+            className={cx(
+              'codicon codicon-history',
+              iconButton,
+              css({ position: 'relative' }),
+            )}
+            aria-label="기록"
+            title="알림, 일, 지식, 기억"
+            aria-pressed={view !== 'chat'}
+            onClick={() => setView(view === 'chat' ? 'notice' : 'chat')}
+          >
+            {gear.openCount > 0 && (
+              <span
+                className={cx(
+                  countPill,
+                  css({
+                    position: 'absolute',
+                    top: '0',
+                    right: '0',
+                    display: 'grid',
+                    placeItems: 'center',
+                    minW: '4',
+                    h: '4',
+                    px: '1',
+                    boxSizing: 'border-box',
+                    fontFamily: 'vscode',
+                    fontSize: 'sm',
+                    lineHeight: '1',
+                    transform: 'translate(40%, -40%)',
+                  }),
+                )}
+              >
+                {gear.openCount}
+              </span>
+            )}
+          </button>
+          <button
             className={cx('codicon codicon-chevron-down', iconButton)}
             aria-label="닫기"
             title="닫기"
             onClick={onClose}
           />
         </div>
-        <div
-          role="tablist"
-          className={css({
-            display: 'flex',
-            gap: '1',
-            p: '1',
-            borderRadius: 'full',
-            bg: 'surface',
-          })}
-        >
-          {VIEWS.map((item) => (
+        {view !== 'chat' && (
+          <div
+            className={css({ display: 'flex', alignItems: 'center', gap: '1' })}
+          >
             <button
-              key={item.view}
-              role="tab"
-              aria-selected={view === item.view}
-              className={css({
-                flex: '1',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '1',
-                py: '1',
-                borderWidth: 'none',
-                borderRadius: 'full',
-                bg: 'transparent',
-                color: 'fg.muted',
-                whiteSpace: 'nowrap',
-                _hover: { color: 'fg' },
-                '&[aria-selected=true]': {
-                  bg: 'accent',
-                  color: 'accent.fg',
-                  fontWeight: 'semibold',
-                },
-              })}
-              onClick={() => setView(item.view)}
+              className={cx('codicon codicon-arrow-left', iconButton)}
+              aria-label="대화로"
+              title="대화로"
+              onClick={() => setView('chat')}
+            />
+            <div
+              role="tablist"
+              className={css({ display: 'flex', flexWrap: 'wrap', gap: '1' })}
             >
-              {item.label}
-              {item.view === 'notice' && gear.openCount > 0 && (
-                <span>{gear.openCount}</span>
-              )}
-            </button>
-          ))}
-        </div>
+              {RECORD_VIEWS.map((item) => (
+                <button
+                  key={item.view}
+                  role="tab"
+                  aria-selected={view === item.view}
+                  className={css({
+                    py: '0',
+                    px: '3',
+                    border: 'base',
+                    borderRadius: 'full',
+                    bg: 'transparent',
+                    color: 'fg.muted',
+                    whiteSpace: 'nowrap',
+                    _hover: { color: 'fg' },
+                    '&[aria-selected=true]': {
+                      borderColor: 'accent',
+                      bg: 'accent',
+                      color: 'accent.fg',
+                      fontWeight: 'semibold',
+                    },
+                  })}
+                  onClick={() => setView(item.view)}
+                >
+                  {item.label}
+                  {item.view === 'notice' &&
+                    gear.openCount > 0 &&
+                    ` ${gear.openCount}`}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div
           className={css({
             flex: '1',
