@@ -580,6 +580,56 @@ export const SCENES: Scene[] = [
     },
   },
   {
+    name: 'gear-seen',
+    feature:
+      '시트를 닫으면 그동안 보인 알림(계획 충돌 제외)을 gearSeen으로 닫기, 다녀오신 사이 알림은 기어 말투',
+    page: 'panel',
+    width: 360,
+    messages: [
+      {
+        type: 'gear',
+        gear: {
+          enabled: true,
+          mood: 'pleased',
+          moodLabel: '헤헤',
+          line: '다녀오신 사이 1가지 있었어요',
+          openCount: 2,
+          busy: false,
+          records: [
+            {
+              id: 'catchUp:1',
+              kind: 'notice',
+              topic: 'catchUp',
+              at: Date.UTC(2026, 11, 13, 5, 1),
+              title: '다녀오신 사이 1가지 있었어요',
+              detail: '결제 리팩터 세션이 일을 마쳤어요',
+              state: 'open',
+            },
+            {
+              id: 'conflict:s-a:2',
+              kind: 'notice',
+              topic: 'conflict',
+              at: Date.UTC(2026, 11, 13, 5, 3),
+              title: '테이블 메모 계획이 지난 결정과 부딪혀요',
+              detail: '타일 아이콘을 하나만 두기로 했어요',
+              sessionId: 's-a',
+              version: 2,
+              state: 'open',
+            },
+          ],
+          memory: [],
+          chat: [],
+          usageToday: '아직 없음',
+        },
+      },
+    ],
+    clicks: ['.gear-row', "button[title='닫기']"],
+    expect: {
+      text: { '.gear-row': '다녀오신 사이 1가지 있었어요' },
+      posted: [{ type: 'gearSeen', ids: ['catchUp:1'] }],
+    },
+  },
+  {
     name: 'gear-task',
     feature:
       '기어 일 탭: 맡긴 일과 추천 첫 입력, 맡길 일 입력, 터미널 열기는 gearOpenRecord 전송 (확장이 claude -w 터미널만 열고, 추천 첫 입력은 목록에서 복사)',

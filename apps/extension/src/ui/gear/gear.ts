@@ -81,10 +81,10 @@ const ACTIVITY_LINES: Record<GearActivity, string> = {
   dispatch: '세션 맡기는 중',
 };
 
-const STATUS_TEXT: Record<SessionStatus, string> = {
-  waiting: '입력 대기',
-  working: '작업 중',
-  done: '쉼',
+const STATUS_CHANGE: Record<SessionStatus, string> = {
+  waiting: '답을 기다리고 있어요',
+  working: '다시 일하고 있어요',
+  done: '일을 마쳤어요',
 };
 
 /** 세션별 상태와 시프트 항목 수, 따라잡기 비교용 */
@@ -338,10 +338,10 @@ export const createGear = (deps: GearDeps) => {
       const changes: string[] = [];
       if (before?.status !== item.status)
         changes.push(
-          `${item.title}: ${STATUS_TEXT[item.status as SessionStatus]}`,
+          `${item.title} 세션이 ${STATUS_CHANGE[item.status as SessionStatus]}`,
         );
       if (before !== undefined && before.shift !== item.shift)
-        changes.push(`${item.title}: 시프트 새 항목`);
+        changes.push(`${item.title} 시프트에 새 항목이 올라왔어요`);
       return changes;
     });
     if (lines.length === 0) return;
@@ -352,7 +352,7 @@ export const createGear = (deps: GearDeps) => {
         kind: 'notice',
         topic: 'catchUp',
         at: returnedAt,
-        title: `자리 비운 사이 바뀐 것 ${lines.length}`,
+        title: `다녀오신 사이 ${lines.length}가지 있었어요`,
         detail: lines.join('\n'),
         state: 'open',
       }),
@@ -431,10 +431,10 @@ export const createGear = (deps: GearDeps) => {
     };
   };
 
-  const setRecordState = (id: string, state: GearRecord['state']) =>
+  const closeRecords = (ids: readonly string[]) =>
     saveRecords(
       records.map((record) =>
-        record.id === id ? { ...record, state } : record,
+        ids.includes(record.id) ? { ...record, state: 'closed' } : record,
       ),
     );
 
@@ -546,7 +546,7 @@ export const createGear = (deps: GearDeps) => {
     dispatch,
     enabled,
     record: (id: string) => records.find((record) => record.id === id),
-    closeRecord: (id: string) => setRecordState(id, 'closed'),
+    closeRecords,
     addMemory: (text: string) => setMemory([...memory, text]),
     removeMemory: (index: number) =>
       setMemory(memory.filter((_line, at) => at !== index)),

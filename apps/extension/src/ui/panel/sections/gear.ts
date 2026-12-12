@@ -20,9 +20,11 @@ export const createGearSection = (deps: {
         if (record?.kind === 'task') await deps.openTask(record);
         else if (record?.sessionId !== undefined)
           await deps.openShift(record.sessionId);
+        if (record?.topic === 'conflict') await deps.gear.closeRecords([id]);
       },
       gearDispatch: ({ text }) => deps.gear.dispatch(text),
-      gearCloseRecord: ({ id }) => deps.gear.closeRecord(id),
+      gearCloseRecord: ({ id }) => deps.gear.closeRecords([id]),
+      gearSeen: ({ ids }) => deps.gear.closeRecords(ids),
       gearAddMemory: ({ text }) => deps.gear.addMemory(text),
       gearRemoveMemory: ({ index }) => deps.gear.removeMemory(index),
     },

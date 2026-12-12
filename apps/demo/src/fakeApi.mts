@@ -63,7 +63,7 @@ let gear: GearCard = {
   enabled: true,
   mood: 'pleased',
   moodLabel: '헤헤',
-  line: '자리 비운 사이 바뀐 것 2',
+  line: '다녀오신 사이 2가지 있었어요',
   openCount: 1,
   busy: false,
   records: [
@@ -72,8 +72,9 @@ let gear: GearCard = {
       kind: 'notice',
       topic: 'catchUp',
       at: Date.now() - 60_000,
-      title: '자리 비운 사이 바뀐 것 2',
-      detail: '결제 리팩터: 입력 대기\n로그인 버그: 시프트 새 항목',
+      title: '다녀오신 사이 2가지 있었어요',
+      detail:
+        '결제 리팩터 세션이 답을 기다리고 있어요\n로그인 버그 시프트에 새 항목이 올라왔어요',
       state: 'open',
     },
   ],
@@ -213,15 +214,18 @@ const panel = (message: FromWebview): void => {
       toast('알림이 가리키는 세션의 시프트 탭 열기');
       return;
     case 'gearCloseRecord':
+    case 'gearSeen': {
+      const ids = message.type === 'gearSeen' ? message.ids : [message.id];
       gear = {
         ...gear,
         openCount: 0,
         records: gear.records.map((record) =>
-          record.id === message.id ? { ...record, state: 'closed' } : record,
+          ids.includes(record.id) ? { ...record, state: 'closed' } : record,
         ),
       };
       sendGear();
       return;
+    }
     case 'gearAddMemory':
       gear = { ...gear, memory: [...gear.memory, message.text] };
       sendGear();

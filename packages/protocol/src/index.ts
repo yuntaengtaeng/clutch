@@ -199,6 +199,8 @@ export type FromWebview =
   /** 알림이 가리키는 세션의 시프트 탭이나 터미널로 */
   | { type: 'gearOpenRecord'; id: string }
   | { type: 'gearCloseRecord'; id: string }
+  /** 시트를 닫을 때 그동안 보인 알림(계획 충돌 제외), 본 것으로 닫기 */
+  | { type: 'gearSeen'; ids: string[] }
   | { type: 'gearAddMemory'; text: string }
   | { type: 'gearRemoveMemory'; index: number };
 

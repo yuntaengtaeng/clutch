@@ -576,6 +576,18 @@ export const GearSection = ({ gear }: { gear: GearCard }) => {
   const [open, setOpen] = useState(false);
   if (!gear.enabled) return null;
   const alert = gear.openCount > 0;
+  const close = () => {
+    setOpen(false);
+    const ids = gear.records
+      .filter(
+        (record) =>
+          record.kind === 'notice' &&
+          record.state === 'open' &&
+          record.topic !== 'conflict',
+      )
+      .map((record) => record.id);
+    if (ids.length > 0) vscode.postMessage({ type: 'gearSeen', ids });
+  };
   return (
     <Section title="기어">
       <button
@@ -607,7 +619,7 @@ export const GearSection = ({ gear }: { gear: GearCard }) => {
         <span className={css(ellipsis, { flex: '1' })}>{gear.line}</span>
         {alert && <span className={countPill}>{gear.openCount}</span>}
       </button>
-      {open && <GearSheet gear={gear} onClose={() => setOpen(false)} />}
+      {open && <GearSheet gear={gear} onClose={close} />}
     </Section>
   );
 };
