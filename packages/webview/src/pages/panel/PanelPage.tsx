@@ -12,6 +12,7 @@ import { useHostMessages, vscode } from '../../shared/api/host';
 import { DeckSection } from '../../widgets/deck/DeckSection';
 import { EnvironmentSection } from '../../widgets/environment/EnvironmentSection';
 import { McpSection } from '../../widgets/mcp/McpSection';
+import { PanelHeader } from '../../widgets/panel-header/PanelHeader';
 import { ProjectsSection } from '../../widgets/projects/ProjectsSection';
 import { ServersSection } from '../../widgets/servers/ServersSection';
 import { SessionsSection } from '../../widgets/sessions/SessionsSection';
@@ -63,6 +64,7 @@ export const PanelPage = () => {
 
   return (
     <>
+      <PanelHeader />
       {sessions !== undefined && (
         <WaitingBanner
           waiting={sessions.list.filter((session) => session.needsAnswer)}
