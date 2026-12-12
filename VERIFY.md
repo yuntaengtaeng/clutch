@@ -35,9 +35,12 @@ pnpm smoke deck-run     # 장면 하나
 | mcp-refresh       | MCP 새로고침       | `refreshMcp` 전송                                                                                                                                                                                       |
 | fold-remember     | 그룹 접기 기억     | 접은 그룹은 웹뷰를 다시 열어도 접힌 상태, 인증 필요가 있어 처음엔 펼쳐진 커넥터 그룹 포함                                                                                                               |
 | setup-save        | 덱 세팅하기        | 카드를 켜면 "1개 추가", 저장은 고른 키로 `saveDeck` 전송                                                                                                                                                |
+| gear-sheet        | 기어 시트          | 기어 줄에 얼굴, 문장, 열린 알림 수, 누르면 시트(알림, 일, 지식, 기억 칩), 알림 1개, 대화 2줄, 지난 것으로는 `gearCloseRecord` 전송                                                                      |
+| settings-gear     | 설정 > 기어        | 기어와 알아서 견주기 켬, 대화 Sonnet 고르기는 `gearModels.chat`이 바뀐 `updateSettings` 전송                                                                                                            |
 | claude-link       | 설정 > Claude 연결 | 훅, 시프트 도구, 권한 상태 표시, 권한 켜기는 `setClaudeLink`, 모두 되돌리기는 `resetClaudeLink` 전송                                                                                                    |
 | session-shift-dot | 시프트 점          | 시프트가 올라온 세션 카드에만 점, 누르면 `openShift` 전송                                                                                                                                               |
 | shift-plan        | 시프트 1단 계획    | 판 칩 2개, 브랜치, 판, 시각, "승인 대기", "v1에서 달라진 것", 완료 기준 3개, 결정 2줄, 접힌 체크리스트, 본문 마크다운, 이동 버튼은 `focusSession` 전송                                                  |
+| shift-related     | 관련 지난 결정     | 계획 탭에 "관련 있어 보이는 지난 결정 1", 의견이 없으면 견주기 버튼, 누르면 `compareDecisions`(판 2) 전송                                                                                               |
 | shift-progress    | 시프트 2단 진행    | 최신 판의 완료 기준과 결정, "도메인 +24 −7", "테스트 +38" 막대                                                                                                                                          |
 | shift-review      | 시프트 3단 리뷰    | 차수 칩 2개, "1 남음 · 1 새로 · 1 해결", 리뷰한 곳, 꼬리표 3개 그대로, 강조된 코드 줄, 재현 경로, 막는 장치, 이력, 에디터에서 열기는 `openFile`(경로, 줄) 전송                                          |
 | shift-report      | 시프트 4단 리포트  | 리포트가 있으면 처음 탭, 숫자 줄, 30초 요약, 흐름 3줄, 계획과 실제 2줄, 확인해 주세요, 테스트, TODO, 프로젝트 리포트 열기는 `openFile` 전송                                                             |

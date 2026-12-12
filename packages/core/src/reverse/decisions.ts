@@ -68,7 +68,7 @@ export const decisionsFromPlan = (
   }));
 };
 
-const keyOf = (record: DecisionRecord): string =>
+export const decisionKey = (record: DecisionRecord): string =>
   `${record.at}|${record.author}|${record.question}|${record.decision}`;
 
 /** 같은 기록은 한 번만, 먼저 있던 것 유지 */
@@ -76,11 +76,11 @@ export const mergeDecisions = (
   existing: DecisionRecord[],
   incoming: DecisionRecord[],
 ): DecisionRecord[] => {
-  const seen = new Set(existing.map(keyOf));
+  const seen = new Set(existing.map(decisionKey));
   return [
     ...existing,
     ...incoming.filter((record) => {
-      const key = keyOf(record);
+      const key = decisionKey(record);
       if (seen.has(key)) return false;
       seen.add(key);
       return true;

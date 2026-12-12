@@ -15,6 +15,7 @@ describe('panelOrder', () => {
     expect(panelOrder(['deck', 'old', 'projects', 'deck'])).toEqual([
       'deck',
       'projects',
+      'gear',
       'sessions',
       'servers',
       'mcp',

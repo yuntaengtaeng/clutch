@@ -3,6 +3,7 @@ import type {
   ClaudeLinkState,
   FromSetup,
   FromWebview,
+  GearCard,
   PanelSettings,
   ToSetup,
   ToWebview,
@@ -34,11 +35,52 @@ const later = (ms: number, run: () => void): void => {
 let openId = '1';
 let link: ClaudeLinkState = { hooks: true, mcp: true, allowTools: false };
 let settings: PanelSettings = {
-  order: ['projects', 'sessions', 'deck', 'servers', 'mcp', 'environment'],
+  order: [
+    'projects',
+    'gear',
+    'sessions',
+    'deck',
+    'servers',
+    'mcp',
+    'environment',
+  ],
   hidden: [],
   notifyWaiting: true,
   reverseCodeLens: true,
+  gearEnabled: true,
+  gearAutoCompare: true,
+  gearModels: {
+    chat: 'haiku',
+    compare: 'sonnet',
+    reverse: 'haiku',
+    heartbeat: 'haiku',
+    dispatch: 'haiku',
+  },
 };
+let gear: GearCard = {
+  enabled: true,
+  mood: 'pleased',
+  face: '^v^',
+  moodLabel: '헤헤',
+  line: '자리 비운 사이 바뀐 것 2',
+  openCount: 1,
+  busy: false,
+  records: [
+    {
+      id: 'catchUp:1',
+      kind: 'notice',
+      topic: 'catchUp',
+      at: Date.now() - 60_000,
+      title: '자리 비운 사이 바뀐 것 2',
+      detail: '결제 리팩터: 입력 대기\n로그인 버그: 시프트 새 항목',
+      state: 'open',
+    },
+  ],
+  memory: ['커밋 메시지는 한국어로'],
+  chat: [],
+  usageToday: '아직 없음',
+};
+const sendGear = (): void => send({ type: 'gear', gear });
 let sessionList = sessions();
 let serverList = servers();
 
@@ -71,6 +113,7 @@ const panel = (message: FromWebview): void => {
       send({ type: 'environment', groups: [] });
       send({ type: 'settings', settings });
       send({ type: 'claudeLink', link });
+      sendGear();
       return;
     case 'openProject': {
       const project = panelState(openId).projects.find(
@@ -143,6 +186,45 @@ const panel = (message: FromWebview): void => {
       link = { hooks: false, mcp: false, allowTools: false };
       toast('Claude 설정에서 Clutch 항목을 모두 제거');
       send({ type: 'claudeLink', link });
+      return;
+    case 'gearSend':
+      gear = {
+        ...gear,
+        chat: [
+          ...gear.chat,
+          { at: Date.now(), role: 'user', text: message.text },
+          {
+            at: Date.now() + 1,
+            role: 'gear',
+            text: '데모에서는 claude를 부르지 않아요',
+          },
+        ],
+      };
+      sendGear();
+      return;
+    case 'gearOpenRecord':
+      toast('알림이 가리키는 세션의 시프트 탭 열기');
+      return;
+    case 'gearCloseRecord':
+      gear = {
+        ...gear,
+        openCount: 0,
+        records: gear.records.map((record) =>
+          record.id === message.id ? { ...record, state: 'closed' } : record,
+        ),
+      };
+      sendGear();
+      return;
+    case 'gearAddMemory':
+      gear = { ...gear, memory: [...gear.memory, message.text] };
+      sendGear();
+      return;
+    case 'gearRemoveMemory':
+      gear = {
+        ...gear,
+        memory: gear.memory.filter((_line, at) => at !== message.index),
+      };
+      sendGear();
       return;
     case 'installHooks':
       toast('~/.claude/settings.json에 hook 추가');

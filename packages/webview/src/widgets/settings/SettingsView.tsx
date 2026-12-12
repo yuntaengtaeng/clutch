@@ -1,15 +1,17 @@
 import type { PanelSectionKey } from '@clutch/core/panel/panelLayout';
+import type { GearJob, GearModel } from '@clutch/core/gear/runner';
 import type { ClaudeLinkState, PanelSettings } from '@clutch/protocol';
 import { type ReactNode, useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
 import { ActionButton } from '../../shared/ui/ActionButton';
 import { iconButton } from '../../shared/ui/Section';
-import { ellipsis, rowBox } from '../../shared/ui/styles';
+import { ellipsis, rowBox, toggleChip } from '../../shared/ui/styles';
 import { Toggle } from '../../shared/ui/Toggle';
 
 const SECTION_NAMES: Record<PanelSectionKey, string> = {
   projects: '프로젝트',
+  gear: '기어',
   sessions: '세션',
   deck: '덱',
   servers: '서버',
@@ -17,13 +19,14 @@ const SECTION_NAMES: Record<PanelSectionKey, string> = {
   environment: '환경',
 };
 
-type Page = 'home' | 'panel' | 'notify' | 'reverse' | 'claude';
+type Page = 'home' | 'panel' | 'notify' | 'reverse' | 'gear' | 'claude';
 
 const PAGE_TITLES: Record<Page, string> = {
   home: '설정',
   panel: '패널',
   notify: '알림',
   reverse: '리버스',
+  gear: '기어',
   claude: 'Claude 연결',
 };
 
@@ -52,6 +55,16 @@ const linkSummary = (link: ClaudeLinkState | undefined): string => {
 };
 
 const row = css(rowBox, { w: 'full' });
+
+const JOB_NAMES: Record<GearJob, string> = {
+  chat: '대화',
+  compare: '지난 결정과 견주기',
+  reverse: '리버스 요약',
+  heartbeat: '하트비트',
+  dispatch: '맡기기',
+};
+
+const MODELS: GearModel[] = ['haiku', 'sonnet'];
 
 /** 보이는 섹션 앞 세 개, 나머지는 개수 */
 const orderSummary = (settings: PanelSettings): string => {
@@ -160,6 +173,11 @@ export const SettingsView = ({
           onClick={() => setPage('reverse')}
         />
         <NavRow
+          label="기어"
+          summary={settings.gearEnabled ? '켬' : '끔'}
+          onClick={() => setPage('gear')}
+        />
+        <NavRow
           label="Claude 연결"
           summary={linkSummary(link)}
           onClick={() => setPage('claude')}
@@ -236,6 +254,49 @@ export const SettingsView = ({
           onChange({ ...settings, reverseCodeLens })
         }
       />
+    ),
+    gear: (
+      <>
+        <ToggleRow
+          title="기어"
+          detail="끄면 관련 결정, 리버스 요약, 대화도 꺼짐"
+          checked={settings.gearEnabled}
+          onChange={(gearEnabled) => onChange({ ...settings, gearEnabled })}
+        />
+        <ToggleRow
+          title="알아서 견주기"
+          detail="새 계획에 관련 결정이 있으면 바로 의견, 끄면 버튼으로"
+          checked={settings.gearAutoCompare}
+          onChange={(gearAutoCompare) =>
+            onChange({ ...settings, gearAutoCompare })
+          }
+        />
+        {(Object.keys(JOB_NAMES) as GearJob[]).map((job) => (
+          <div key={job} className={row}>
+            <span className={css({ flex: '1', fontWeight: 'semibold' })}>
+              {JOB_NAMES[job]}
+            </span>
+            {MODELS.map((model) => (
+              <button
+                key={model}
+                className={toggleChip}
+                aria-pressed={settings.gearModels[job] === model}
+                onClick={() =>
+                  onChange({
+                    ...settings,
+                    gearModels: { ...settings.gearModels, [job]: model },
+                  })
+                }
+              >
+                {model === 'haiku' ? 'Haiku' : 'Sonnet'}
+              </button>
+            ))}
+          </div>
+        ))}
+        <span className={css({ color: 'fg.muted' })}>
+          인증은 내 claude와 같음, 쓴 만큼 내 요금제에서 차감
+        </span>
+      </>
     ),
     notify: (
       <ToggleRow

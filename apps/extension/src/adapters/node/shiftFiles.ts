@@ -9,6 +9,7 @@ import {
   type ShiftReview,
 } from '@clutch/core/shift/forms';
 import type { PlanVersion } from '@clutch/core/shift/planVersions';
+import type { PlanNote } from '@clutch/core/ports/GearStore';
 
 /** 세션 상태 폴더(globalStorage/sessions) 옆의 시프트 폴더, 세션마다 하위 폴더 하나 */
 export const shiftRootOf = (sessionStateDir: string): string =>
@@ -16,6 +17,7 @@ export const shiftRootOf = (sessionStateDir: string): string =>
 
 const PLAN_FILE = /^plan\.v(\d+)\.json$/;
 const REVIEW_FILE = /^review\.r(\d+)\.json$/;
+const NOTE_FILE = /^gear\.v(\d+)\.json$/;
 
 const listNames = async (dir: string): Promise<string[]> => {
   try {
@@ -146,3 +148,21 @@ export const readSessionInfo = async (
     ? { sessionId: value.sessionId, cwd: value.cwd }
     : undefined;
 };
+
+const isPlanNote = (value: unknown): value is PlanNote =>
+  isRecord(value) &&
+  typeof value.version === 'number' &&
+  Array.isArray(value.related);
+
+/** 기어가 판마다 남긴 관련 결정과 의견, 판 번호 순서 */
+export const readNotes = async (dir: string): Promise<PlanNote[]> => {
+  const notes = await Promise.all(
+    (await listNames(dir))
+      .filter((name) => NOTE_FILE.test(name))
+      .map((name) => readJson(path.join(dir, name))),
+  );
+  return notes.filter(isPlanNote).sort((a, b) => a.version - b.version);
+};
+
+export const writeNote = (dir: string, note: PlanNote): Promise<void> =>
+  writeJsonAtomic(path.join(dir, `gear.v${note.version}.json`), note);

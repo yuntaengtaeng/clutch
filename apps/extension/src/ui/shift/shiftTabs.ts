@@ -27,6 +27,9 @@ export interface ShiftTabsDeps {
   files: Pick<FileReader, 'readText'>;
   linked: () => LinkedSession[];
   showTerminal: (terminalId: string) => void;
+  gearEnabled: () => boolean;
+  /** 관련 결정과 이 판 견주기 */
+  compare: (sessionId: string, version: number) => Promise<void>;
 }
 
 /** 세션마다 에디터 탭 하나, 저절로 열지 않고 세션 카드의 점이나 명령으로만 열기 */
@@ -60,6 +63,7 @@ export const createShiftTabs = (deps: ShiftTabsDeps) => {
       project: place?.project,
       branch: place?.branch,
       canFocus: linked !== undefined,
+      gearEnabled: deps.gearEnabled(),
       progress: stat && splitStat(stat),
     };
   };
@@ -122,6 +126,8 @@ export const createShiftTabs = (deps: ShiftTabsDeps) => {
       }
       case 'openFile':
         return openFile(folders.get(sessionId), message.path, message.line);
+      case 'compareDecisions':
+        return deps.compare(sessionId, message.version);
       default: {
         const unhandled: never = message;
         return unhandled;

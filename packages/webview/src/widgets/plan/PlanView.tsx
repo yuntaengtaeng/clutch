@@ -1,5 +1,6 @@
 import { planText, type PlanVersion } from '@clutch/core/shift/planVersions';
 import { changeCount, wordDiff } from '@clutch/core/shift/wordDiff';
+import type { PlanNote } from '@clutch/core/ports/GearStore';
 import type { ShiftState } from '@clutch/protocol';
 import { useMemo, useState } from 'react';
 import { css, cx } from 'styled-system/css';
@@ -67,6 +68,62 @@ const VersionDiff = ({
   );
 };
 
+/** 이 판과 관련 있어 보이는 지난 결정, 기어 의견이 없으면 견주기 버튼 */
+const RelatedDecisions = ({ note }: { note: PlanNote }) => (
+  <section
+    className={cx(
+      'plan-related',
+      css({
+        mt: '4',
+        p: '3',
+        border: 'base',
+        borderRadius: 'md',
+        bg: 'surface',
+      }),
+    )}
+  >
+    <h3 className={css({ m: '0', mb: '2', fontSize: 'sm', color: 'fg.muted' })}>
+      관련 있어 보이는 지난 결정 {note.related.length}
+    </h3>
+    <ul className={css({ m: '0', pl: '4' })}>
+      {note.related.map((record) => (
+        <li key={`${record.at}:${record.question}`}>
+          {record.question}: <strong>{record.decision}</strong>{' '}
+          <span className={css({ color: 'fg.muted' })}>
+            ({record.source}
+            {record.imported === true && `, ${record.author}`})
+          </span>
+        </li>
+      ))}
+    </ul>
+    {note.opinion === undefined ? (
+      <span className={css({ display: 'block', mt: '2' })}>
+        <ActionButton
+          label="지난 결정과 견주기"
+          onClick={() =>
+            shiftVscode.postMessage({
+              type: 'compareDecisions',
+              version: note.version,
+            })
+          }
+        />
+      </span>
+    ) : (
+      <p
+        className={cx(
+          'plan-opinion',
+          css({ m: '0', mt: '2', whiteSpace: 'pre-wrap' }),
+        )}
+      >
+        <span className={css({ color: 'accent', fontFamily: 'mono' })}>
+          기어 ({note.opinion.model === 'haiku' ? 'Haiku' : 'Sonnet'}){' '}
+        </span>
+        {note.opinion.text}
+      </p>
+    )}
+  </section>
+);
+
 /** 1단 계획: 판 고르기, 머리, 앞 판과 비교, 양식과 본문 */
 export const PlanView = ({ state }: { state: ShiftState }) => {
   const { plans } = state;
@@ -79,6 +136,11 @@ export const PlanView = ({ state }: { state: ShiftState }) => {
   if (version === undefined) return null;
   const before = plans[index - 1];
   const place = state.branch ?? state.project;
+  const note = state.gearEnabled
+    ? state.notes.find(
+        (item) => item.version === version.version && item.related.length > 0,
+      )
+    : undefined;
   return (
     <>
       {plans.length > 1 && (
@@ -125,6 +187,7 @@ export const PlanView = ({ state }: { state: ShiftState }) => {
         )}
       </div>
       {before !== undefined && <VersionDiff before={before} after={version} />}
+      {note !== undefined && <RelatedDecisions note={note} />}
       {version.plan !== undefined && <PlanForm plan={version.plan} />}
       {version.markdown !== undefined && (
         <div className={cx('plan-markdown', css({ mt: '4' }))}>

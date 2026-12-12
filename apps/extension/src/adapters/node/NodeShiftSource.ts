@@ -4,10 +4,12 @@ import path from 'node:path';
 
 import type { ShiftSource } from '@clutch/core/ports/ShiftSource';
 import {
+  readNotes,
   readPlans,
   readReport,
   readReviews,
   readSessionInfo,
+  writeNote,
 } from './shiftFiles';
 
 const DEBOUNCE_MS = 200;
@@ -20,13 +22,14 @@ export const createNodeShiftSource = (root: string): ShiftSource => {
   return {
     load: async (sessionId) => {
       const dir = dirOf(sessionId);
-      const [plans, reviews, report, info] = await Promise.all([
+      const [plans, reviews, report, info, notes] = await Promise.all([
         readPlans(dir),
         readReviews(dir),
         readReport(dir),
         readSessionInfo(dir),
+        readNotes(dir),
       ]);
-      return { cwd: info?.cwd, plans, reviews, report };
+      return { cwd: info?.cwd, plans, reviews, report, notes };
     },
     has: async (sessionId) => {
       try {
@@ -37,6 +40,14 @@ export const createNodeShiftSource = (root: string): ShiftSource => {
         return false;
       }
     },
+    sessions: async () => {
+      try {
+        return await readdir(root);
+      } catch {
+        return [];
+      }
+    },
+    saveNote: (sessionId, note) => writeNote(dirOf(sessionId), note),
     onChange: (listener) => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const watcher = watch(root, { recursive: true }, () => {

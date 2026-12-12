@@ -14,6 +14,8 @@ import {
   decisionFileOf,
 } from './adapters/node/decisionFile';
 import { createReverseGit } from './adapters/node/reverseGit';
+import { createGearFiles } from './adapters/node/gearFiles';
+import { createGearRunner } from './adapters/node/gearRunner';
 import { createVscodeChoicePrompt } from './adapters/vscode/VscodeChoicePrompt';
 import { createVscodeLayoutGateway } from './adapters/vscode/VscodeLayoutGateway';
 import { createVscodeManualTerminalNames } from './adapters/vscode/VscodeManualTerminalNames';
@@ -42,6 +44,7 @@ import { createDeckSetupPage } from './ui/panel/deckSetupPage';
 import { createPanelProvider } from './ui/panel/PanelProvider';
 import { createProjectActions } from './ui/panel/projectActions';
 import { createClaudeLinkSection } from './ui/panel/sections/claudeLink';
+import { createGearSection } from './ui/panel/sections/gear';
 import { createEnvironmentSection } from './ui/panel/sections/environment';
 import { createMcpSection } from './ui/panel/sections/mcp';
 import { createOpenFileSection } from './ui/panel/sections/openFile';
@@ -60,6 +63,7 @@ import {
 import { createSessionMonitor } from './ui/sessions/sessionMonitor';
 import { createShiftTabs } from './ui/shift/shiftTabs';
 import { createReverse } from './ui/reverse/reverse';
+import { createGear } from './ui/gear/gear';
 import { COMMANDS } from './ui/commands';
 import { createStatusSummary } from './ui/statusSummary';
 import { PANEL_VIEW_ID, SHOW_CLUTCH_PANEL } from './ui/viewIds';
@@ -124,6 +128,26 @@ export const activate = (context: vscode.ExtensionContext): void => {
     },
   });
 
+  const decisions = createDecisionFile(
+    decisionFileOf(hookDeps.sessionStateDir.fsPath),
+  );
+  const gearDir = vscode.Uri.joinPath(context.globalStorageUri, 'gear').fsPath;
+  const gear = createGear({
+    store: createGearFiles(gearDir),
+    runner: createGearRunner(os.claude, gearDir),
+    settings,
+    decisions,
+    shift: shiftSource,
+    files,
+    sessions: () =>
+      sessions.current().map(({ sessionId, title, status }) => ({
+        sessionId,
+        title,
+        status,
+      })),
+    onChange: () => void gearSection.postGear(),
+  });
+
   const shiftTabs = createShiftTabs({
     extensionUri: context.extensionUri,
     source: shiftSource,
@@ -131,15 +155,16 @@ export const activate = (context: vscode.ExtensionContext): void => {
     files,
     linked: sessions.current,
     showTerminal: sessions.show,
+    gearEnabled: gear.enabled,
+    compare: gear.compare,
   });
 
   const reverse = createReverse({
     source: createReverseGit(),
-    decisions: createDecisionFile(
-      decisionFileOf(hookDeps.sessionStateDir.fsPath),
-    ),
+    decisions,
     files,
     settings,
+    summarize: gear.summarizeReverse,
   });
 
   const projects = createProjectActions({
@@ -212,6 +237,11 @@ export const activate = (context: vscode.ExtensionContext): void => {
     link: claudeLink,
     onChange: () => sessionsSection.postSessions(),
   });
+  const gearSection = createGearSection({
+    post: panel.post,
+    gear,
+    openShift: shiftTabs.open,
+  });
   const settingsSection = createSettingsSection({
     post: panel.post,
     settings,
@@ -220,6 +250,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     projectsDeck,
     settingsSection,
     claudeLinkSection,
+    gearSection,
     sessionsSection,
     createServersSection({
       post: panel.post,
@@ -262,6 +293,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     }),
     sessions,
     shiftTabs,
+    gear,
     ...reverse.disposables,
     shiftSource.onChange(() => {
       void sessions.refresh();
@@ -325,6 +357,8 @@ export const activate = (context: vscode.ExtensionContext): void => {
       refreshDecks();
       reverse.refreshLenses();
       void settingsSection.postSettings();
+      void gearSection.postGear();
+      shiftTabs.refreshAll();
     }),
     vscode.window.onDidChangeWindowState((state) => {
       if (state.focused) void projectsDeck.refresh();
@@ -339,5 +373,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
   setupPage.openIfFirstRun();
   void sessionSource.pruneStale();
   void sessions.refresh();
+  void gear.load();
+  void gear.checkPlans();
   void vscode.commands.executeCommand(SHOW_CLUTCH_PANEL);
 };

@@ -98,6 +98,8 @@ const recordPlan = async (
 };
 
 const main = async (): Promise<void> => {
+  // 기어가 실행한 claude -p는 세션 목록에서 제외
+  if (process.env.CLUTCH_GEAR === '1') return;
   const stateDir = process.argv[2];
   const input: unknown = JSON.parse(await readStdin());
   if (stateDir === undefined || !isRecord(input)) return;

@@ -1,4 +1,8 @@
+import type { GearMood } from '@clutch/core/gear/mood';
+import type { GearRecord } from '@clutch/core/gear/records';
+import type { GearJob, GearModel } from '@clutch/core/gear/runner';
 import type { McpSource } from '@clutch/core/mcp/mcpList';
+import type { ChatEntry } from '@clutch/core/ports/GearStore';
 import type { PanelSectionKey } from '@clutch/core/panel/panelLayout';
 import type { McpStatus } from '@clutch/core/ports/McpStatusSource';
 import type { SessionStatus } from '@clutch/core/sessions/session';
@@ -89,6 +93,30 @@ export interface PanelSettings {
   notifyWaiting: boolean;
   /** 결정 기록이 있는 곳 위 R 리버스 CodeLens */
   reverseCodeLens: boolean;
+  /** 끄면 기억을 쓰는 도움(관련 결정, 리버스 요약, 대화)도 중지 */
+  gearEnabled: boolean;
+  /** 관련 결정이 있으면 알아서 견주기, 끄면 버튼으로만 */
+  gearAutoCompare: boolean;
+  gearModels: Record<GearJob, GearModel>;
+}
+
+/** 패널의 기어 한 줄과 대화 시트 */
+export interface GearCard {
+  enabled: boolean;
+  mood: GearMood;
+  face: string;
+  moodLabel: string;
+  /** 기어 줄의 한 문장 */
+  line: string;
+  /** 열린 알림 수 */
+  openCount: number;
+  busy: boolean;
+  /** 알림, 일, 지식. 열린 것 먼저 */
+  records: GearRecord[];
+  memory: string[];
+  chat: ChatEntry[];
+  /** 모델별 오늘 실행 수와 토큰, 예: Haiku 4번, 약 12k */
+  usageToday: string;
 }
 
 /** Claude 설정에 Clutch가 넣은 것 */
@@ -137,7 +165,8 @@ export type ToWebview =
   /** groups가 undefined면 읽는 중 */
   | { type: 'environment'; groups: EnvGroupCard[] | undefined }
   | { type: 'settings'; settings: PanelSettings }
-  | { type: 'claudeLink'; link: ClaudeLinkState };
+  | { type: 'claudeLink'; link: ClaudeLinkState }
+  | { type: 'gear'; gear: GearCard };
 
 export type FromWebview =
   | { type: 'ready' }
@@ -158,7 +187,13 @@ export type FromWebview =
   | { type: 'installHooks' }
   | { type: 'updateSettings'; settings: PanelSettings }
   | { type: 'setClaudeLink'; part: keyof ClaudeLinkState; on: boolean }
-  | { type: 'resetClaudeLink' };
+  | { type: 'resetClaudeLink' }
+  | { type: 'gearSend'; text: string }
+  /** 알림이 가리키는 세션의 시프트 탭이나 터미널로 */
+  | { type: 'gearOpenRecord'; id: string }
+  | { type: 'gearCloseRecord'; id: string }
+  | { type: 'gearAddMemory'; text: string }
+  | { type: 'gearRemoveMemory'; index: number };
 
 /** 덱 세팅하기 페이지(에디터 탭)의 토글 카드 */
 export interface SetupCard {
@@ -196,6 +231,8 @@ export interface ShiftState extends Omit<ShiftSnapshot, 'cwd'> {
   canFocus: boolean;
   /** 기본 브랜치와 갈라진 곳부터 지금까지, 저장소가 아니면 undefined */
   progress?: { domain: LineStat; tests: LineStat };
+  /** 꺼져 있으면 관련 결정과 의견 제외 */
+  gearEnabled: boolean;
 }
 
 /** 변경 탭, 기본 브랜치와 갈라진 곳부터 지금 작업 트리까지 */
@@ -212,6 +249,8 @@ export type ToShift =
 export type FromShift =
   | { type: 'shiftReady' }
   | { type: 'focusSession' }
+  /** 관련 결정과 이 판 견주기, 자동 견주기를 끈 경우의 버튼 */
+  | { type: 'compareDecisions'; version: number }
   /** 변경 탭을 열 때 한 번, 다시 누르면 새로 읽기 */
   | { type: 'loadChanges' }
   /** 상대 경로는 세션 폴더 기준, line은 1부터 */

@@ -16,7 +16,10 @@ import {
   relevantDecisions,
   serializeDecisions,
 } from '@clutch/core/reverse/decisions';
-import { historyMarkdown } from '@clutch/core/reverse/lineHistory';
+import {
+  historyMarkdown,
+  isEmptyHistory,
+} from '@clutch/core/reverse/lineHistory';
 import { folderName } from '@clutch/core/sessions/session';
 import { COMMANDS } from '../commands';
 
@@ -25,6 +28,8 @@ export interface ReverseDeps {
   decisions: DecisionStore;
   files: Pick<FileReader, 'readText'>;
   settings: Pick<SettingsStore, 'read'>;
+  /** 기어의 한 줄 요약, 기어가 꺼져 있으면 undefined */
+  summarize: (evidence: string, where: string) => Promise<string | undefined>;
 }
 
 const DECISION_FILTERS = { '결정 기록': ['jsonl'] };
@@ -100,8 +105,19 @@ export const createReverse = (deps: ReverseDeps) => {
             file: history.relativePath,
             symbol: name,
           });
+          const found = { ...history, decisions };
+          const evidence = historyMarkdown(found);
+          const summary = isEmptyHistory(found)
+            ? undefined
+            : await deps.summarize(
+                evidence,
+                `${history.relativePath}:${position.line + 1}`,
+              );
           return {
-            markdown: historyMarkdown({ ...history, decisions }),
+            markdown:
+              summary === undefined
+                ? evidence
+                : `**기어 요약** ${summary}\n\n---\n\n${evidence}`,
             label: [
               'R 리버스',
               decisions.length > 0 && `결정 ${decisions.length}`,

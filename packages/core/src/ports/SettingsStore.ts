@@ -9,6 +9,9 @@ export const SETTING_KEYS = [
   'panel.hidden',
   'notify.waiting',
   'reverse.codeLens',
+  'gear.enabled',
+  'gear.autoCompare',
+  'gear.model',
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 

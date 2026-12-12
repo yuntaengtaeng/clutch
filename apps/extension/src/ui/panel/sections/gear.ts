@@ -1,0 +1,26 @@
+import type { Gear } from '../../gear/gear';
+import type { PanelSection, PostMessage } from '../panelSection';
+
+/** 패널의 기어 한 줄과 시트 */
+export const createGearSection = (deps: {
+  post: PostMessage;
+  gear: Gear;
+  /** 알림이 가리키는 세션의 시프트 탭 */
+  openShift: (sessionId: string) => Promise<void> | void;
+}) => {
+  const postGear = () => deps.post({ type: 'gear', gear: deps.gear.card() });
+  const section = {
+    handlers: {
+      gearSend: ({ text }) => deps.gear.send(text),
+      gearOpenRecord: async ({ id }) => {
+        const sessionId = deps.gear.record(id)?.sessionId;
+        if (sessionId !== undefined) await deps.openShift(sessionId);
+      },
+      gearCloseRecord: ({ id }) => deps.gear.closeRecord(id),
+      gearAddMemory: ({ text }) => deps.gear.addMemory(text),
+      gearRemoveMemory: ({ index }) => deps.gear.removeMemory(index),
+    },
+    onReady: postGear,
+  } satisfies PanelSection;
+  return { ...section, postGear };
+};

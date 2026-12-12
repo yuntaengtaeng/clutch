@@ -157,6 +157,15 @@ const SETTINGS: PanelSettings = {
   hidden: [],
   notifyWaiting: true,
   reverseCodeLens: true,
+  gearEnabled: true,
+  gearAutoCompare: true,
+  gearModels: {
+    chat: 'haiku',
+    compare: 'sonnet',
+    reverse: 'haiku',
+    heartbeat: 'haiku',
+    dispatch: 'haiku',
+  },
 };
 
 const SHIFT_STATE: ShiftState = {
@@ -164,6 +173,8 @@ const SHIFT_STATE: ShiftState = {
   project: 'shop-app',
   branch: 'worktree-table-memo',
   canFocus: true,
+  gearEnabled: true,
+  notes: [],
   plans: [
     {
       version: 1,
@@ -301,6 +312,25 @@ const STAGED_STATE: ShiftState = {
     todos: [{ where: 'TableTile.tsx:12', text: '아이콘 크기 토큰' }],
     reportPath: 'docs/handoff.html',
   },
+};
+
+const RELATED_STATE: ShiftState = {
+  ...SHIFT_STATE,
+  notes: [
+    {
+      version: 2,
+      related: [
+        {
+          at: '2026-11-02T03:00:00.000Z',
+          author: 'me',
+          repo: 'shop-app',
+          question: '테이블 타일 아이콘',
+          decision: '상태 아이콘 하나만',
+          source: '테이블 상태 계획 v3',
+        },
+      ],
+    },
+  ],
 };
 
 export const SCENES: Scene[] = [
@@ -496,6 +526,78 @@ export const SCENES: Scene[] = [
     },
   },
   {
+    name: 'gear-sheet',
+    feature:
+      '패널 기어 한 줄(얼굴, 문장, 열린 알림 수), 누르면 알림, 일, 지식, 기억 시트와 대화 입력, 알림 지난 것으로는 gearCloseRecord 전송',
+    page: 'panel',
+    width: 360,
+    messages: [
+      {
+        type: 'gear',
+        gear: {
+          enabled: true,
+          mood: 'conflict',
+          face: '!',
+          moodLabel: '헉',
+          line: '테이블 메모 계획이 지난 결정과 부딪혀요',
+          openCount: 1,
+          busy: false,
+          records: [
+            {
+              id: 'conflict:s-a:2',
+              kind: 'notice',
+              topic: 'conflict',
+              at: Date.UTC(2026, 11, 13, 5, 3),
+              title: '테이블 메모 계획이 지난 결정과 부딪혀요',
+              detail: '타일 아이콘을 하나만 두기로 했어요',
+              sessionId: 's-a',
+              version: 2,
+              state: 'open',
+            },
+          ],
+          memory: ['커밋 메시지는 한국어로'],
+          chat: [
+            { at: 1, role: 'user', text: '어제 뭐 했지?' },
+            { at: 2, role: 'gear', text: '테이블 메모 계획 v2를 올렸어요' },
+          ],
+          usageToday: 'Sonnet 1번 · 약 4k',
+        },
+      },
+    ],
+    clicks: ['.gear-row', "[aria-label='지난 것으로']"],
+    expect: {
+      visible: ['.gear-sheet'],
+      text: { '.gear-row': '테이블 메모 계획이 지난 결정과 부딪혀요' },
+      count: { '.gear-record': 1, '.gear-chat': 2 },
+      posted: [{ type: 'gearCloseRecord', id: 'conflict:s-a:2' }],
+    },
+  },
+  {
+    name: 'settings-gear',
+    feature:
+      '설정 > 기어: 켬/끔, 알아서 견주기, 일마다 Haiku와 Sonnet 고르기, 인증은 내 claude와 같음',
+    page: 'panel',
+    width: 360,
+    messages: [{ type: 'settings', settings: SETTINGS }],
+    clicks: [
+      '.settings-button',
+      '.settings-row::-p-text(기어)',
+      'button::-p-text(Sonnet)',
+    ],
+    expect: {
+      count: { "[role='switch'][aria-checked='true']": 2 },
+      posted: [
+        {
+          type: 'updateSettings',
+          settings: {
+            ...SETTINGS,
+            gearModels: { ...SETTINGS.gearModels, chat: 'sonnet' },
+          },
+        },
+      ],
+    },
+  },
+  {
     name: 'claude-link',
     feature:
       '설정 > Claude 연결: 훅, 시프트 도구, 권한 상태 표시, 권한 켜기는 setClaudeLink, 모두 되돌리기는 resetClaudeLink 전송',
@@ -662,6 +764,20 @@ export const SCENES: Scene[] = [
         '.plan-diff ins': 4,
       },
       posted: [{ type: 'focusSession' }],
+    },
+  },
+  {
+    name: 'shift-related',
+    feature:
+      '시프트 계획 탭: 기어가 찾은 관련 지난 결정, 의견이 없으면 지난 결정과 견주기 버튼으로 compareDecisions 전송',
+    page: 'shift',
+    width: 720,
+    messages: [{ type: 'shiftState', state: RELATED_STATE }],
+    clicks: ['.plan-related button'],
+    expect: {
+      text: { '.plan-related h3': '관련 있어 보이는 지난 결정 1' },
+      count: { '.plan-related li': 1, '.plan-opinion': 0 },
+      posted: [{ type: 'compareDecisions', version: 2 }],
     },
   },
   {

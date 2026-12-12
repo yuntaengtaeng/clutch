@@ -449,6 +449,27 @@
           "type": "boolean",
           "default": true,
           "description": "결정 기록이 있는 파일과 심볼 위에 R 리버스 CodeLens 표시"
+        },
+        "clutch.gear.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "기어 켜기. 끄면 기억을 쓰는 도움(관련 결정, 리버스)도 꺼짐"
+        },
+        "clutch.gear.autoCompare": {
+          "type": "boolean",
+          "default": true,
+          "description": "새 계획에 관련 결정이 있으면 기어가 알아서 견줘 의견을 냄. 끄면 버튼을 누를 때만"
+        },
+        "clutch.gear.model": {
+          "type": "object",
+          "default": {
+            "chat": "haiku",
+            "compare": "sonnet",
+            "reverse": "haiku",
+            "heartbeat": "haiku",
+            "dispatch": "haiku"
+          },
+          "description": "기어 일마다 쓸 모델 (haiku 또는 sonnet)"
         }
       }
     }
