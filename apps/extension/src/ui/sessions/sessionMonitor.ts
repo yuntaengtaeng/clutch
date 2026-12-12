@@ -1,5 +1,7 @@
 import * as vscode from 'vscode';
 
+import { locateGit, type GitLocation } from '@clutch/core/git/gitLocation';
+import type { FileReader } from '@clutch/core/ports/FileReader';
 import type { SessionSource } from '@clutch/core/ports/SessionSource';
 import type {
   Subscription,
@@ -7,20 +9,31 @@ import type {
 } from '@clutch/core/ports/TerminalGateway';
 import {
   linkSessions,
+  folderName,
+  otherSessions,
   updateSeen,
+  type SessionStatus,
   type SessionView,
 } from '@clutch/core/sessions/session';
 import { COMMANDS } from '../commands';
 
-export interface MonitoredSession extends SessionView {
+export interface MonitoredSession extends SessionView, GitLocation {
   /** 입력 대기 중 사용자가 그 터미널을 아직 안 본 상태 여부 */
   needsAnswer: boolean;
+}
+
+/** 다른 창에서 실행 중인 세션 */
+export interface OtherSession extends GitLocation {
+  sessionId: string;
+  status: SessionStatus;
 }
 
 export interface SessionMonitorDeps {
   source: SessionSource;
   terminals: TerminalGateway;
-  onUpdate: (sessions: MonitoredSession[]) => void;
+  files: Pick<FileReader, 'readText'>;
+  isAlive: (pid: number) => boolean;
+  onUpdate: (sessions: MonitoredSession[], others: OtherSession[]) => void;
 }
 
 const MOVE = '이동';
@@ -28,6 +41,8 @@ const MOVE = '이동';
 /** 세션 목록 갱신, 입력 대기로 바뀐 세션 알림, 상태바의 답변 필요 표시 */
 export const createSessionMonitor = (deps: SessionMonitorDeps) => {
   let sessions: SessionView[] = [];
+  let others: OtherSession[] = [];
+  let places = new Map<string, GitLocation>();
   let seen = new Set<string>();
   let nextWaitingIndex = 0;
   const statusBar = vscode.window.createStatusBarItem(
@@ -45,6 +60,10 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
   const current = (): MonitoredSession[] =>
     sessions.map((session) => ({
       ...session,
+      ...(places.get(session.sessionId) ?? {
+        project: session.folder,
+        root: '',
+      }),
       needsAnswer: session.status === 'waiting' && !seen.has(session.sessionId),
     }));
 
@@ -53,7 +72,7 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
     statusBar.text = `$(bell) Claude 답변 필요 ${count}`;
     if (count > 0) statusBar.show();
     else statusBar.hide();
-    deps.onUpdate(current());
+    deps.onUpdate(current(), others);
   };
 
   /** 그 터미널을 보여 주고 답변 필요 표시에서 제외 */
@@ -78,6 +97,29 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
     ]);
     const previous = new Map(sessions.map((item) => [item.sessionId, item]));
     sessions = linkSessions(records, terminals);
+    const otherRecords = otherSessions(records, sessions, deps.isAlive);
+    const shown = records.filter(
+      (record) =>
+        otherRecords.includes(record) ||
+        sessions.some((view) => view.sessionId === record.sessionId),
+    );
+    const located = await Promise.all(
+      shown.map(
+        async (record) =>
+          [record.sessionId, await locateGit(record.cwd, deps.files)] as const,
+      ),
+    );
+    places = new Map(
+      located.flatMap(([id, place]) => (place ? [[id, place]] : [])),
+    );
+    others = otherRecords.map((record) => ({
+      sessionId: record.sessionId,
+      status: record.status,
+      ...(places.get(record.sessionId) ?? {
+        project: folderName(record.cwd),
+        root: record.cwd,
+      }),
+    }));
     seen = updateSeen(seen, sessions, viewedTerminal());
     for (const session of sessions) {
       const becameWaiting =
@@ -114,6 +156,7 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
     show,
     showNextWaiting,
     current,
+    others: (): OtherSession[] => others,
     dispose: (): void => {
       statusBar.dispose();
       for (const subscription of subscriptions) subscription.dispose();

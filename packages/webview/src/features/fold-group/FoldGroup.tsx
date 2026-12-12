@@ -15,7 +15,7 @@ export const FoldGroup = ({
   children,
 }: {
   foldKey: string;
-  summary: string;
+  summary: ReactNode;
   defaultOpen?: boolean;
   children: ReactNode;
 }) => {

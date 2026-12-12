@@ -36,9 +36,21 @@ export interface SessionCard {
   terminalId: string;
   status: SessionStatus;
   title: string;
-  folder: string;
+  /** 저장소 이름, worktree면 원래 저장소, 저장소가 아니면 폴더 이름 */
+  project: string;
+  branch?: string;
   /** 입력 대기 중 사용자가 그 터미널을 아직 안 본 상태 여부, 배너 대상 */
   needsAnswer: boolean;
+}
+
+/** 다른 창에서 실행 중인 세션, 터미널 제목을 알 수 없어 프로젝트와 브랜치만 */
+export interface OtherSessionCard {
+  sessionId: string;
+  status: SessionStatus;
+  project: string;
+  branch?: string;
+  /** 저장소 폴더, worktree면 원래 저장소. 이 폴더를 연 창으로 이동 */
+  root: string;
 }
 
 export interface McpCard {
@@ -87,7 +99,12 @@ export interface SessionMenuContext {
 export type ToWebview =
   | { type: 'state'; state: PanelState }
   | { type: 'servers'; servers: ServerCard[]; failed: boolean }
-  | { type: 'sessions'; sessions: SessionCard[]; hooksInstalled: boolean }
+  | {
+      type: 'sessions';
+      sessions: SessionCard[];
+      others: OtherSessionCard[];
+      hooksInstalled: boolean;
+    }
   /** servers가 undefined면 읽는 중 */
   | { type: 'mcp'; servers: McpCard[] | undefined }
   /** groups가 undefined면 읽는 중 */
@@ -102,6 +119,8 @@ export type FromWebview =
   | { type: 'openServer'; port: number }
   | { type: 'killServer'; server: ServerCard }
   | { type: 'showTerminal'; terminalId: string }
+  /** 다른 창의 세션, 그 폴더가 열린 창으로 이동 */
+  | { type: 'openSessionFolder'; root: string }
   | { type: 'nextWaitingSession' }
   | { type: 'openFile'; path: string }
   | { type: 'refreshEnvironment' }

@@ -1,6 +1,7 @@
 import type {
   FromSetup,
   FromWebview,
+  OtherSessionCard,
   PanelState,
   SetupState,
   ToSetup,
@@ -124,11 +125,34 @@ const SETUP_STATE: SetupState = {
   },
 };
 
+const OTHERS: OtherSessionCard[] = [
+  {
+    sessionId: 'o1',
+    status: 'waiting',
+    project: 'pitstop',
+    branch: 'main',
+    root: '/work/pitstop',
+  },
+  {
+    sessionId: 'o2',
+    status: 'working',
+    project: 'admin-web',
+    branch: 'worktree-login',
+    root: '/work/admin-web',
+  },
+  {
+    sessionId: 'o3',
+    status: 'done',
+    project: 'pitstop',
+    root: '/work/pitstop',
+  },
+];
+
 export const SCENES: Scene[] = [
   {
     name: 'panel-overview',
     feature:
-      '패널 첫 화면: 답변 필요 배너, 열린 프로젝트 강조, 폴더가 사라진 카드, 개인 덱과 프로젝트 덱 구분선, MCP 인증 필요 강조',
+      '패널 첫 화면: 답변 필요 배너, 열린 프로젝트 강조, 폴더가 사라진 카드, 세 상태 세션 카드와 프로젝트 (브랜치), 개인 덱과 프로젝트 덱 구분선, MCP 인증 필요 강조',
     page: 'panel',
     width: 360,
     messages: [
@@ -141,24 +165,35 @@ export const SCENES: Scene[] = [
             terminalId: 'a',
             status: 'waiting',
             title: 'API 타입 정리',
-            folder: 'api',
+            project: 'shop-app',
+            branch: 'worktree-api',
             needsAnswer: true,
           },
           {
             terminalId: 'c',
             status: 'waiting',
             title: '이미 본 세션',
-            folder: 'web',
+            project: 'shop-app',
+            branch: 'main',
             needsAnswer: false,
           },
           {
             terminalId: 'b',
             status: 'working',
             title: '결제 화면',
-            folder: 'shop-app',
+            project: 'shop-app',
+            branch: 'worktree-pay',
+            needsAnswer: false,
+          },
+          {
+            terminalId: 'd',
+            status: 'done',
+            title: '메뉴 검색',
+            project: 'shop-app',
             needsAnswer: false,
           },
         ],
+        others: OTHERS,
       },
       {
         type: 'servers',
@@ -181,13 +216,41 @@ export const SCENES: Scene[] = [
         '.deck-divider',
         '.mcp-needsAuth',
       ],
-      count: { '.deck-button': 4, ".deck-button[aria-disabled='true']": 1 },
+      count: {
+        '.deck-button': 4,
+        ".deck-button[aria-disabled='true']": 1,
+        // 세 상태 카드, 접힌 다른 프로젝트 그룹 안은 제외
+        ".session-card[data-status='waiting']:not(details *)": 2,
+        ".session-card[data-status='working']:not(details *)": 1,
+        ".session-card[data-status='done']:not(details *)": 1,
+      },
       text: {
         '.deck-divider': 'shop-app 프로젝트',
         '.card.missing': '폴더 사라짐',
+        ".session-card[data-status='working']:not(details *)":
+          'shop-app (worktree-pay)',
         // 이미 본 입력 대기 세션은 배너에서 제외되어 2건이 아닌 1건
         '.banner': 'API 타입 정리 답변 필요',
       },
+    },
+  },
+  {
+    name: 'other-projects',
+    feature:
+      '다른 창의 세션은 접힌 한 줄에 프로젝트별 상태 점, 펼쳐서 카드를 누르면 openSessionFolder 전송',
+    page: 'panel',
+    width: 360,
+    messages: [
+      { type: 'sessions', hooksInstalled: true, sessions: [], others: OTHERS },
+    ],
+    clicks: [
+      'summary::-p-text(다른 프로젝트)',
+      ".session-card[data-status='working']",
+    ],
+    expect: {
+      text: { summary: 'pitstop' },
+      count: { '.session-card': 3, "summary [aria-label='입력 대기']": 1 },
+      posted: [{ type: 'openSessionFolder', root: '/work/admin-web' }],
     },
   },
   {
@@ -207,7 +270,9 @@ export const SCENES: Scene[] = [
     feature: 'hooks가 없으면 세션 자리에 설치 안내, 버튼은 installHooks 전송',
     page: 'panel',
     width: 360,
-    messages: [{ type: 'sessions', hooksInstalled: false, sessions: [] }],
+    messages: [
+      { type: 'sessions', hooksInstalled: false, sessions: [], others: [] },
+    ],
     clicks: ['button::-p-text(hooks 설치)'],
     expect: { posted: [{ type: 'installHooks' }] },
   },

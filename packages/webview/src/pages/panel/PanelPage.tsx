@@ -1,6 +1,7 @@
 import type {
   EnvGroupCard,
   McpCard,
+  OtherSessionCard,
   PanelState,
   ServerCard,
   SessionCard,
@@ -29,6 +30,7 @@ export const PanelPage = () => {
   }>({ list: undefined, failed: false });
   const [sessions, setSessions] = useState<{
     list: SessionCard[];
+    others: OtherSessionCard[];
     hooksInstalled: boolean;
   }>();
   const [mcp, setMcp] = useState<McpCard[]>();
@@ -45,6 +47,7 @@ export const PanelPage = () => {
       case 'sessions':
         setSessions({
           list: message.sessions,
+          others: message.others,
           hooksInstalled: message.hooksInstalled,
         });
         return;
@@ -74,6 +77,7 @@ export const PanelPage = () => {
       {sessions !== undefined && (
         <SessionsSection
           sessions={sessions.list}
+          others={sessions.others}
           hooksInstalled={sessions.hooksInstalled}
         />
       )}

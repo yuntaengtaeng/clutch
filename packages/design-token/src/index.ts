@@ -7,7 +7,12 @@ export const tokens = {
     surface: { value: '#121212', hover: { value: '#1c1c1c' } },
     border: { value: '#2a2a2a' },
     fg: { value: '#ffffff', muted: { value: '#8a8a8a' } },
-    accent: { value: '#a9ff3c', fg: { value: '#000000' } },
+    accent: {
+      value: '#a9ff3c',
+      fg: { value: '#000000' },
+      // 작업 중 세션처럼 라임보다 한 단계 약하게
+      dim: { value: '#5a8a22' },
+    },
     transparent: { value: 'transparent' },
   },
   spacing: {
@@ -20,6 +25,8 @@ export const tokens = {
   },
   sizes: {
     '0': { value: '0' },
+    '1': { value: '4px' },
+    '2': { value: '8px' },
     '4': { value: '16px' },
     full: { value: '100%' },
     cardMin: { value: '96px' },

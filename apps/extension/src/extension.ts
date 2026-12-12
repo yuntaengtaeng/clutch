@@ -2,6 +2,7 @@ import { homedir } from 'node:os';
 
 import * as vscode from 'vscode';
 
+import { isProcessAlive } from './adapters/node/isProcessAlive';
 import { createNodeFileReader } from './adapters/node/NodeFileReader';
 import { createNodeSessionSource } from './adapters/node/NodeSessionSource';
 import { createVscodeChoicePrompt } from './adapters/vscode/VscodeChoicePrompt';
@@ -79,9 +80,11 @@ export const activate = (context: vscode.ExtensionContext): void => {
   const sessions = createSessionMonitor({
     source: sessionSource,
     terminals,
-    onUpdate: (views) => {
+    files,
+    isAlive: isProcessAlive,
+    onUpdate: (views, others) => {
       summary.update({ sessions: views.length });
-      void sessionsSection.postSessions(views);
+      void sessionsSection.postSessions(views, others);
     },
   });
 
@@ -136,7 +139,14 @@ export const activate = (context: vscode.ExtensionContext): void => {
   const sessionsSection = createSessionsSection({
     post: panel.post,
     current: sessions.current,
+    others: sessions.others,
     showTerminal: sessions.show,
+    openFolder: (path) =>
+      vscode.commands.executeCommand(
+        'vscode.openFolder',
+        vscode.Uri.file(path),
+        { forceNewWindow: true },
+      ),
     showNextWaiting: sessions.showNextWaiting,
     hooksInstalled: () => hooksInstalled(claudeSettings),
     installHooks: () =>
@@ -191,7 +201,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     ),
     vscode.commands.registerCommand(COMMANDS.installClaudeHooks, async () => {
       await installClaudeHooks(hookDeps);
-      await sessionsSection.postSessions(sessions.current());
+      await sessionsSection.postSessions(sessions.current(), sessions.others());
     }),
     vscode.commands.registerCommand(
       COMMANDS.sessionClose,

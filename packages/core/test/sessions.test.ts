@@ -4,6 +4,7 @@ import { hasClutchHooks, mergeClutchHooks } from '../src/sessions/hookConfig';
 import {
   cleanTitle,
   linkSessions,
+  otherSessions,
   statusForHookEvent,
   updateSeen,
   type SessionView,
@@ -92,6 +93,35 @@ describe('linkSessions', () => {
         folder: 'rn',
       },
     ]);
+  });
+});
+
+describe('otherSessions', () => {
+  const linked: SessionView[] = [
+    {
+      sessionId: 'here',
+      terminalId: '100',
+      status: 'done',
+      title: 'a',
+      folder: 'rn',
+    },
+  ];
+
+  it('이 창에 연결된 세션과 claude가 끝난 세션은 제외, 입력 대기가 먼저', () => {
+    const alive = new Set([10, 21]);
+    const others = otherSessions(
+      [
+        record({ sessionId: 'here', pids: [1, 10] }),
+        record({ sessionId: 'dead', pids: [1, 30, 31] }),
+        record({ sessionId: 'idle', pids: [1, 10], updatedAt: 9 }),
+        record({ sessionId: 'ask', pids: [1, 20, 21], status: 'waiting' }),
+        // 살아 있는 터미널 셸(세 번째 위)은 실행 중 판단에서 제외
+        record({ sessionId: 'shell', pids: [1, 30, 31, 10] }),
+      ],
+      linked,
+      (pid) => alive.has(pid),
+    );
+    expect(others.map((item) => item.sessionId)).toEqual(['ask', 'idle']);
   });
 });
 

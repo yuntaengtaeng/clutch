@@ -1,6 +1,7 @@
 import type {
   DeckCard,
   McpCard,
+  OtherSessionCard,
   PanelState,
   ServerCard,
   SessionCard,
@@ -134,22 +135,35 @@ export const sessions = (): SessionCard[] => [
     terminalId: 'a',
     status: 'waiting',
     title: 'API 타입 정리',
-    folder: 'api-server',
+    project: 'api-server',
+    branch: 'main',
     needsAnswer: true,
   },
   {
     terminalId: 'b',
     status: 'working',
     title: '결제 화면 구현',
-    folder: 'shop-app',
+    project: 'shop-app',
+    branch: 'worktree-pay',
     needsAnswer: false,
   },
   {
     terminalId: 'c',
     status: 'done',
     title: '테스트 보강',
-    folder: 'admin-web',
+    project: 'admin-web',
+    branch: 'main',
     needsAnswer: false,
+  },
+];
+
+export const otherSessions = (): OtherSessionCard[] => [
+  {
+    sessionId: 'o1',
+    status: 'waiting',
+    project: 'landing',
+    branch: 'main',
+    root: '/work/landing',
   },
 ];
 

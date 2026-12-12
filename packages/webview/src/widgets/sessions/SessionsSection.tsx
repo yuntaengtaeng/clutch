@@ -1,17 +1,35 @@
-import type { SessionCard } from '@clutch/protocol';
+import type {
+  OtherSessionCard,
+  SessionCard as Session,
+  SessionMenuContext,
+} from '@clutch/protocol';
+import { css, cx } from 'styled-system/css';
 
-import { SessionRow } from '../../entities/session/SessionRow';
+import { placeText, SessionCard } from '../../entities/session/SessionCard';
 import { vscode } from '../../shared/api/host';
 import { ActionButton } from '../../shared/ui/ActionButton';
 import { Section } from '../../shared/ui/Section';
 import { emptyText, list } from '../../shared/ui/styles';
+import { OtherProjects } from './OtherProjects';
+
+const menuOf = (session: Session): string => {
+  const menu: SessionMenuContext = {
+    webviewSection: 'session',
+    terminalId: session.terminalId,
+    title: session.title,
+    preventDefaultContextMenuItems: true,
+  };
+  return JSON.stringify(menu);
+};
 
 /** hooks가 없으면 설치 안내, hooks가 있고 세션이 없으면 빈 화면 */
 export const SessionsSection = ({
   sessions,
+  others,
   hooksInstalled,
 }: {
-  sessions: SessionCard[];
+  sessions: Session[];
+  others: OtherSessionCard[];
   hooksInstalled: boolean;
 }) => {
   if (!hooksInstalled)
@@ -27,23 +45,29 @@ export const SessionsSection = ({
         />
       </Section>
     );
-  if (sessions.length === 0) return null;
+  if (sessions.length === 0 && others.length === 0) return null;
   return (
     <Section title="세션">
-      <div className={list}>
-        {sessions.map((session) => (
-          <SessionRow
-            key={session.terminalId}
-            session={session}
-            onShow={() =>
-              vscode.postMessage({
-                type: 'showTerminal',
-                terminalId: session.terminalId,
-              })
-            }
-          />
-        ))}
-      </div>
+      {sessions.length > 0 && (
+        <div className={cx(list, css({ mb: '2' }))}>
+          {sessions.map((session) => (
+            <SessionCard
+              key={session.terminalId}
+              status={session.status}
+              title={session.title}
+              detail={placeText(session.project, session.branch)}
+              menu={menuOf(session)}
+              onClick={() =>
+                vscode.postMessage({
+                  type: 'showTerminal',
+                  terminalId: session.terminalId,
+                })
+              }
+            />
+          ))}
+        </div>
+      )}
+      {others.length > 0 && <OtherProjects others={others} />}
     </Section>
   );
 };

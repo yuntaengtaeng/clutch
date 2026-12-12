@@ -9,6 +9,7 @@ import {
   deck,
   deckCards,
   mcpServers,
+  otherSessions,
   panelState,
   servers,
   sessions,
@@ -33,7 +34,12 @@ let sessionList = sessions();
 let serverList = servers();
 
 const sendSessions = (): void =>
-  send({ type: 'sessions', sessions: sessionList, hooksInstalled: true });
+  send({
+    type: 'sessions',
+    sessions: sessionList,
+    others: otherSessions(),
+    hooksInstalled: true,
+  });
 
 const answer = (terminalId: string): void => {
   const session = sessionList.find((item) => item.terminalId === terminalId);
@@ -79,6 +85,9 @@ const panel = (message: FromWebview): void => {
     }
     case 'showTerminal':
       answer(message.terminalId);
+      return;
+    case 'openSessionFolder':
+      toast(`${message.root} 창으로 이동`);
       return;
     case 'openServer':
       toast(`브라우저에서 localhost:${message.port} 열기`);
