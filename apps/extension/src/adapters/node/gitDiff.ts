@@ -11,8 +11,11 @@ const BASE_REFS = [
   'master',
 ];
 
+/** 변경 탭이 그리는 diff 최대 크기 */
+const MAX_PATCH_BYTES = 16 * 1024 * 1024;
+
 const git = (cwd: string, args: string[]): Promise<string> =>
-  runCommand('git', args, { cwd });
+  runCommand('git', args, { cwd, maxBuffer: MAX_PATCH_BYTES });
 
 /** 기본 브랜치와 갈라진 커밋, 찾지 못하면 HEAD */
 const baseOf = async (cwd: string): Promise<string> => {
@@ -32,6 +35,20 @@ export const createGitDiff = (): GitDiffSource => ({
       return parseNumstat(
         await git(cwd, ['diff', '--numstat', await baseOf(cwd)]),
       );
+    } catch {
+      return undefined;
+    }
+  },
+  patch: async (cwd) => {
+    try {
+      const [patch, untracked] = await Promise.all([
+        git(cwd, ['diff', await baseOf(cwd)]),
+        git(cwd, ['ls-files', '--others', '--exclude-standard']),
+      ]);
+      return {
+        patch,
+        untracked: untracked.split('\n').filter((line) => line !== ''),
+      };
     } catch {
       return undefined;
     }

@@ -3,6 +3,7 @@ import type { PanelSectionKey } from '@clutch/core/panel/panelLayout';
 import type { McpStatus } from '@clutch/core/ports/McpStatusSource';
 import type { SessionStatus } from '@clutch/core/sessions/session';
 import type { LineStat } from '@clutch/core/git/diffStat';
+import type { FilePatch } from '@clutch/core/git/patch';
 import type { ShiftSnapshot } from '@clutch/core/ports/ShiftSource';
 
 export interface ProjectCard {
@@ -195,6 +196,21 @@ export interface ShiftState extends Omit<ShiftSnapshot, 'cwd'> {
   progress?: { domain: LineStat; tests: LineStat };
 }
 
-export type ToShift = { type: 'shiftState'; state: ShiftState };
+/** 변경 탭, 기본 브랜치와 갈라진 곳부터 지금 작업 트리까지 */
+export interface ShiftChanges {
+  files: FilePatch[];
+  untracked: string[];
+}
 
-export type FromShift = { type: 'shiftReady' } | { type: 'focusSession' };
+export type ToShift =
+  | { type: 'shiftState'; state: ShiftState }
+  /** changes가 undefined면 저장소가 아니거나 git 읽기 실패 */
+  | { type: 'shiftChanges'; changes: ShiftChanges | undefined };
+
+export type FromShift =
+  | { type: 'shiftReady' }
+  | { type: 'focusSession' }
+  /** 변경 탭을 열 때 한 번, 다시 누르면 새로 읽기 */
+  | { type: 'loadChanges' }
+  /** 상대 경로는 세션 폴더 기준, line은 1부터 */
+  | { type: 'openFile'; path: string; line?: number };

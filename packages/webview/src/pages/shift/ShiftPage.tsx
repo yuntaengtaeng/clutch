@@ -1,26 +1,51 @@
-import type { ShiftState, ToShift } from '@clutch/protocol';
+import type { ShiftChanges, ShiftState, ToShift } from '@clutch/protocol';
 import { useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
 import { shiftVscode, useHostMessages } from '../../shared/api/host';
 import { emptyText } from '../../shared/ui/styles';
+import { ChangesView } from '../../widgets/changes/ChangesView';
 import { PlanView } from '../../widgets/plan/PlanView';
 import { ProgressView } from '../../widgets/progress/ProgressView';
+import { ReportView } from '../../widgets/report/ReportView';
+import { ReviewView } from '../../widgets/review/ReviewView';
 import {
   ShiftHeader,
   type ShiftTabInfo,
 } from '../../widgets/shift-header/ShiftHeader';
 
-type TabKey = 'plan' | 'progress';
+type TabKey = 'plan' | 'progress' | 'review' | 'report' | 'changes';
 
-const TABS: ShiftTabInfo<TabKey>[] = [
+const ALL_TABS: ShiftTabInfo<TabKey>[] = [
   { key: 'plan', label: '계획', stage: 1 },
   { key: 'progress', label: '진행', stage: 2 },
+  { key: 'review', label: '리뷰', stage: 3 },
+  { key: 'report', label: '리포트', stage: 4 },
+  { key: 'changes', label: '변경' },
 ];
 
-/** 승인된 계획이 있으면 2단, 계획만 있으면 1단 */
-const reachedStage = (state: ShiftState): number =>
-  state.plans.some((plan) => plan.status === 'approved') ? 2 : 1;
+/** 올라온 단계만 탭, 변경은 저장소일 때만 */
+const visibleTabs = (state: ShiftState): ShiftTabInfo<TabKey>[] =>
+  ALL_TABS.filter(({ key }) => {
+    switch (key) {
+      case 'plan':
+      case 'progress':
+        return state.plans.length > 0;
+      case 'review':
+        return state.reviews.length > 0;
+      case 'report':
+        return state.report !== undefined;
+      case 'changes':
+        return state.progress !== undefined;
+    }
+  });
+
+/** 리포트 4단, 리뷰 3단, 승인된 계획 2단, 계획 1단 */
+const reachedStage = (state: ShiftState): number => {
+  if (state.report !== undefined) return 4;
+  if (state.reviews.length > 0) return 3;
+  return state.plans.some((plan) => plan.status === 'approved') ? 2 : 1;
+};
 
 const sendReady = () => shiftVscode.postMessage({ type: 'shiftReady' });
 
@@ -28,28 +53,61 @@ const sendReady = () => shiftVscode.postMessage({ type: 'shiftReady' });
 export const ShiftPage = () => {
   const [state, setState] = useState<ShiftState>();
   const [picked, setPicked] = useState<TabKey>();
-  useHostMessages<ToShift>((message) => setState(message.state), sendReady);
+  // null은 읽는 중, 변경 탭을 처음 열 때 요청
+  const [changes, setChanges] = useState<ShiftChanges | undefined | null>(null);
+  const [changesRequested, setChangesRequested] = useState(false);
+  useHostMessages<ToShift>((message) => {
+    if (message.type === 'shiftState') setState(message.state);
+    else setChanges(message.changes);
+  }, sendReady);
 
   if (state === undefined) return null;
+  const tabs = visibleTabs(state);
   const reached = reachedStage(state);
   const current =
-    picked ?? TABS.find((tab) => tab.stage === reached)?.key ?? 'plan';
+    tabs.find((tab) => tab.key === picked)?.key ??
+    tabs.find((tab) => tab.stage === reached)?.key ??
+    tabs[0]?.key;
+
+  const select = (key: TabKey) => {
+    setPicked(key);
+    if (key === 'changes' && !changesRequested) {
+      setChangesRequested(true);
+      shiftVscode.postMessage({ type: 'loadChanges' });
+    }
+  };
+
+  const body = () => {
+    switch (current) {
+      case 'plan':
+        return <PlanView state={state} />;
+      case 'progress':
+        return <ProgressView state={state} />;
+      case 'review':
+        return <ReviewView state={state} />;
+      case 'report':
+        return state.report && <ReportView report={state.report} />;
+      case 'changes':
+        return <ChangesView changes={changes} />;
+      case undefined:
+        return (
+          <p className={cx(emptyText, css({ mt: '3' }))}>올라온 항목 없음</p>
+        );
+    }
+  };
+
   return (
     <main className={css({ maxW: 'page', mx: 'auto', p: '4' })}>
-      <ShiftHeader
-        title={state.title}
-        tabs={TABS}
-        current={current}
-        reached={reached}
-        onSelect={setPicked}
-      />
-      {state.plans.length === 0 ? (
-        <p className={cx(emptyText, css({ mt: '3' }))}>올라온 계획 없음</p>
-      ) : current === 'plan' ? (
-        <PlanView state={state} />
-      ) : (
-        <ProgressView state={state} />
+      {current !== undefined && (
+        <ShiftHeader
+          title={state.title}
+          tabs={tabs}
+          current={current}
+          reached={reached}
+          onSelect={select}
+        />
       )}
+      {body()}
     </main>
   );
 };

@@ -27,3 +27,42 @@ export const list = css({
 });
 
 export const emptyText = css({ m: '0', color: 'fg.muted' });
+
+/** 눌린 상태(aria-pressed)를 라임 테두리로 보이는 작은 알약 버튼 */
+export const toggleChip = css({
+  py: '0',
+  px: '2',
+  border: 'base',
+  borderRadius: 'full',
+  bg: 'transparent',
+  color: 'fg.muted',
+  _hover: { color: 'accent' },
+  '&[aria-pressed=true]': { borderColor: 'accent', color: 'accent' },
+});
+
+/** 줄 번호와 코드 줄 상자 (리뷰 코드 조각, 변경 diff) */
+export const codeBox = css({
+  m: '0',
+  py: '2',
+  border: 'base',
+  borderRadius: 'md',
+  bg: 'surface',
+  fontFamily: 'mono',
+  overflowX: 'auto',
+  whiteSpace: 'pre',
+});
+
+export const codeLine = css({
+  display: 'flex',
+  px: '3',
+  '&[data-highlight=true]': { bg: 'surface.hover' },
+});
+
+export const lineNumber = css({
+  flex: 'none',
+  w: 'port',
+  pr: '3',
+  color: 'fg.muted',
+  textAlign: 'right',
+  userSelect: 'none',
+});

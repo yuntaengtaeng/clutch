@@ -9,6 +9,7 @@ import { shiftVscode } from '../../shared/api/host';
 import { ActionButton } from '../../shared/ui/ActionButton';
 import { Markdown } from '../../shared/ui/Markdown';
 import { StatusPill } from '../../shared/ui/StatusPill';
+import { toggleChip } from '../../shared/ui/styles';
 
 const timeText = (at: number): string =>
   new Date(at).toLocaleTimeString('ko-KR', {
@@ -16,17 +17,6 @@ const timeText = (at: number): string =>
     minute: '2-digit',
     hour12: false,
   });
-
-const chip = css({
-  py: '0',
-  px: '2',
-  border: 'base',
-  borderRadius: 'full',
-  bg: 'transparent',
-  color: 'fg.muted',
-  _hover: { color: 'accent' },
-  '&[aria-pressed=true]': { borderColor: 'accent', color: 'accent' },
-});
 
 /** 앞 판과 단어 단위 비교, 처음엔 펼친 상태 */
 const VersionDiff = ({
@@ -96,7 +86,7 @@ export const PlanView = ({ state }: { state: ShiftState }) => {
           {plans.map((plan) => (
             <button
               key={plan.version}
-              className={cx('plan-version', chip)}
+              className={cx('plan-version', toggleChip)}
               aria-pressed={plan.version === version.version}
               onClick={() => setPicked(plan.version)}
             >

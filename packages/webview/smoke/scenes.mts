@@ -211,6 +211,97 @@ const SHIFT_STATE: ShiftState = {
   },
 };
 
+const STAGED_STATE: ShiftState = {
+  ...SHIFT_STATE,
+  plans: SHIFT_STATE.plans.map((plan) => ({ ...plan, status: 'approved' })),
+  reviews: [
+    {
+      title: '장바구니',
+      round: 1,
+      reviewer: '/code-review',
+      findings: [{ id: 'R1', title: '로그아웃해도 장바구니가 남음' }],
+    },
+    {
+      title: '장바구니',
+      round: 2,
+      reviewer: '/code-review',
+      findings: [
+        {
+          id: 'R1',
+          title: '로그아웃해도 장바구니가 남음',
+          labels: ['높음', 'P1'],
+          file: 'features/menu/providers/CartProvider.tsx',
+          line: 47,
+          snippet: [
+            {
+              line: 46,
+              text: 'export const CartProvider = ({ children }) => {',
+            },
+            {
+              line: 47,
+              text: '  const [store] = useState(createCartStore);',
+              highlight: true,
+            },
+          ],
+          path: '메뉴판 > 담기 > Sign out > 다른 계정 로그인',
+          guard: '없음, signOut이 장바구니를 모름',
+          state: 'open',
+          history: [
+            '1차 지적',
+            'signOut 뒤 clear',
+            '2차: 뒤로 가기면 그대로 남음',
+          ],
+          group: '세션',
+        },
+        {
+          id: 'R2',
+          title: '품절 아이템이 합계에 들어감',
+          labels: ['보통'],
+          file: 'features/menu/components/CartSheet.tsx',
+          line: 70,
+          state: 'new',
+          extra: { 영향: '결제 금액' },
+          group: '세션',
+        },
+        { id: 'R3', title: '빈 장바구니 문구', state: 'resolved' },
+      ],
+    },
+  ],
+  report: {
+    title: '테이블 메모',
+    stats: { commits: 4, files: 7, added: 182, removed: 40, tests: 6 },
+    built: [
+      { title: '타일을 길게 누르면 메모 시트', detail: '메모가 있으면 아이콘' },
+    ],
+    flow: {
+      columns: ['라우트', '화면', 'api'],
+      nodes: [
+        { id: 'dining.tsx', column: 0, change: 'same' },
+        { id: 'TableMemoSheet', column: 1, change: 'new', pins: ['R1'] },
+        { id: 'PATCH /tables/{id}/memo', column: 2, change: 'changed' },
+      ],
+      edges: [
+        ['dining.tsx', 'TableMemoSheet'],
+        ['TableMemoSheet', 'PATCH /tables/{id}/memo'],
+      ],
+    },
+    planVsActual: [
+      { plan: '메모 200자 제한', actual: 'maxLength 200', status: 'same' },
+      { plan: '타일 아이콘', actual: '실시간 갱신 없음', status: 'different' },
+    ],
+    checks: [{ id: 'C1', title: '다른 기기에서 바꾼 메모는 다시 열 때 반영' }],
+    tests: [
+      {
+        name: 'TableMemoSheet',
+        file: 'TableMemoSheet.test.tsx',
+        cases: ['저장 실패 시 입력 유지'],
+      },
+    ],
+    todos: [{ where: 'TableTile.tsx:12', text: '아이콘 크기 토큰' }],
+    reportPath: 'docs/handoff.html',
+  },
+};
+
 export const SCENES: Scene[] = [
   {
     name: 'panel-overview',
@@ -586,6 +677,81 @@ export const SCENES: Scene[] = [
         '.change-stat': '도메인 +24 −7',
       },
       count: { '.criterion': 3 },
+    },
+  },
+  {
+    name: 'shift-review',
+    feature:
+      '시프트 3단 리뷰: 차수 칩, 상태별 수, 리뷰한 곳, 꼬리표 그대로, 코드 조각, 재현 경로, 막는 장치, 이력, 에디터에서 열기',
+    page: 'shift',
+    width: 720,
+    messages: [{ type: 'shiftState', state: STAGED_STATE }],
+    clicks: ['.shift-tab:nth-child(3)', '.open-file'],
+    expect: {
+      text: {
+        '.shift-title': '3단 리뷰',
+        '.review-counts': '1 남음 · 1 새로 · 1 해결',
+      },
+      count: {
+        '.review-round': 2,
+        '.finding': 3,
+        '.finding-label': 3,
+        '[data-highlight=true]': 1,
+      },
+      posted: [
+        {
+          type: 'openFile',
+          path: 'features/menu/providers/CartProvider.tsx',
+          line: 47,
+        },
+      ],
+    },
+  },
+  {
+    name: 'shift-report',
+    feature:
+      '시프트 4단 리포트: 리포트가 오면 처음 탭, 숫자, 30초 요약, 흐름, 계획과 실제, 확인해 주세요, 테스트, TODO, 프로젝트 리포트 열기',
+    page: 'shift',
+    width: 720,
+    messages: [{ type: 'shiftState', state: STAGED_STATE }],
+    clicks: ['.report-link button'],
+    expect: {
+      text: {
+        '.shift-title': '4단 리포트',
+        '.report-stats': '커밋 4 · 7 파일 · +182 · −40 · 테스트 6',
+      },
+      count: { '.flow-row': 3, '.plan-actual': 2, '.report-check': 1 },
+      posted: [{ type: 'openFile', path: 'docs/handoff.html' }],
+    },
+  },
+  {
+    name: 'shift-changes',
+    feature:
+      '시프트 변경: 처음 열 때 loadChanges 요청, 파일별 diff와 추가 삭제 수, 추적 안 하는 새 파일',
+    page: 'shift',
+    width: 720,
+    messages: [
+      { type: 'shiftState', state: STAGED_STATE },
+      {
+        type: 'shiftChanges',
+        changes: {
+          files: [
+            {
+              file: 'src/cart.ts',
+              added: 1,
+              removed: 1,
+              lines: ['@@ -1,2 +1,2 @@', ' keep', '-old', '+new'],
+            },
+          ],
+          untracked: ['src/memo.ts'],
+        },
+      },
+    ],
+    clicks: ['.shift-tab:nth-child(5)'],
+    expect: {
+      text: { '.changes-summary': '1 파일 +1 −1' },
+      count: { '.changed-file': 1, '.untracked-file': 1 },
+      posted: [{ type: 'loadChanges' }],
     },
   },
 ];
