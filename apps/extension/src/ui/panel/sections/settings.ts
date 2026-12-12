@@ -1,4 +1,5 @@
 import { gearModels } from '@clutch/core/gear/gearSettings';
+import { heartbeatHours, stringList } from '@clutch/core/gear/heartbeat';
 import { hiddenSections, panelOrder } from '@clutch/core/panel/panelLayout';
 import type { SettingsStore } from '@clutch/core/ports/SettingsStore';
 import type { PanelSettings } from '@clutch/protocol';
@@ -17,6 +18,8 @@ export const readPanelSettings = (settings: SettingsStore): PanelSettings => ({
   gearEnabled: settings.read('gear.enabled') !== false,
   gearAutoCompare: settings.read('gear.autoCompare') !== false,
   gearModels: gearModels(settings.read('gear.model')),
+  heartbeatHours: heartbeatHours(settings.read('gear.heartbeat.hours')),
+  heartbeatSources: stringList(settings.read('gear.heartbeat.sources')),
 });
 
 /** 패널 안 설정 화면, 값은 VS Code 사용자 설정에 저장 */
@@ -57,6 +60,18 @@ export const createSettingsSection = (deps: SettingsSectionDeps) => {
         }
         if (!same(before.gearModels, settings.gearModels)) {
           await deps.settings.write('gear.model', settings.gearModels);
+        }
+        if (!same(before.heartbeatHours, settings.heartbeatHours)) {
+          await deps.settings.write(
+            'gear.heartbeat.hours',
+            settings.heartbeatHours,
+          );
+        }
+        if (!same(before.heartbeatSources, settings.heartbeatSources)) {
+          await deps.settings.write(
+            'gear.heartbeat.sources',
+            settings.heartbeatSources,
+          );
         }
       },
     },

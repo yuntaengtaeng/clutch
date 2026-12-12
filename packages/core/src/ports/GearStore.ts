@@ -40,6 +40,11 @@ export interface GearStore {
     read: () => Promise<Record<string, PlanCheck>>;
     write: (checks: Record<string, PlanCheck>) => Promise<void>;
   };
+  /** 마지막 하트비트 칸, 여러 창이 같은 칸을 두 번 돌리지 않게 사용 */
+  heartbeat: {
+    read: () => Promise<string | undefined>;
+    write: (slot: string) => Promise<void>;
+  };
 }
 
 export interface PlanCheck {
@@ -52,7 +57,8 @@ export interface GearRunRequest {
   job: GearJob;
   model: GearModel;
   prompt: string;
-  mcpConfigFile?: string;
+  /** --mcp-config에 넣을 서버 정의, 이름별 */
+  mcpServers?: Record<string, unknown>;
   allowedTools?: string[];
 }
 

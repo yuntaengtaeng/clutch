@@ -131,6 +131,7 @@ export const PanelPage = () => {
         <SettingsView
           settings={settings}
           link={link}
+          mcp={mcp}
           onChange={changeSettings}
           onLinkChange={(part, on) =>
             vscode.postMessage({ type: 'setClaudeLink', part, on })

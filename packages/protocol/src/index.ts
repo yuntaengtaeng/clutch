@@ -98,6 +98,10 @@ export interface PanelSettings {
   /** 관련 결정이 있으면 알아서 견주기, 끄면 버튼으로만 */
   gearAutoCompare: boolean;
   gearModels: Record<GearJob, GearModel>;
+  /** 하트비트 시각(시), 로컬 시간 */
+  heartbeatHours: number[];
+  /** 하트비트가 읽는 유저 MCP 서버, 비어 있으면 하트비트 중지 */
+  heartbeatSources: string[];
 }
 
 /** 패널의 기어 한 줄과 대화 시트 */
@@ -189,6 +193,8 @@ export type FromWebview =
   | { type: 'setClaudeLink'; part: keyof ClaudeLinkState; on: boolean }
   | { type: 'resetClaudeLink' }
   | { type: 'gearSend'; text: string }
+  /** 맡길 일, 기어가 worktree 이름과 첫 입력을 추천해 일 기록으로 */
+  | { type: 'gearDispatch'; text: string }
   /** 알림이 가리키는 세션의 시프트 탭이나 터미널로 */
   | { type: 'gearOpenRecord'; id: string }
   | { type: 'gearCloseRecord'; id: string }

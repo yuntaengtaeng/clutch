@@ -56,6 +56,8 @@ let settings: PanelSettings = {
     heartbeat: 'haiku',
     dispatch: 'haiku',
   },
+  heartbeatHours: [9, 11, 14, 16, 18],
+  heartbeatSources: [],
 };
 let gear: GearCard = {
   enabled: true,
@@ -201,6 +203,9 @@ const panel = (message: FromWebview): void => {
         ],
       };
       sendGear();
+      return;
+    case 'gearDispatch':
+      toast('기어가 worktree 이름과 첫 입력을 추천해 일 탭에 추가');
       return;
     case 'gearOpenRecord':
       toast('알림이 가리키는 세션의 시프트 탭 열기');

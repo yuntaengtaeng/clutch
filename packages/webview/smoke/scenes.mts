@@ -166,6 +166,8 @@ const SETTINGS: PanelSettings = {
     heartbeat: 'haiku',
     dispatch: 'haiku',
   },
+  heartbeatHours: [9, 11, 14, 16, 18],
+  heartbeatSources: [],
 };
 
 const SHIFT_STATE: ShiftState = {
@@ -570,6 +572,81 @@ export const SCENES: Scene[] = [
       text: { '.gear-row': '테이블 메모 계획이 지난 결정과 부딪혀요' },
       count: { '.gear-record': 1, '.gear-chat': 2 },
       posted: [{ type: 'gearCloseRecord', id: 'conflict:s-a:2' }],
+    },
+  },
+  {
+    name: 'gear-task',
+    feature:
+      '기어 일 탭: 맡긴 일과 추천 첫 입력, 맡길 일 입력, 터미널 열기는 gearOpenRecord 전송 (확장이 claude -w 터미널을 열고 첫 입력은 입력줄에 채우기만)',
+    page: 'panel',
+    width: 360,
+    messages: [
+      {
+        type: 'gear',
+        gear: {
+          enabled: true,
+          mood: 'idle',
+          face: '·_·',
+          moodLabel: '멍',
+          line: '지켜보는 중',
+          openCount: 0,
+          busy: false,
+          records: [
+            {
+              id: 'task:1',
+              kind: 'task',
+              at: Date.UTC(2026, 11, 13, 5, 10),
+              title: '주문 취소 버그',
+              detail: '주문 취소 후 목록이 갱신되지 않는 버그를 고쳐 줘',
+              terminalName: 'fix-order-cancel',
+              state: 'open',
+            },
+          ],
+          memory: [],
+          chat: [],
+          usageToday: 'Haiku 1번 · 약 1k',
+        },
+      },
+    ],
+    clicks: ['.gear-row', 'button::-p-text(일)', "[aria-label='터미널 열기']"],
+    expect: {
+      visible: ["[aria-label='맡길 일 (새 worktree 세션)']"],
+      count: { '.gear-record': 1 },
+      posted: [{ type: 'gearOpenRecord', id: 'task:1' }],
+    },
+  },
+  {
+    name: 'settings-heartbeat',
+    feature:
+      '설정 > 기어 하트비트: 유저 MCP 서버만 읽는 곳 후보, 고르면 heartbeatSources가 바뀐 updateSettings 전송',
+    page: 'panel',
+    width: 360,
+    messages: [
+      { type: 'settings', settings: SETTINGS },
+      {
+        type: 'mcp',
+        servers: [
+          { name: 'jira', source: 'user', status: 'connected' },
+          { name: 'Slack', source: 'connector', status: 'connected' },
+        ],
+      },
+    ],
+    clicks: [
+      '.settings-button',
+      '.settings-row::-p-text(기어)',
+      '.heartbeat-sources button::-p-text(jira)',
+    ],
+    expect: {
+      count: {
+        '.heartbeat-sources button': 1,
+        '.heartbeat-hours [aria-pressed=true]': 5,
+      },
+      posted: [
+        {
+          type: 'updateSettings',
+          settings: { ...SETTINGS, heartbeatSources: ['jira'] },
+        },
+      ],
     },
   },
   {

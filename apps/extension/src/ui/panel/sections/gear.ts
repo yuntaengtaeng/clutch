@@ -1,3 +1,4 @@
+import type { GearRecord } from '@clutch/core/gear/records';
 import type { Gear } from '../../gear/gear';
 import type { PanelSection, PostMessage } from '../panelSection';
 
@@ -7,15 +8,20 @@ export const createGearSection = (deps: {
   gear: Gear;
   /** 알림이 가리키는 세션의 시프트 탭 */
   openShift: (sessionId: string) => Promise<void> | void;
+  /** 맡긴 일의 claude -w 터미널 */
+  openTask: (record: GearRecord) => Promise<void>;
 }) => {
   const postGear = () => deps.post({ type: 'gear', gear: deps.gear.card() });
   const section = {
     handlers: {
       gearSend: ({ text }) => deps.gear.send(text),
       gearOpenRecord: async ({ id }) => {
-        const sessionId = deps.gear.record(id)?.sessionId;
-        if (sessionId !== undefined) await deps.openShift(sessionId);
+        const record = deps.gear.record(id);
+        if (record?.kind === 'task') await deps.openTask(record);
+        else if (record?.sessionId !== undefined)
+          await deps.openShift(record.sessionId);
       },
+      gearDispatch: ({ text }) => deps.gear.dispatch(text),
       gearCloseRecord: ({ id }) => deps.gear.closeRecord(id),
       gearAddMemory: ({ text }) => deps.gear.addMemory(text),
       gearRemoveMemory: ({ index }) => deps.gear.removeMemory(index),

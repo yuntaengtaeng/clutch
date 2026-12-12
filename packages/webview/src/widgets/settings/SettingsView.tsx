@@ -1,6 +1,6 @@
 import type { PanelSectionKey } from '@clutch/core/panel/panelLayout';
 import type { GearJob, GearModel } from '@clutch/core/gear/runner';
-import type { ClaudeLinkState, PanelSettings } from '@clutch/protocol';
+import type { ClaudeLinkState, McpCard, PanelSettings } from '@clutch/protocol';
 import { type ReactNode, useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
@@ -65,6 +65,15 @@ const JOB_NAMES: Record<GearJob, string> = {
 };
 
 const MODELS: GearModel[] = ['haiku', 'sonnet'];
+
+const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+
+const toggled = <T,>(items: T[], item: T): T[] =>
+  items.includes(item)
+    ? items.filter((value) => value !== item)
+    : [...items, item];
+
+const chipRow = css({ display: 'flex', flexWrap: 'wrap', gap: '1' });
 
 /** 보이는 섹션 앞 세 개, 나머지는 개수 */
 const orderSummary = (settings: PanelSettings): string => {
@@ -140,6 +149,7 @@ const ToggleRow = ({
 export const SettingsView = ({
   settings,
   link,
+  mcp,
   onChange,
   onLinkChange,
   onLinkReset,
@@ -147,6 +157,8 @@ export const SettingsView = ({
 }: {
   settings: PanelSettings;
   link: ClaudeLinkState | undefined;
+  /** 하트비트가 읽을 곳 후보, 유저 MCP 서버만 */
+  mcp: McpCard[] | undefined;
   onChange: (settings: PanelSettings) => void;
   onLinkChange: (part: keyof ClaudeLinkState, on: boolean) => void;
   onLinkReset: () => void;
@@ -174,7 +186,15 @@ export const SettingsView = ({
         />
         <NavRow
           label="기어"
-          summary={settings.gearEnabled ? '켬' : '끔'}
+          summary={
+            settings.gearEnabled
+              ? `켬, 하트비트 ${
+                  settings.heartbeatSources.length === 0
+                    ? '끔'
+                    : `하루 ${settings.heartbeatHours.length}번`
+                }`
+              : '끔'
+          }
           onClick={() => setPage('gear')}
         />
         <NavRow
@@ -271,6 +291,61 @@ export const SettingsView = ({
             onChange({ ...settings, gearAutoCompare })
           }
         />
+        <div className={cx('heartbeat-sources', row)}>
+          <span className={css({ flex: 'none', fontWeight: 'semibold' })}>
+            하트비트 읽는 곳
+          </span>
+          <span className={chipRow}>
+            {(mcp ?? [])
+              .filter((server) => server.source === 'user')
+              .map((server) => (
+                <button
+                  key={server.name}
+                  className={toggleChip}
+                  aria-pressed={settings.heartbeatSources.includes(server.name)}
+                  onClick={() =>
+                    onChange({
+                      ...settings,
+                      heartbeatSources: toggled(
+                        settings.heartbeatSources,
+                        server.name,
+                      ),
+                    })
+                  }
+                >
+                  {server.name}
+                </button>
+              ))}
+          </span>
+        </div>
+        <div className={cx('heartbeat-hours', row)}>
+          <span className={css({ flex: 'none', fontWeight: 'semibold' })}>
+            시각
+          </span>
+          <span className={chipRow}>
+            {HOURS.map((hour) => (
+              <button
+                key={hour}
+                className={toggleChip}
+                aria-pressed={settings.heartbeatHours.includes(hour)}
+                onClick={() =>
+                  onChange({
+                    ...settings,
+                    heartbeatHours: toggled(settings.heartbeatHours, hour).sort(
+                      (a, b) => a - b,
+                    ),
+                  })
+                }
+              >
+                {hour}
+              </button>
+            ))}
+          </span>
+        </div>
+        <span className={css({ color: 'fg.muted' })}>
+          읽는 곳을 고르면 하트비트 켬. 최근 7일 작업과 관련된 소식만 알림,
+          없으면 조용히. 머지된 worktree 알림은 읽는 곳 없이도 같은 시각에
+        </span>
         {(Object.keys(JOB_NAMES) as GearJob[]).map((job) => (
           <div key={job} className={row}>
             <span className={css({ flex: '1', fontWeight: 'semibold' })}>

@@ -20,13 +20,23 @@ export const createGearRunner = (
     const systemPromptFile = path.join(gearDir, 'rules.md');
     await mkdir(gearDir, { recursive: true });
     await writeFile(systemPromptFile, GEAR_RULES);
+    const mcpConfigFile =
+      request.mcpServers === undefined
+        ? undefined
+        : path.join(gearDir, 'mcp.json');
+    if (mcpConfigFile !== undefined) {
+      await writeFile(
+        mcpConfigFile,
+        JSON.stringify({ mcpServers: request.mcpServers }),
+      );
+    }
     const [file, ...prefix] = claude;
     const args = [
       ...prefix,
       ...gearArgs({
         model: request.model,
         systemPromptFile,
-        mcpConfigFile: request.mcpConfigFile,
+        mcpConfigFile,
         allowedTools: request.allowedTools,
       }),
     ];

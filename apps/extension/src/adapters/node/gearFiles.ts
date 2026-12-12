@@ -78,6 +78,11 @@ export const createGearFiles = (dir: string): GearStore => {
       list: () => readLines(file('usage.jsonl'), isUsageEntry),
       append: (entry) => appendLine(file('usage.jsonl'), entry),
     },
+    heartbeat: {
+      read: async () =>
+        (await readText(file('heartbeat.txt'))).trim() || undefined,
+      write: (slot) => writeTextAtomic(file('heartbeat.txt'), slot),
+    },
     checks: {
       read: async () => {
         try {

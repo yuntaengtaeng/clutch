@@ -408,6 +408,7 @@
           "items": {
             "enum": [
               "projects",
+              "gear",
               "sessions",
               "deck",
               "servers",
@@ -417,6 +418,7 @@
           },
           "default": [
             "projects",
+            "gear",
             "sessions",
             "deck",
             "servers",
@@ -430,6 +432,7 @@
           "items": {
             "enum": [
               "projects",
+              "gear",
               "sessions",
               "deck",
               "servers",
@@ -470,6 +473,30 @@
             "dispatch": "haiku"
           },
           "description": "기어 일마다 쓸 모델 (haiku 또는 sonnet)"
+        },
+        "clutch.gear.heartbeat.hours": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "default": [
+            9,
+            11,
+            14,
+            16,
+            18
+          ],
+          "description": "하트비트 시각(시). 이 시각마다 한 번, 최근 7일 작업과 관련된 소식만 모음"
+        },
+        "clutch.gear.heartbeat.sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "하트비트가 읽을 유저 MCP 서버 이름 (~/.claude.json). 비어 있으면 하트비트 꺼짐, 머지된 worktree 알림은 그대로"
         }
       }
     }

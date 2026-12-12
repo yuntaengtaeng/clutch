@@ -1,6 +1,17 @@
 import * as vscode from 'vscode';
 
 import { gearModels } from '@clutch/core/gear/gearSettings';
+import {
+  dispatchPrompt,
+  heartbeatHours,
+  heartbeatPrompt,
+  heartbeatServers,
+  heartbeatSlot,
+  isQuietReply,
+  parseDispatch,
+  stringList,
+  type WorktreeEntry,
+} from '@clutch/core/gear/heartbeat';
 import { MOODS, moodOf, type GearActivity } from '@clutch/core/gear/mood';
 import {
   chatPrompt,
@@ -21,11 +32,13 @@ import type { FileReader } from '@clutch/core/ports/FileReader';
 import type {
   ChatEntry,
   GearRunner,
+  GearRunRequest,
   GearStore,
 } from '@clutch/core/ports/GearStore';
 import type { DecisionStore } from '@clutch/core/ports/ReverseSource';
 import type { SettingsStore } from '@clutch/core/ports/SettingsStore';
 import type { ShiftSource } from '@clutch/core/ports/ShiftSource';
+import { parseJson } from '@clutch/core/parseJson';
 import { decisionKey } from '@clutch/core/reverse/decisions';
 import { folderName, type SessionStatus } from '@clutch/core/sessions/session';
 import { planText, planTitle } from '@clutch/core/shift/planVersions';
@@ -46,6 +59,11 @@ export interface GearDeps {
   shift: ShiftSource;
   files: Pick<FileReader, 'readText'>;
   sessions: () => GearSession[];
+  /** ~/.claude.json이 있는 홈 폴더 */
+  home: string;
+  /** 이 창의 작업 폴더, worktree 정리 대상 */
+  workspaceRoots: () => string[];
+  mergedWorktrees: (root: string) => Promise<WorktreeEntry[]>;
   onChange: () => void;
 }
 
@@ -56,6 +74,8 @@ const FAIL_MS = 10 * 60_000;
 const NO_RECORD_MS = 60_000;
 const CHAT_CONTEXT = 10;
 const CHAT_SHOWN = 50;
+const HEARTBEAT_TICK_MS = 60_000;
+const RECENT_MS = 7 * 24 * 60 * 60_000;
 
 const ACTIVITY_LINES: Record<GearActivity, string> = {
   chat: '생각 중',
@@ -119,12 +139,13 @@ export const createGear = (deps: GearDeps) => {
     job: GearJob,
     doing: GearActivity,
     prompt: string,
+    tools: Pick<GearRunRequest, 'mcpServers' | 'allowedTools'> = {},
   ): Promise<string> => {
     activity = doing;
     deps.onChange();
     const model = models()[job];
     try {
-      const reply = await deps.runner.run({ job, model, prompt });
+      const reply = await deps.runner.run({ job, model, prompt, ...tools });
       await deps.store.usage.append({
         at: Date.now(),
         job,
@@ -425,6 +446,130 @@ export const createGear = (deps: GearDeps) => {
     deps.onChange();
   };
 
+  /** 최근 7일 계획이 올라온 세션의 제목과 폴더 */
+  const recentWork = async (): Promise<{ lines: string[]; cwds: string[] }> => {
+    const since = Date.now() - RECENT_MS;
+    const snapshots = await Promise.all(
+      (await deps.shift.sessions()).map((sessionId) =>
+        deps.shift.load(sessionId),
+      ),
+    );
+    const recent = snapshots.filter(
+      (snapshot) => (snapshot.plans.at(-1)?.at ?? 0) >= since,
+    );
+    return {
+      lines: [
+        ...recent.map((snapshot) => {
+          const latest = snapshot.plans.at(-1)!;
+          const where =
+            snapshot.cwd === undefined ? '' : ` (${folderName(snapshot.cwd)})`;
+          return `${planTitle(latest) ?? '계획'}${where}`;
+        }),
+        ...deps.sessions().map((session) => session.title),
+      ],
+      cwds: recent.flatMap((snapshot) =>
+        snapshot.cwd === undefined ? [] : [snapshot.cwd],
+      ),
+    };
+  };
+
+  /** 머지된 worktree 알림, 한 번 닫은 것은 다시 열기 제외 */
+  const checkWorktrees = async (cwds: string[]): Promise<void> => {
+    const roots = new Set<string>();
+    for (const cwd of [...deps.workspaceRoots(), ...cwds]) {
+      const place = await locateGit(cwd, deps.files);
+      if (place !== undefined) roots.add(place.root);
+    }
+    let next = records;
+    for (const root of roots) {
+      for (const entry of await deps.mergedWorktrees(root)) {
+        const id = `worktree:${entry.path}`;
+        if (next.some((record) => record.id === id)) continue;
+        next = upsertRecord(next, {
+          id,
+          kind: 'notice',
+          topic: 'worktree',
+          at: Date.now(),
+          title: `머지된 worktree ${entry.branch ?? folderName(entry.path)}, 지워도 돼요`,
+          detail: `git worktree remove ${entry.path}`,
+          state: 'open',
+        });
+      }
+    }
+    if (next !== records) await saveRecords(next);
+  };
+
+  /** 정한 시각마다 한 번, 여러 창 중 먼저 잡은 창만 실행 */
+  const heartbeat = async (): Promise<void> => {
+    if (!enabled() || activity !== undefined) return;
+    const slot = heartbeatSlot(
+      Date.now(),
+      heartbeatHours(deps.settings.read('gear.heartbeat.hours')),
+    );
+    if (slot === undefined || (await deps.store.heartbeat.read()) === slot)
+      return;
+    await deps.store.heartbeat.write(slot);
+    const work = await recentWork();
+    await checkWorktrees(work.cwds);
+    const sources = stringList(deps.settings.read('gear.heartbeat.sources'));
+    const servers = heartbeatServers(
+      parseJson(await deps.files.readText(`${deps.home}/.claude.json`)),
+      sources,
+    );
+    const names = Object.keys(servers);
+    if (names.length === 0 || work.lines.length === 0) return;
+    const since = new Date(Date.now() - RECENT_MS).toISOString();
+    const decisions = (await deps.decisions.list()).filter(
+      (record) => record.at >= since,
+    );
+    const text = await run(
+      'heartbeat',
+      'heartbeat',
+      heartbeatPrompt({ work: work.lines, decisions, sources: names }),
+      {
+        mcpServers: servers,
+        allowedTools: names.map((name) => `mcp__${name}`),
+      },
+    ).catch(() => undefined);
+    if (text === undefined || isQuietReply(text)) return;
+    await saveRecords(
+      upsertRecord(records, {
+        id: `heartbeat:${slot}`,
+        kind: 'notice',
+        topic: 'heartbeat',
+        at: Date.now(),
+        title: text.split('\n')[0]!.replace(/^[-*]\s*/, ''),
+        detail: text,
+        state: 'open',
+      }),
+    );
+  };
+
+  /** 맡길 일에 worktree 이름과 첫 입력 추천, 터미널은 사용자가 열기 */
+  const dispatch = async (text: string): Promise<void> => {
+    if (!enabled() || activity !== undefined) return;
+    const now = Date.now();
+    const reply = await run(
+      'dispatch',
+      'dispatch',
+      dispatchPrompt({ text, memory: memory.join('\n') }),
+    ).catch(() => '');
+    const { name, prompt } = parseDispatch(reply, text, now);
+    await saveRecords(
+      upsertRecord(records, {
+        id: `task:${now}`,
+        kind: 'task',
+        at: now,
+        title: text,
+        detail: prompt,
+        terminalName: name,
+        state: 'open',
+      }),
+    );
+  };
+
+  const timer = setInterval(() => void heartbeat(), HEARTBEAT_TICK_MS);
+
   const subscriptions = [
     deps.shift.onChange(() => void checkPlans()),
     vscode.window.onDidChangeWindowState(
@@ -439,6 +584,7 @@ export const createGear = (deps: GearDeps) => {
     compare,
     checkPlans,
     summarizeReverse,
+    dispatch,
     enabled,
     record: (id: string) => records.find((record) => record.id === id),
     closeRecord: (id: string) => setRecordState(id, 'closed'),
@@ -446,6 +592,7 @@ export const createGear = (deps: GearDeps) => {
     removeMemory: (index: number) =>
       setMemory(memory.filter((_line, at) => at !== index)),
     dispose: (): void => {
+      clearInterval(timer);
       for (const subscription of subscriptions) subscription.dispose();
     },
   };

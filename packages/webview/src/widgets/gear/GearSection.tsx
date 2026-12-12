@@ -90,11 +90,16 @@ const Records = ({ gear, kind }: { gear: GearCard; kind: GearRecordKind }) => {
         >
           <summary className={css(rowBox, { cursor: 'pointer' })}>
             <span className={css(ellipsis, { flex: '1' })}>{record.title}</span>
-            {record.sessionId !== undefined && (
+            {(record.kind === 'task' || record.sessionId !== undefined) && (
               <button
-                className={cx('codicon codicon-go-to-file', iconButton)}
-                aria-label="시프트 열기"
-                title="시프트 열기"
+                className={cx(
+                  `codicon codicon-${record.kind === 'task' ? 'terminal' : 'go-to-file'}`,
+                  iconButton,
+                )}
+                aria-label={
+                  record.kind === 'task' ? '터미널 열기' : '시프트 열기'
+                }
+                title={record.kind === 'task' ? '터미널 열기' : '시프트 열기'}
                 onClick={() =>
                   vscode.postMessage({ type: 'gearOpenRecord', id: record.id })
                 }
@@ -230,6 +235,15 @@ export const GearSection = ({ gear }: { gear: GearCard }) => {
             <Memory gear={gear} />
           ) : (
             <Records gear={gear} kind={tab} />
+          )}
+          {tab === 'task' && (
+            <LineInput
+              placeholder="맡길 일 (새 worktree 세션)"
+              disabled={gear.busy}
+              onSubmit={(text) =>
+                vscode.postMessage({ type: 'gearDispatch', text })
+              }
+            />
           )}
           <Chat gear={gear} />
           <span className={css({ color: 'fg.muted' })}>

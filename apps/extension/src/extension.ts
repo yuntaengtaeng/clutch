@@ -16,6 +16,7 @@ import {
 import { createReverseGit } from './adapters/node/reverseGit';
 import { createGearFiles } from './adapters/node/gearFiles';
 import { createGearRunner } from './adapters/node/gearRunner';
+import { mergedWorktrees } from './adapters/node/worktreeGit';
 import { createVscodeChoicePrompt } from './adapters/vscode/VscodeChoicePrompt';
 import { createVscodeLayoutGateway } from './adapters/vscode/VscodeLayoutGateway';
 import { createVscodeManualTerminalNames } from './adapters/vscode/VscodeManualTerminalNames';
@@ -64,6 +65,7 @@ import { createSessionMonitor } from './ui/sessions/sessionMonitor';
 import { createShiftTabs } from './ui/shift/shiftTabs';
 import { createReverse } from './ui/reverse/reverse';
 import { createGear } from './ui/gear/gear';
+import { createTaskTerminals } from './ui/gear/taskTerminals';
 import { COMMANDS } from './ui/commands';
 import { createStatusSummary } from './ui/statusSummary';
 import { PANEL_VIEW_ID, SHOW_CLUTCH_PANEL } from './ui/viewIds';
@@ -145,8 +147,15 @@ export const activate = (context: vscode.ExtensionContext): void => {
         title,
         status,
       })),
+    home: homedir(),
+    workspaceRoots: () =>
+      (vscode.workspace.workspaceFolders ?? []).map(
+        (folder) => folder.uri.fsPath,
+      ),
+    mergedWorktrees,
     onChange: () => void gearSection.postGear(),
   });
+  const taskTerminals = createTaskTerminals();
 
   const shiftTabs = createShiftTabs({
     extensionUri: context.extensionUri,
@@ -241,6 +250,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     post: panel.post,
     gear,
     openShift: shiftTabs.open,
+    openTask: taskTerminals.open,
   });
   const settingsSection = createSettingsSection({
     post: panel.post,
@@ -294,6 +304,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     sessions,
     shiftTabs,
     gear,
+    taskTerminals,
     ...reverse.disposables,
     shiftSource.onChange(() => {
       void sessions.refresh();

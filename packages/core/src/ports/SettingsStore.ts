@@ -12,6 +12,8 @@ export const SETTING_KEYS = [
   'gear.enabled',
   'gear.autoCompare',
   'gear.model',
+  'gear.heartbeat.hours',
+  'gear.heartbeat.sources',
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
