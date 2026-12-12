@@ -2,6 +2,12 @@ import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { isRecord } from '@clutch/core/isRecord';
+import {
+  isShiftReport,
+  isShiftReview,
+  type ShiftReport,
+  type ShiftReview,
+} from '@clutch/core/shift/forms';
 import type { PlanVersion } from '@clutch/core/shift/planVersions';
 
 /** 세션 상태 폴더(globalStorage/sessions) 옆의 시프트 폴더, 세션마다 하위 폴더 하나 */
@@ -9,6 +15,15 @@ export const shiftRootOf = (sessionStateDir: string): string =>
   path.join(sessionStateDir, '..', 'shift');
 
 const PLAN_FILE = /^plan\.v(\d+)\.json$/;
+const REVIEW_FILE = /^review\.r(\d+)\.json$/;
+
+const listNames = async (dir: string): Promise<string[]> => {
+  try {
+    return await readdir(dir);
+  } catch {
+    return [];
+  }
+};
 
 const readJson = async (file: string): Promise<unknown> => {
   try {
@@ -37,12 +52,7 @@ const isPlanVersion = (value: unknown): value is PlanVersion =>
 
 /** 판 번호 순서 */
 export const readPlans = async (dir: string): Promise<PlanVersion[]> => {
-  let names: string[];
-  try {
-    names = await readdir(dir);
-  } catch {
-    return [];
-  }
+  const names = await listNames(dir);
   const plans = await Promise.all(
     names
       .filter((name) => PLAN_FILE.test(name))
@@ -53,6 +63,48 @@ export const readPlans = async (dir: string): Promise<PlanVersion[]> => {
 
 export const writePlan = (dir: string, plan: PlanVersion): Promise<void> =>
   writeJsonAtomic(path.join(dir, `plan.v${plan.version}.json`), plan);
+
+/** 차수 순서, 차수가 없던 리뷰는 올라온 순서대로 번호 */
+export const readReviews = async (
+  dir: string,
+): Promise<(ShiftReview & { round: number })[]> => {
+  const names = (await listNames(dir))
+    .map((name) => REVIEW_FILE.exec(name))
+    .filter((match) => match !== null)
+    .map((match) => ({ name: match[0], round: Number(match[1]) }))
+    .sort((a, b) => a.round - b.round);
+  const reviews = await Promise.all(
+    names.map(async ({ name, round }) => {
+      const value = await readJson(path.join(dir, name));
+      return isShiftReview(value) ? { ...value, round } : undefined;
+    }),
+  );
+  return reviews.filter((review) => review !== undefined);
+};
+
+/** 같은 차수가 다시 오면 그 차수를 교체 */
+export const writeReview = async (
+  dir: string,
+  review: ShiftReview,
+): Promise<number> => {
+  const rounds = (await readReviews(dir)).map((item) => item.round);
+  const round = review.round ?? Math.max(0, ...rounds) + 1;
+  await writeJsonAtomic(path.join(dir, `review.r${round}.json`), {
+    ...review,
+    round,
+  });
+  return round;
+};
+
+export const readReport = async (
+  dir: string,
+): Promise<ShiftReport | undefined> => {
+  const value = await readJson(path.join(dir, 'report.json'));
+  return isShiftReport(value) ? value : undefined;
+};
+
+export const writeReport = (dir: string, report: ShiftReport): Promise<void> =>
+  writeJsonAtomic(path.join(dir, 'report.json'), report);
 
 export interface ShiftSessionInfo {
   sessionId: string;

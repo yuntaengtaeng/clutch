@@ -1,5 +1,7 @@
 /** 시프트 도구 3개의 입력 양식, 주석은 화면의 표시 위치만 기록 */
 
+import { isRecord } from '../isRecord';
+
 export interface ShiftPlan {
   /** 탭 제목 */
   title: string;
@@ -75,3 +77,23 @@ export interface ShiftReport {
   /** "프로젝트 리포트 열기" 링크 */
   reportPath?: string;
 }
+
+const hasTitle = (value: unknown): value is Record<string, unknown> =>
+  isRecord(value) && typeof value.title === 'string';
+
+/** 필수 칸(제목, 리뷰는 지적 목록)만 확인, 나머지 칸은 받은 그대로 */
+export const isShiftPlan = (value: unknown): value is ShiftPlan =>
+  hasTitle(value);
+
+export const isShiftReview = (value: unknown): value is ShiftReview =>
+  hasTitle(value) &&
+  Array.isArray(value.findings) &&
+  value.findings.every(
+    (item) =>
+      isRecord(item) &&
+      typeof item.id === 'string' &&
+      typeof item.title === 'string',
+  );
+
+export const isShiftReport = (value: unknown): value is ShiftReport =>
+  hasTitle(value);

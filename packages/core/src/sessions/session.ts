@@ -123,6 +123,26 @@ export const otherSessions = (
         b.updatedAt - a.updatedAt,
     );
 
+/**
+ * 어떤 프로세스(시프트 도구 서버)를 띄운 claude 세션. ancestors는 그 프로세스에서 가까운 조상부터,
+ * 기록의 pids(첫 값인 hook 자신 제외)와 가장 가까이 겹치는 세션, 같으면 최근 기록
+ */
+export const sessionOfAncestors = (
+  records: readonly SessionRecord[],
+  ancestors: readonly number[],
+): SessionRecord | undefined => {
+  const distance = (record: SessionRecord): number => {
+    const found = record.pids
+      .slice(1)
+      .map((pid) => ancestors.indexOf(pid))
+      .filter((index) => index >= 0);
+    return found.length === 0 ? Infinity : Math.min(...found);
+  };
+  return records
+    .filter((record) => distance(record) !== Infinity)
+    .sort((a, b) => distance(a) - distance(b) || b.updatedAt - a.updatedAt)[0];
+};
+
 /** 터미널마다 가장 최근 세션 하나, 입력 대기가 맨 위 */
 export const linkSessions = (
   records: readonly SessionRecord[],

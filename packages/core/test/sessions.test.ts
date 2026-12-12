@@ -5,6 +5,7 @@ import {
   cleanTitle,
   linkSessions,
   otherSessions,
+  sessionOfAncestors,
   statusForHookEvent,
   updateSeen,
   type SessionView,
@@ -93,6 +94,23 @@ describe('linkSessions', () => {
         folder: 'rn',
       },
     ]);
+  });
+});
+
+describe('sessionOfAncestors', () => {
+  it('claude 프로세스로 겹치는 세션, 같은 터미널의 지난 세션보다 우선', () => {
+    // 시프트 서버 -> claude(50) -> 터미널 셸(10)
+    const ancestors = [99, 50, 10, 1];
+    const found = sessionOfAncestors(
+      [
+        record({ sessionId: 'old', pids: [7, 8, 40, 10], updatedAt: 9 }),
+        record({ sessionId: 'now', pids: [7, 60, 50, 10], updatedAt: 2 }),
+        record({ sessionId: 'far', pids: [7, 70] }),
+      ],
+      ancestors,
+    );
+    expect(found?.sessionId).toBe('now');
+    expect(sessionOfAncestors([], ancestors)).toBeUndefined();
   });
 });
 

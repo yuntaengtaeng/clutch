@@ -30,6 +30,12 @@ const targets = [
     platform: 'node',
     format: 'cjs',
   },
+  {
+    entryPoints: ['src/mcp/clutchMcp.ts'],
+    outfile: 'dist/clutch-mcp.js',
+    platform: 'node',
+    format: 'cjs',
+  },
 ];
 
 const contexts = await Promise.all(

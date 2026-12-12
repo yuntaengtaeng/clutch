@@ -8,7 +8,6 @@ import {
   writePlan,
   writeSessionInfo,
 } from '../adapters/node/shiftFiles';
-import { runCommand } from '../adapters/node/runCommand';
 import { isRecord } from '@clutch/core/isRecord';
 import {
   statusForHookEvent,
@@ -18,44 +17,14 @@ import {
   applyPlanEvent,
   planEventFromHook,
 } from '@clutch/core/shift/planVersions';
-import { ancestorsOf, parseMsysParents, parseParentTable } from './processTree';
+import { ancestorPids } from './ancestorPids';
 
 /** Claude Code hook으로 실행, 인자로 받은 폴더에 세션별 상태 파일 기록. 어떤 오류도 Claude 동작을 막지 않도록 출력 없이 종료 */
-const MAX_DEPTH = 16;
 
 const readStdin = async (): Promise<string> => {
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
   return Buffer.concat(chunks).toString('utf8');
-};
-
-const readProcessTable = async (): Promise<Map<number, number>> =>
-  parseParentTable(
-    process.platform === 'win32'
-      ? await runCommand('powershell', [
-          '-NoProfile',
-          '-Command',
-          'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId)" }',
-        ])
-      : await runCommand('ps', ['-A', '-o', 'pid=', '-o', 'ppid=']),
-  );
-
-/** Git Bash에서 실행한 claude만 해당, ps가 없는 환경(PowerShell 등)은 빈 표 */
-const readMsysParents = async (): Promise<Map<number, number>> => {
-  if (process.platform !== 'win32') return new Map();
-  try {
-    return parseMsysParents(await runCommand('ps', ['-l']));
-  } catch {
-    return new Map();
-  }
-};
-
-const ancestorPids = async (start: number): Promise<number[]> => {
-  const [msys, windows] = await Promise.all([
-    readMsysParents(),
-    readProcessTable(),
-  ]);
-  return ancestorsOf(start, [msys, windows], MAX_DEPTH);
 };
 
 /** tool_input에 계획 본문이 없고 계획 파일 경로만 있으면 파일 내용 사용 */
