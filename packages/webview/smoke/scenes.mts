@@ -2,6 +2,7 @@ import type {
   FromSetup,
   FromWebview,
   OtherSessionCard,
+  PanelSettings,
   PanelState,
   SetupState,
   ToSetup,
@@ -148,6 +149,12 @@ const OTHERS: OtherSessionCard[] = [
   },
 ];
 
+const SETTINGS: PanelSettings = {
+  order: ['projects', 'sessions', 'deck', 'servers', 'mcp', 'environment'],
+  hidden: [],
+  notifyWaiting: true,
+};
+
 export const SCENES: Scene[] = [
   {
     name: 'panel-overview',
@@ -251,6 +258,85 @@ export const SCENES: Scene[] = [
       text: { summary: 'pitstop' },
       count: { '.session-card': 3, "summary [aria-label='입력 대기']": 1 },
       posted: [{ type: 'openSessionFolder', root: '/work/admin-web' }],
+    },
+  },
+  {
+    name: 'panel-order',
+    feature: '설정한 순서대로 섹션을 그리고 숨긴 섹션은 빠짐',
+    page: 'panel',
+    width: 360,
+    messages: [
+      { type: 'state', state: PANEL_STATE },
+      { type: 'mcp', servers: [] },
+      {
+        type: 'settings',
+        settings: {
+          ...SETTINGS,
+          order: [
+            'deck',
+            'projects',
+            'sessions',
+            'servers',
+            'mcp',
+            'environment',
+          ],
+          hidden: ['mcp'],
+        },
+      },
+    ],
+    expect: {
+      text: { 'section h2': '덱' },
+      count: { "::-p-xpath(//h2[text()='MCP'])": 0 },
+    },
+  },
+  {
+    name: 'settings-order',
+    feature:
+      '설정 > 패널에서 순서를 내리고 섹션을 숨기면 바뀐 설정 전체를 updateSettings로 전송',
+    page: 'panel',
+    width: 360,
+    messages: [
+      { type: 'state', state: PANEL_STATE },
+      { type: 'settings', settings: SETTINGS },
+    ],
+    clicks: [
+      '.settings-button',
+      '.settings-row::-p-text(패널)',
+      "[aria-label='프로젝트 아래로']",
+      "[aria-label='MCP 보이기']",
+    ],
+    expect: {
+      posted: [
+        {
+          type: 'updateSettings',
+          settings: {
+            ...SETTINGS,
+            order: [
+              'sessions',
+              'projects',
+              'deck',
+              'servers',
+              'mcp',
+              'environment',
+            ],
+          },
+        },
+        {
+          type: 'updateSettings',
+          settings: {
+            ...SETTINGS,
+            order: [
+              'sessions',
+              'projects',
+              'deck',
+              'servers',
+              'mcp',
+              'environment',
+            ],
+            hidden: ['mcp'],
+          },
+        },
+      ],
     },
   },
   {

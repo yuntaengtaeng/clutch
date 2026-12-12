@@ -33,6 +33,8 @@ export interface SessionMonitorDeps {
   terminals: TerminalGateway;
   files: Pick<FileReader, 'readText'>;
   isAlive: (pid: number) => boolean;
+  /** 입력 대기 알림 설정 */
+  notifyWaiting: () => boolean;
   onUpdate: (sessions: MonitoredSession[], others: OtherSession[]) => void;
 }
 
@@ -125,7 +127,13 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
       const becameWaiting =
         session.status === 'waiting' &&
         previous.get(session.sessionId)?.status !== 'waiting';
-      if (becameWaiting && !seen.has(session.sessionId)) void notify(session);
+      if (
+        becameWaiting &&
+        !seen.has(session.sessionId) &&
+        deps.notifyWaiting()
+      ) {
+        void notify(session);
+      }
     }
     publish();
   };

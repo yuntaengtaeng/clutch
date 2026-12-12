@@ -1,15 +1,19 @@
+import { PANEL_SECTIONS } from '@clutch/core/panel/panelLayout';
 import type {
   EnvGroupCard,
   McpCard,
   OtherSessionCard,
+  PanelSettings,
   PanelState,
   ServerCard,
   SessionCard,
   ToWebview,
 } from '@clutch/protocol';
-import { useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
+import { cx } from 'styled-system/css';
 
 import { useHostMessages, vscode } from '../../shared/api/host';
+import { iconButton } from '../../shared/ui/Section';
 import { DeckSection } from '../../widgets/deck/DeckSection';
 import { EnvironmentSection } from '../../widgets/environment/EnvironmentSection';
 import { McpSection } from '../../widgets/mcp/McpSection';
@@ -17,6 +21,7 @@ import { PanelHeader } from '../../widgets/panel-header/PanelHeader';
 import { ProjectsSection } from '../../widgets/projects/ProjectsSection';
 import { ServersSection } from '../../widgets/servers/ServersSection';
 import { SessionsSection } from '../../widgets/sessions/SessionsSection';
+import { SettingsView } from '../../widgets/settings/SettingsView';
 import { WaitingBanner } from '../../widgets/waiting-banner/WaitingBanner';
 
 const sendReady = () => vscode.postMessage({ type: 'ready' });
@@ -35,6 +40,8 @@ export const PanelPage = () => {
   }>();
   const [mcp, setMcp] = useState<McpCard[]>();
   const [environment, setEnvironment] = useState<EnvGroupCard[]>();
+  const [settings, setSettings] = useState<PanelSettings>();
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useHostMessages<ToWebview>((message) => {
     switch (message.type) {
@@ -57,6 +64,9 @@ export const PanelPage = () => {
       case 'environment':
         setEnvironment(message.groups);
         return;
+      case 'settings':
+        setSettings(message.settings);
+        return;
       default: {
         // 메시지 종류를 추가하고 처리를 빠뜨리면 컴파일 오류
         const unhandled: never = message;
@@ -65,26 +75,57 @@ export const PanelPage = () => {
     }
   }, sendReady);
 
+  const changeSettings = (next: PanelSettings): void => {
+    setSettings(next);
+    vscode.postMessage({ type: 'updateSettings', settings: next });
+  };
+
+  const sections: Record<PanelSettings['order'][number], ReactNode> = {
+    projects: state !== undefined && <ProjectsSection state={state} />,
+    sessions: sessions !== undefined && (
+      <SessionsSection
+        sessions={sessions.list}
+        others={sessions.others}
+        hooksInstalled={sessions.hooksInstalled}
+      />
+    ),
+    deck: state !== undefined && <DeckSection state={state} />,
+    servers: <ServersSection servers={servers.list} failed={servers.failed} />,
+    mcp: <McpSection servers={mcp} />,
+    environment: <EnvironmentSection groups={environment} />,
+  };
+
   return (
     <>
-      <PanelHeader />
+      <PanelHeader
+        action={
+          settings !== undefined && (
+            <button
+              // settings-button은 smoke 선택자
+              className={cx('settings-button codicon codicon-gear', iconButton)}
+              aria-label="설정"
+              title="설정"
+              onClick={() => setSettingsOpen(!settingsOpen)}
+            />
+          )
+        }
+      />
       {sessions !== undefined && (
         <WaitingBanner
           waiting={sessions.list.filter((session) => session.needsAnswer)}
         />
       )}
-      {state !== undefined && <ProjectsSection state={state} />}
-      {sessions !== undefined && (
-        <SessionsSection
-          sessions={sessions.list}
-          others={sessions.others}
-          hooksInstalled={sessions.hooksInstalled}
+      {settingsOpen && settings !== undefined ? (
+        <SettingsView
+          settings={settings}
+          onChange={changeSettings}
+          onClose={() => setSettingsOpen(false)}
         />
+      ) : (
+        (settings?.order ?? PANEL_SECTIONS)
+          .filter((key) => !settings?.hidden.includes(key))
+          .map((key) => <Fragment key={key}>{sections[key]}</Fragment>)
       )}
-      {state !== undefined && <DeckSection state={state} />}
-      <ServersSection servers={servers.list} failed={servers.failed} />
-      <McpSection servers={mcp} />
-      <EnvironmentSection groups={environment} />
     </>
   );
 };

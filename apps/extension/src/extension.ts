@@ -37,6 +37,10 @@ import { createProjectsDeckSection } from './ui/panel/sections/projectsDeck';
 import { createServersSection } from './ui/panel/sections/servers';
 import { createSessionsSection } from './ui/panel/sections/sessions';
 import {
+  createSettingsSection,
+  readPanelSettings,
+} from './ui/panel/sections/settings';
+import {
   hooksInstalled,
   installClaudeHooks,
   syncHookScript,
@@ -82,6 +86,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     terminals,
     files,
     isAlive: isProcessAlive,
+    notifyWaiting: () => readPanelSettings(settings).notifyWaiting,
     onUpdate: (views, others) => {
       summary.update({ sessions: views.length });
       void sessionsSection.postSessions(views, others);
@@ -152,8 +157,13 @@ export const activate = (context: vscode.ExtensionContext): void => {
     installHooks: () =>
       vscode.commands.executeCommand(COMMANDS.installClaudeHooks),
   });
+  const settingsSection = createSettingsSection({
+    post: panel.post,
+    settings,
+  });
   panel.register([
     projectsDeck,
+    settingsSection,
     sessionsSection,
     createServersSection({
       post: panel.post,
@@ -245,6 +255,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (!event.affectsConfiguration(SETTINGS_SECTION)) return;
       refreshDecks();
+      void settingsSection.postSettings();
     }),
     vscode.window.onDidChangeWindowState((state) => {
       if (state.focused) void projectsDeck.refresh();

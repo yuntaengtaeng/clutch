@@ -10,13 +10,15 @@ const title = css.raw({
   color: 'fg.muted',
 });
 
-const iconButton = css({
+/** 아이콘만 있는 작은 버튼 */
+export const iconButton = css({
   p: '1',
   borderWidth: 'none',
   borderRadius: 'md',
   bg: 'transparent',
   color: 'fg.muted',
   _hover: { bg: 'surface.hover', color: 'accent' },
+  _disabled: { opacity: 'disabled', cursor: 'not-allowed' },
 });
 
 export interface SectionAction {

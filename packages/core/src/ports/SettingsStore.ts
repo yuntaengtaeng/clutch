@@ -5,6 +5,9 @@ export const SETTING_KEYS = [
   'devices',
   'terminalNames',
   'ports.ignore',
+  'panel.order',
+  'panel.hidden',
+  'notify.waiting',
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 

@@ -340,6 +340,48 @@
             7000
           ],
           "description": "서버 목록에서 뺄 포트"
+        },
+        "clutch.panel.order": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "projects",
+              "sessions",
+              "deck",
+              "servers",
+              "mcp",
+              "environment"
+            ]
+          },
+          "default": [
+            "projects",
+            "sessions",
+            "deck",
+            "servers",
+            "mcp",
+            "environment"
+          ],
+          "description": "패널 섹션 순서. 빠진 섹션은 기본 순서대로 뒤에 붙음. 패널의 설정 화면에서 바꿈"
+        },
+        "clutch.panel.hidden": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "projects",
+              "sessions",
+              "deck",
+              "servers",
+              "mcp",
+              "environment"
+            ]
+          },
+          "default": [],
+          "description": "패널에서 숨길 섹션"
+        },
+        "clutch.notify.waiting": {
+          "type": "boolean",
+          "default": true,
+          "description": "Claude 세션이 입력 대기로 바뀌면 알림"
         }
       }
     }

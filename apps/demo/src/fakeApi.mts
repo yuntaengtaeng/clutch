@@ -2,6 +2,7 @@
 import type {
   FromSetup,
   FromWebview,
+  PanelSettings,
   ToSetup,
   ToWebview,
 } from '@clutch/protocol';
@@ -30,6 +31,11 @@ const later = (ms: number, run: () => void): void => {
 };
 
 let openId = '1';
+let settings: PanelSettings = {
+  order: ['projects', 'sessions', 'deck', 'servers', 'mcp', 'environment'],
+  hidden: [],
+  notifyWaiting: true,
+};
 let sessionList = sessions();
 let serverList = servers();
 
@@ -60,6 +66,7 @@ const panel = (message: FromWebview): void => {
       send({ type: 'servers', servers: serverList, failed: false });
       send({ type: 'mcp', servers: mcpServers() });
       send({ type: 'environment', groups: [] });
+      send({ type: 'settings', settings });
       return;
     case 'openProject': {
       const project = panelState(openId).projects.find(
@@ -115,6 +122,10 @@ const panel = (message: FromWebview): void => {
       return;
     case 'openFile':
       toast(`${message.path} 열기`);
+      return;
+    case 'updateSettings':
+      settings = message.settings;
+      send({ type: 'settings', settings });
       return;
     case 'installHooks':
       toast('~/.claude/settings.json에 hook 추가');

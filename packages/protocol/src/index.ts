@@ -1,4 +1,5 @@
 import type { McpSource } from '@clutch/core/mcp/mcpList';
+import type { PanelSectionKey } from '@clutch/core/panel/panelLayout';
 import type { McpStatus } from '@clutch/core/ports/McpStatusSource';
 import type { SessionStatus } from '@clutch/core/sessions/session';
 
@@ -74,6 +75,14 @@ export interface PanelState {
   folderName?: string;
 }
 
+/** 패널 안 설정 화면에서 고치는 값 */
+export interface PanelSettings {
+  order: PanelSectionKey[];
+  hidden: PanelSectionKey[];
+  /** 입력 대기로 바뀐 세션 알림 */
+  notifyWaiting: boolean;
+}
+
 /** 웹뷰 우클릭 메뉴 명령이 받는 인자 (data-vscode-context) */
 export interface ProjectMenuContext {
   webviewSection: 'project';
@@ -108,7 +117,8 @@ export type ToWebview =
   /** servers가 undefined면 읽는 중 */
   | { type: 'mcp'; servers: McpCard[] | undefined }
   /** groups가 undefined면 읽는 중 */
-  | { type: 'environment'; groups: EnvGroupCard[] | undefined };
+  | { type: 'environment'; groups: EnvGroupCard[] | undefined }
+  | { type: 'settings'; settings: PanelSettings };
 
 export type FromWebview =
   | { type: 'ready' }
@@ -125,7 +135,8 @@ export type FromWebview =
   | { type: 'openFile'; path: string }
   | { type: 'refreshEnvironment' }
   | { type: 'refreshMcp' }
-  | { type: 'installHooks' };
+  | { type: 'installHooks' }
+  | { type: 'updateSettings'; settings: PanelSettings };
 
 /** 덱 세팅하기 페이지(에디터 탭)의 토글 카드 */
 export interface SetupCard {

@@ -98,13 +98,15 @@ pnpm install:local
 }
 ```
 
-| 키                     | 내용                                                                                                                                                                                                                |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `clutch.categories`    | 프로젝트 카테고리 칩 목록                                                                                                                                                                                           |
-| `clutch.deck`          | 개인 덱 버튼. `type`은 `terminal`(`run`, `terminalName`), `command`(`command`, `args`), `open`(`path` 또는 `app`), `device`(`platform`: `ios`/`android`), `script`(`script`: package.json 스크립트 이름)            |
-| `clutch.devices`       | 기기 선택 목록 맨 위에 둘 종류와 기기 이름, 실행 명령(`iosCommand`, `androidCommand`, `${device}` 사용 가능). 명령이 없으면 package.json에서 이름에 플랫폼이 들어간 스크립트를 lockfile에 맞는 패키지 매니저로 실행 |
-| `clutch.terminalNames` | 명령 정규식과 붙일 이름. 위에서부터 처음 맞는 규칙 사용, 이름에 `${folder}` 사용 가능                                                                                                                               |
-| `clutch.ports.ignore`  | 서버 목록에서 뺄 포트                                                                                                                                                                                               |
+| 키                                          | 내용                                                                                                                                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clutch.categories`                         | 프로젝트 카테고리 칩 목록                                                                                                                                                                                           |
+| `clutch.deck`                               | 개인 덱 버튼. `type`은 `terminal`(`run`, `terminalName`), `command`(`command`, `args`), `open`(`path` 또는 `app`), `device`(`platform`: `ios`/`android`), `script`(`script`: package.json 스크립트 이름)            |
+| `clutch.devices`                            | 기기 선택 목록 맨 위에 둘 종류와 기기 이름, 실행 명령(`iosCommand`, `androidCommand`, `${device}` 사용 가능). 명령이 없으면 package.json에서 이름에 플랫폼이 들어간 스크립트를 lockfile에 맞는 패키지 매니저로 실행 |
+| `clutch.terminalNames`                      | 명령 정규식과 붙일 이름. 위에서부터 처음 맞는 규칙 사용, 이름에 `${folder}` 사용 가능                                                                                                                               |
+| `clutch.ports.ignore`                       | 서버 목록에서 뺄 포트                                                                                                                                                                                               |
+| `clutch.panel.order`, `clutch.panel.hidden` | 패널 섹션 순서와 숨길 섹션. 패널 머리의 ⚙ > 패널에서 바꿈                                                                                                                                                           |
+| `clutch.notify.waiting`                     | 세션이 입력 대기로 바뀌면 알림 (기본 켬)                                                                                                                                                                            |
 
 iOS 실행은 macOS에서만 동작하고, Windows에서는 버튼이 비활성으로 보입니다.
 
