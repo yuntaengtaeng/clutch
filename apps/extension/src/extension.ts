@@ -154,7 +154,11 @@ export const activate = (context: vscode.ExtensionContext): void => {
     mergedWorktrees,
     onChange: () => void gearSection.postGear(),
   });
-  const taskTerminals = createTaskTerminals();
+  const taskTerminals = createTaskTerminals({
+    shell: os.shell,
+    sessionTerminalIds: () =>
+      sessions.current().map((session) => session.terminalId),
+  });
 
   const shiftTabs = createShiftTabs({
     extensionUri: context.extensionUri,
