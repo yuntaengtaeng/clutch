@@ -118,13 +118,14 @@ pnpm demo        # 데모 페이지를 apps/demo/dist에 빌드
 pnpm demo:gif    # 데모를 녹화해 docs/demo.gif 갱신
 ```
 
-pnpm 워크스페이스입니다. 확장 호스트는 헥사고날 방식입니다.
+pnpm 워크스페이스입니다. 확장 호스트는 헥사고날, 웹뷰는 FSD 방식입니다.
 
 | 폴더                                                   | 역할                                                                                                                 |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
 | `packages/core`                                        | 순수 로직과 포트(인터페이스). `vscode`와 OS 명령을 직접 쓰지 않음                                                    |
 | `packages/protocol`                                    | 확장과 웹뷰가 주고받는 메시지 타입                                                                                   |
-| `packages/webview`                                     | 웹뷰 화면과 smoke                                                                                                    |
+| `packages/webview`                                     | 웹뷰 화면(React, Panda CSS)과 smoke. FSD 계층(`app`, `pages`, `widgets`, `features`, `entities`, `shared`)           |
+| `packages/design-token`                                | 색, 간격, 글자 크기 토큰과 Panda preset. 간격은 4의 배수만                                                           |
 | `apps/extension/src/adapters`                          | 포트 구현. 폴더 이름은 말을 거는 외부 시스템(`macos`, `windows`, `androidSdk`, `npm`, `node`, `vscode`, `claudeCli`) |
 | `apps/extension/src/composition`                       | OS별 어댑터 선택. `process.platform` 분기는 여기 한 곳                                                               |
 | `apps/extension/src/ui`                                | 명령과 웹뷰 패널. `panel/sections/`의 섹션이 맡은 메시지와 생명주기를 처리하고 `extension.ts`에서 등록               |

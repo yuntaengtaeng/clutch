@@ -6,7 +6,7 @@
 pnpm check
 ```
 
-typecheck, lint(ESLint, Stylelint), test(Vitest), build, prettier 순서로 돌고, 하나라도 실패하면 멈춥니다. push와 PR마다 CI(`.github/workflows/ci.yml`)가 ubuntu와 windows에서 같은 명령을 돌립니다.
+typecheck, lint(ESLint), test(Vitest), build, prettier 순서로 돌고, 하나라도 실패하면 멈춥니다. push와 PR마다 CI(`.github/workflows/ci.yml`)가 ubuntu와 windows에서 같은 명령을 돌립니다.
 
 ## 웹뷰 smoke
 
@@ -15,7 +15,7 @@ pnpm smoke              # 모든 장면
 pnpm smoke deck-run     # 장면 하나
 ```
 
-- 빌드한 `packages/webview/dist`의 패널(`panel.js`)과 덱 세팅하기(`setup.js`)를 확장과 같은 HTML(`packages/webview/src/html.ts`, CSP 포함)로 Chrome(headless)에 띄웁니다. `acquireVsCodeApi` 대신 넣은 가짜 API가 보낸 메시지를 기록하고, 준비 신호가 오면 장면의 메시지를 보냅니다.
+- 빌드한 `packages/webview/dist`의 패널(`panel.js`)과 덱 세팅하기(`setup.js`)를 확장과 같은 HTML(`packages/webview/src/shared/lib/html.ts`, CSP 포함)로 Chrome(headless)에 띄웁니다. `acquireVsCodeApi` 대신 넣은 가짜 API가 보낸 메시지를 기록하고, 준비 신호가 오면 장면의 메시지를 보냅니다.
 - 장면마다 화면 요소, 글자, 보낸 메시지를 확인하고, `.smoke/<장면>.png` 스크린샷을 남깁니다. 실패하면 종료 코드 1입니다.
 - Chrome은 설치된 것을 씁니다. 다른 위치에 있으면 `CHROME_PATH`로 지정합니다.
 - 확장 호스트 쪽(VS Code API 연결)은 확인하지 않습니다. 그쪽 로직은 core 단위 테스트가 맡고, 실제 동작은 아래 `pnpm dev:host`로 봅니다.
