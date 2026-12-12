@@ -1,8 +1,9 @@
 import type { FromSetup, FromWebview } from '@clutch/protocol';
+import { useEffect, useEffectEvent } from 'react';
 
 interface WebviewState {
   category?: string;
-  /** 사용자가 펼치거나 접은 그룹, 키는 foldGroup의 key */
+  /** 사용자가 펼치거나 접은 그룹, 키는 FoldGroup의 foldKey */
   folds?: Record<string, boolean>;
 }
 
@@ -26,3 +27,17 @@ export const vscode: VsCodeApi<FromWebview> = api;
 
 /** 덱 세팅하기 탭 웹뷰, 세팅 메시지만 전송 가능 */
 export const setupVscode: Pick<VsCodeApi<FromSetup>, 'postMessage'> = api;
+
+/** 확장 메시지 구독, 구독을 시작하면 준비 신호 한 번 전송 */
+export const useHostMessages = <Message>(
+  onMessage: (message: Message) => void,
+  sendReady: () => void,
+): void => {
+  const handle = useEffectEvent(onMessage);
+  useEffect(() => {
+    const listener = (event: MessageEvent<Message>) => handle(event.data);
+    window.addEventListener('message', listener);
+    sendReady();
+    return () => window.removeEventListener('message', listener);
+  }, [sendReady]);
+};

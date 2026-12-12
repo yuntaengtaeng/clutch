@@ -1,0 +1,22 @@
+@layer reset, base, tokens, recipes, utilities;
+
+@import '@vscode/codicons/dist/codicon.css';
+@import '../../styled-system/styles.css';
+
+/* VS Code가 웹뷰에 넣는 기본 body 스타일은 레이어 밖이라 body도 레이어 밖에 둠 */
+body {
+  padding: 0 var(--spacing-2) var(--spacing-3);
+  background: var(--colors-bg);
+  color: var(--colors-fg);
+  font-family: var(--fonts-vscode);
+  font-size: var(--font-sizes-sm);
+}
+
+/* 레이어 밖에 두면 컴포넌트의 글자 굵기와 색을 덮음 */
+@layer base {
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+}

@@ -1,4 +1,10 @@
 {
   "extends": "@clutch/typescript-config/web.json",
-  "include": ["src"]
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "paths": {
+      "styled-system/*": ["./styled-system/*"]
+    }
+  },
+  "include": ["src", "styled-system", "panda.config.ts"]
 }

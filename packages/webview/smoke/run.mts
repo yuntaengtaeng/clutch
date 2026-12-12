@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from 'node:util';
 import puppeteer, { type Browser } from 'puppeteer-core';
 
 import { findChrome } from './chrome.mts';
-import { webviewHtml } from '../src/html.ts';
+import { webviewHtml } from '../src/shared/lib/html.ts';
 import { SCENES, type Posted, type Scene } from './scenes.mts';
 
 const packageRoot = path.resolve(

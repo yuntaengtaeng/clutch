@@ -17,7 +17,7 @@ const webviewManifest = {
         Object.entries(result.metafile.outputs)
           .filter(([, output]) => output.entryPoint !== undefined)
           .map(([file, output]) => [
-            path.basename(output.entryPoint).replace(/\.ts$/, '.js'),
+            path.basename(output.entryPoint).replace(/\.tsx?$/, '.js'),
             path.basename(file),
           ]),
       );
@@ -32,7 +32,14 @@ const webviewManifest = {
 rmSync(WEBVIEW_DIR, { recursive: true, force: true });
 
 const context = await esbuild.context({
-  entryPoints: ['src/panel.ts', 'src/setup.ts', 'src/panel.css'],
+  entryPoints: ['src/app/panel.tsx', 'src/app/setup.tsx', 'src/app/panel.css'],
+  jsx: 'automatic',
+  define: {
+    'process.env.NODE_ENV': JSON.stringify(
+      watch ? 'development' : 'production',
+    ),
+  },
+  minify: !watch,
   outdir: WEBVIEW_DIR,
   platform: 'browser',
   format: 'iife',

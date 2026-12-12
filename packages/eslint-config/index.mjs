@@ -43,7 +43,13 @@ export { pathSyntax };
 /** 모든 패키지가 쓰는 공통 규칙 */
 export const base = [
   {
-    ignores: ['dist/**', 'node_modules/**', '*.vsix', '.turbo/**'],
+    ignores: [
+      'dist/**',
+      'node_modules/**',
+      '*.vsix',
+      '.turbo/**',
+      'styled-system/**',
+    ],
   },
   js.configs.recommended,
   tseslint.configs.recommended,
@@ -59,7 +65,7 @@ export const base = [
   },
   {
     // 타입 정보를 쓰는 규칙: 가장 가까운 tsconfig.json으로 타입 조회
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,tsx}'],
     languageOptions: { parserOptions: { projectService: true } },
     rules: {
       // 일부러 기다리지 않는 Promise는 void 표시
@@ -95,7 +101,7 @@ export const base = [
 
 /** import 순환과 중복 금지, zones는 패키지 안의 계층 경계 */
 export const importRules = (zones = []) => ({
-  files: ['src/**/*.ts'],
+  files: ['src/**/*.{ts,tsx}'],
   plugins: { 'import-x': importX },
   settings: {
     ...importX.flatConfigs.typescript.settings,

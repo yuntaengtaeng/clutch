@@ -1,0 +1,24 @@
+{
+  "name": "@clutch/design-token",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "test": "vitest run --dir test"
+  },
+  "dependencies": {
+    "@pandacss/dev": "catalog:"
+  },
+  "devDependencies": {
+    "@clutch/eslint-config": "workspace:*",
+    "@clutch/typescript-config": "workspace:*",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
