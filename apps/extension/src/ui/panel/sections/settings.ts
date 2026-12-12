@@ -1,5 +1,6 @@
 import { gearModels } from '@clutch/core/gear/gearSettings';
-import { heartbeatHours, stringList } from '@clutch/core/gear/heartbeat';
+import { heartbeatHours } from '@clutch/core/gear/heartbeat';
+import { stringList } from '@clutch/core/stringList';
 import { hiddenSections, panelOrder } from '@clutch/core/panel/panelLayout';
 import type { SettingsStore } from '@clutch/core/ports/SettingsStore';
 import type { PanelSettings } from '@clutch/protocol';

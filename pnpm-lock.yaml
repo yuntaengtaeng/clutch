@@ -110,6 +110,9 @@ importers:
 
   apps/demo:
     devDependencies:
+      '@clutch/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@clutch/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config

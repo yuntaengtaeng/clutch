@@ -1,4 +1,5 @@
 import { isRecord } from '../isRecord';
+import { stringList } from '../stringList';
 
 export interface Project {
   id: string;
@@ -19,10 +20,7 @@ const isProject = (value: unknown): value is Project =>
 export const parseProjects = (raw: unknown): Project[] =>
   Array.isArray(raw) ? raw.filter(isProject) : [];
 
-export const parseCategories = (raw: unknown): string[] =>
-  Array.isArray(raw)
-    ? raw.filter((item): item is string => typeof item === 'string')
-    : [];
+export const parseCategories = (raw: unknown): string[] => stringList(raw);
 
 export const filterByCategory = <T extends { category: string }>(
   projects: readonly T[],

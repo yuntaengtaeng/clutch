@@ -582,7 +582,7 @@ export const SCENES: Scene[] = [
   {
     name: 'gear-seen',
     feature:
-      '시트를 닫으면 그동안 보인 알림(계획 충돌 제외)을 gearSeen으로 닫기, 다녀오신 사이 알림은 기어 말투',
+      '시트를 닫으면 gearSeen 전송(닫을 알림은 확장이 고름, 계획 충돌 제외), 다녀오신 사이 알림은 기어 말투',
     page: 'panel',
     width: 360,
     messages: [
@@ -626,7 +626,7 @@ export const SCENES: Scene[] = [
     clicks: ['.gear-row', "button[title='닫기']"],
     expect: {
       text: { '.gear-row': '다녀오신 사이 1가지 있었어요' },
-      posted: [{ type: 'gearSeen', ids: ['catchUp:1'] }],
+      posted: [{ type: 'gearSeen' }],
     },
   },
   {

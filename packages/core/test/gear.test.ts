@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   closeConflicts,
+  closesWhenSeen,
+  mergeRecords,
   upsertRecord,
   type GearRecord,
 } from '../src/gear/records';
@@ -57,7 +59,7 @@ describe('gear runner', () => {
     );
     expect(reply).toEqual({
       text: '기록 없음',
-      usage: { inputTokens: 115, outputTokens: 7, costUsd: 0.002 },
+      usage: { inputTokens: 115, outputTokens: 7 },
       isError: false,
     });
     expect(parseGearOutput('Error: not logged in').isError).toBe(true);
@@ -115,6 +117,51 @@ describe('gear records, mood', () => {
     expect(
       upsertRecord([conflict], { ...conflict, title: '바뀜' }),
     ).toHaveLength(1);
+  });
+
+  it('다른 창 기록과 병합, 닫힘은 남기고 새 기록은 추가', () => {
+    const catchUp: GearRecord = {
+      id: 'u1',
+      kind: 'notice',
+      topic: 'catchUp',
+      at: 1,
+      title: '다녀오신 사이',
+      state: 'open',
+    };
+    const merged = mergeRecords(
+      [conflict, catchUp],
+      [
+        { ...conflict, state: 'closed' },
+        { ...catchUp, id: 'u2' },
+      ],
+      2,
+    );
+    expect(merged.map((record) => [record.id, record.state])).toEqual([
+      ['c1', 'closed'],
+      ['u2', 'open'],
+      ['u1', 'open'],
+    ]);
+    expect(
+      mergeRecords(
+        [{ ...conflict, at: 5 }],
+        [{ ...conflict, state: 'closed' }],
+        5,
+      )[0]!.state,
+    ).toBe('open');
+  });
+
+  it('30일 넘은 닫힌 기록은 정리', () => {
+    const day = 24 * 60 * 60_000;
+    const closed = { ...conflict, state: 'closed' as const };
+    expect(mergeRecords([closed], [], 1 + 31 * day)).toEqual([]);
+    expect(mergeRecords([closed], [], 1 + 29 * day)).toHaveLength(1);
+    expect(mergeRecords([conflict], [], 1 + 31 * day)).toHaveLength(1);
+  });
+
+  it('시트를 보고 닫으면 다녀오신 사이와 소식만 닫기', () => {
+    expect(closesWhenSeen(conflict)).toBe(false);
+    expect(closesWhenSeen({ ...conflict, topic: 'catchUp' })).toBe(true);
+    expect(closesWhenSeen({ ...conflict, topic: 'heartbeat' })).toBe(true);
   });
 
   it('일하는 중, 충돌, 조용함 순서', () => {

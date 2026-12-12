@@ -1,4 +1,12 @@
 /// <reference lib="dom" />
+import { gearModels } from '@clutch/core/gear/gearSettings';
+import { heartbeatHours } from '@clutch/core/gear/heartbeat';
+import {
+  closesWhenSeen,
+  isOpenNotice,
+  type GearRecord,
+} from '@clutch/core/gear/records';
+import { panelOrder } from '@clutch/core/panel/panelLayout';
 import type {
   ClaudeLinkState,
   FromSetup,
@@ -35,28 +43,14 @@ const later = (ms: number, run: () => void): void => {
 let openId = '1';
 let link: ClaudeLinkState = { hooks: true, mcp: true, allowTools: false };
 let settings: PanelSettings = {
-  order: [
-    'projects',
-    'gear',
-    'sessions',
-    'deck',
-    'servers',
-    'mcp',
-    'environment',
-  ],
+  order: panelOrder(undefined),
   hidden: [],
   notifyWaiting: true,
   reverseCodeLens: true,
   gearEnabled: true,
   gearAutoCompare: true,
-  gearModels: {
-    chat: 'haiku',
-    compare: 'sonnet',
-    reverse: 'haiku',
-    heartbeat: 'haiku',
-    dispatch: 'haiku',
-  },
-  heartbeatHours: [9, 11, 14, 16, 18],
+  gearModels: gearModels(undefined),
+  heartbeatHours: heartbeatHours(undefined),
   heartbeatSources: [],
 };
 let gear: GearCard = {
@@ -215,12 +209,15 @@ const panel = (message: FromWebview): void => {
       return;
     case 'gearCloseRecord':
     case 'gearSeen': {
-      const ids = message.type === 'gearSeen' ? message.ids : [message.id];
+      const closes = (record: GearRecord): boolean =>
+        message.type === 'gearSeen'
+          ? isOpenNotice(record) && closesWhenSeen(record)
+          : record.id === message.id;
       gear = {
         ...gear,
         openCount: 0,
         records: gear.records.map((record) =>
-          ids.includes(record.id) ? { ...record, state: 'closed' } : record,
+          closes(record) ? { ...record, state: 'closed' } : record,
         ),
       };
       sendGear();

@@ -55,6 +55,42 @@ export const closeConflicts = (
       : record,
   );
 
+/** 아직 확인하지 않은 알림 */
+export const isOpenNotice = (record: GearRecord): boolean =>
+  record.kind === 'notice' && record.state === 'open';
+
+/** 시트를 열어 본 뒤 닫으면 함께 닫는 알림 (다녀오신 사이, 소식), 계획 충돌은 제외 */
+export const closesWhenSeen = (record: GearRecord): boolean =>
+  record.topic === 'catchUp' || record.topic === 'heartbeat';
+
+/** 닫힌 기록을 남겨 두는 기간 */
+const CLOSED_KEEP_MS = 30 * 24 * 60 * 60_000;
+
+/**
+ * 다른 창이 쓴 파일 기록과 이 창 기록을 id로 병합, 30일 넘은 닫힌 기록은 제외
+ * 같은 id는 at이 새로운 쪽, at이 같으면 닫힌 쪽, 그래도 같으면 이 창 쪽 사용
+ */
+export const mergeRecords = (
+  mine: readonly GearRecord[],
+  theirs: readonly GearRecord[],
+  now: number,
+): GearRecord[] => {
+  const merged = new Map(theirs.map((record) => [record.id, record]));
+  for (const record of mine) {
+    const other = merged.get(record.id);
+    const keepOther =
+      other !== undefined &&
+      (other.at > record.at ||
+        (other.at === record.at &&
+          other.state === 'closed' &&
+          record.state === 'open'));
+    if (!keepOther) merged.set(record.id, record);
+  }
+  return [...merged.values()].filter(
+    (record) => record.state === 'open' || now - record.at <= CLOSED_KEEP_MS,
+  );
+};
+
 /** 열린 것 먼저, 그다음 최근 것부터 */
 export const sortRecords = (records: GearRecord[]): GearRecord[] =>
   [...records].sort(

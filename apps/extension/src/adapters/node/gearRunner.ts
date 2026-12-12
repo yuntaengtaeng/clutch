@@ -1,13 +1,10 @@
-import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { GEAR_RULES } from '@clutch/core/gear/prompts';
-import {
-  gearArgs,
-  parseGearOutput,
-  type GearRunOptions,
-} from '@clutch/core/gear/runner';
+import { gearArgs, parseGearOutput } from '@clutch/core/gear/runner';
 import type { GearRunner } from '@clutch/core/ports/GearStore';
 
 const TIMEOUT_MS = 180_000;
@@ -22,67 +19,68 @@ export const createGearRunner = (
   /** 자식 프로세스까지 종료 (Windows는 cmd /c 아래 claude 포함) */
   kill: (pid: number) => Promise<void>,
 ): GearRunner => {
-  const stop = (child: ChildProcess): void => {
-    if (child.pid !== undefined) void kill(child.pid).catch(() => undefined);
-  };
-  const prepare = async (
-    options: Omit<GearRunOptions, 'systemPromptFile' | 'settingsFile'>,
-    permissions?: { allow: string[]; deny: string[] },
-  ): Promise<{ file: string; args: string[] }> => {
+  const systemPromptFile = path.join(gearDir, 'rules.md');
+  let rulesReady: Promise<void> | undefined;
+  const writeRules = async (): Promise<void> => {
     await mkdir(gearDir, { recursive: true });
-    const systemPromptFile = path.join(gearDir, 'rules.md');
     await writeFile(systemPromptFile, GEAR_RULES);
-    const settingsFile =
-      permissions === undefined
-        ? undefined
-        : path.join(gearDir, 'settings.json');
-    if (settingsFile !== undefined) {
-      await writeFile(settingsFile, JSON.stringify({ permissions }));
-    }
-    const [file, ...prefix] = claude;
-    return {
-      file: file!,
-      args: [
-        ...prefix,
-        ...gearArgs({ ...options, systemPromptFile, settingsFile }),
-      ],
-    };
   };
-
-  const start = (file: string, args: string[], prompt: string) => {
-    const child = spawn(file, args, {
-      cwd: gearDir,
-      env: { ...process.env, CLUTCH_GEAR: '1' },
-      windowsHide: true,
-    });
-    child.stdin.end(prompt);
-    return child;
-  };
+  const [file, ...prefix] = claude;
 
   return {
     run: async (request) => {
-      const { file, args } = await prepare(
-        { model: request.model },
-        request.permissions,
-      );
-      const stdout = await new Promise<string>((resolve, reject) => {
-        const child = start(file, args, request.prompt);
-        const chunks: Buffer[] = [];
-        const timer = setTimeout(() => {
-          stop(child);
-          reject(new Error('기어 실행 시간 초과'));
-        }, TIMEOUT_MS);
-        child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
-        child.on('error', (error) => {
-          clearTimeout(timer);
-          reject(error);
+      rulesReady ??= writeRules();
+      await rulesReady;
+      /** 동시 실행이 서로의 권한을 덮어쓰지 않게 실행마다 따로 사용 */
+      const settingsFile =
+        request.permissions === undefined
+          ? undefined
+          : path.join(gearDir, `settings-${randomUUID()}.json`);
+      if (settingsFile !== undefined) {
+        await writeFile(
+          settingsFile,
+          JSON.stringify({ permissions: request.permissions }),
+        );
+      }
+      try {
+        const stdout = await new Promise<string>((resolve, reject) => {
+          const child = spawn(
+            file!,
+            [
+              ...prefix,
+              ...gearArgs({
+                model: request.model,
+                systemPromptFile,
+                settingsFile,
+              }),
+            ],
+            {
+              cwd: gearDir,
+              env: { ...process.env, CLUTCH_GEAR: '1' },
+              windowsHide: true,
+            },
+          );
+          child.stdin.end(request.prompt);
+          const chunks: Buffer[] = [];
+          const timer = setTimeout(() => {
+            if (child.pid !== undefined)
+              void kill(child.pid).catch(() => undefined);
+            reject(new Error('기어 실행 시간 초과'));
+          }, TIMEOUT_MS);
+          child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
+          child.on('error', (error) => {
+            clearTimeout(timer);
+            reject(error);
+          });
+          child.on('close', () => {
+            clearTimeout(timer);
+            resolve(Buffer.concat(chunks).toString('utf8'));
+          });
         });
-        child.on('close', () => {
-          clearTimeout(timer);
-          resolve(Buffer.concat(chunks).toString('utf8'));
-        });
-      });
-      return parseGearOutput(stdout);
+        return parseGearOutput(stdout);
+      } finally {
+        if (settingsFile !== undefined) await rm(settingsFile, { force: true });
+      }
     },
   };
 };

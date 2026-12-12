@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  heartbeatHours,
-  heartbeatSlot,
-  isQuietReply,
-  parseDispatch,
-  worktreeName,
-} from '../src/gear/heartbeat';
+import { parseDispatch, worktreeName } from '../src/gear/dispatch';
+import { heartbeatHours, heartbeatSlot } from '../src/gear/heartbeat';
+import { isQuietReply } from '../src/gear/prompts';
 
 describe('heartbeat', () => {
   it('설정한 시각에만 칸 이름', () => {
@@ -24,7 +20,9 @@ describe('heartbeat', () => {
     expect(isQuietReply('없음')).toBe(true);
     expect(isQuietReply('"없음".')).toBe(true);
     expect(isQuietReply('없음\n\nSlack에서 찾지 못했습니다.')).toBe(true);
+    expect(isQuietReply('기록 없음')).toBe(true);
     expect(isQuietReply('ZO-1 댓글: 없음 처리')).toBe(false);
+    expect(isQuietReply('부딪히는 곳은 안 보여요')).toBe(false);
   });
 });
 

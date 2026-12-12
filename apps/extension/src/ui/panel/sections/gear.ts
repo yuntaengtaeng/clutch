@@ -24,7 +24,7 @@ export const createGearSection = (deps: {
       },
       gearDispatch: ({ text }) => deps.gear.dispatch(text),
       gearCloseRecord: ({ id }) => deps.gear.closeRecords([id]),
-      gearSeen: ({ ids }) => deps.gear.closeRecords(ids),
+      gearSeen: () => deps.gear.closeSeen(),
       gearAddMemory: ({ text }) => deps.gear.addMemory(text),
       gearRemoveMemory: ({ index }) => deps.gear.removeMemory(index),
     },

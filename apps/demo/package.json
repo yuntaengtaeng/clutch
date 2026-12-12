@@ -10,6 +10,7 @@
     "lint:fix": "eslint . --fix"
   },
   "devDependencies": {
+    "@clutch/core": "workspace:*",
     "@clutch/eslint-config": "workspace:*",
     "@clutch/typescript-config": "workspace:*",
     "eslint": "catalog:",

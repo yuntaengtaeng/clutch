@@ -36,7 +36,6 @@ export const gearArgs = (options: GearRunOptions): string[] => [
 export interface GearUsage {
   inputTokens: number;
   outputTokens: number;
-  costUsd?: number;
 }
 
 export interface GearReply {
@@ -70,9 +69,6 @@ export const parseGearOutput = (stdout: string): GearReply => {
         count(usage.cache_read_input_tokens) +
         count(usage.cache_creation_input_tokens),
       outputTokens: count(usage.output_tokens),
-      ...(typeof result.total_cost_usd === 'number' && {
-        costUsd: result.total_cost_usd,
-      }),
     },
     isError: result.is_error === true || result.subtype !== 'success',
   };

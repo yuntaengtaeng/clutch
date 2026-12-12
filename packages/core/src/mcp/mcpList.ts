@@ -3,6 +3,7 @@ import { parseJson } from '../parseJson';
 import { normalizePath } from '../paths';
 import type { FileReader } from '../ports/FileReader';
 import type { McpStatus, McpStatusSource } from '../ports/McpStatusSource';
+import { stringList } from '../stringList';
 
 export type McpSource = 'user' | 'local' | 'project' | 'connector' | 'plugin';
 
@@ -29,11 +30,6 @@ const samePath = (a: string, b: string): boolean =>
 
 const serverNames = (raw: unknown): string[] =>
   isRecord(raw) && isRecord(raw.mcpServers) ? Object.keys(raw.mcpServers) : [];
-
-const stringList = (value: unknown): string[] =>
-  Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
-    : [];
 
 export interface McpInputs {
   claudeJson: unknown;

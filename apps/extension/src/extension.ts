@@ -47,7 +47,6 @@ import { createClaudeLinkSection } from './ui/panel/sections/claudeLink';
 import { createGearSection } from './ui/panel/sections/gear';
 import { createEnvironmentSection } from './ui/panel/sections/environment';
 import { createMcpSection } from './ui/panel/sections/mcp';
-import { loadMcpRows } from '@clutch/core/mcp/mcpList';
 import { createOpenFileSection } from './ui/panel/sections/openFile';
 import { createProjectsDeckSection } from './ui/panel/sections/projectsDeck';
 import { createServersSection } from './ui/panel/sections/servers';
@@ -141,20 +140,11 @@ export const activate = (context: vscode.ExtensionContext): void => {
     decisions,
     shift: shiftSource,
     files,
-    sessions: () =>
-      sessions.current().map(({ sessionId, title, status }) => ({
-        sessionId,
-        title,
-        status,
-      })),
+    sessions: sessions.current,
+    // 커넥터까지 담긴 CLI 목록만 사용, 설정 파일만으로는 커넥터가 차단에서 빠지기 때문
     mcpServers: async () =>
-      (
-        await loadMcpRows(
-          { files, home: homedir(), cli: os.mcpStatus },
-          undefined,
-        )
-      ).map((row) =>
-        row.source === 'connector' ? `claude.ai ${row.name}` : row.name,
+      (await os.mcpStatus.list(undefined).catch(() => undefined))?.map(
+        (server) => server.name,
       ),
     onChange: () => void gearSection.postGear(),
   });
@@ -312,6 +302,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     shiftSource.onChange(() => {
       void sessions.refresh();
       shiftTabs.refreshAll();
+      void gear.checkPlans();
     }),
     vscode.commands.registerCommand(COMMANDS.shiftOpen, (sessionId?: string) =>
       sessionId === undefined

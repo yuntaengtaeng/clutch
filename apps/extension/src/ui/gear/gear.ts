@@ -1,23 +1,29 @@
 import * as vscode from 'vscode';
 
+import { dispatchPrompt, parseDispatch } from '@clutch/core/gear/dispatch';
 import { gearModels } from '@clutch/core/gear/gearSettings';
 import {
-  dispatchPrompt,
   heartbeatHours,
   heartbeatPrompt,
   heartbeatSlot,
-  isQuietReply,
-  parseDispatch,
-  stringList,
 } from '@clutch/core/gear/heartbeat';
-import { MOOD_LABELS, moodOf, type GearActivity } from '@clutch/core/gear/mood';
+import {
+  MOOD_LABELS,
+  moodOf,
+  type GearActivity,
+  type GearMood,
+} from '@clutch/core/gear/mood';
 import {
   chatPrompt,
   comparePrompt,
+  isQuietReply,
   reverseSummaryPrompt,
 } from '@clutch/core/gear/prompts';
 import {
   closeConflicts,
+  closesWhenSeen,
+  isOpenNotice,
+  mergeRecords,
   sortRecords,
   upsertRecord,
   type GearRecord,
@@ -25,7 +31,11 @@ import {
 import { relatedToPlan } from '@clutch/core/gear/relatedDecisions';
 import type { GearJob } from '@clutch/core/gear/runner';
 import { serverPermissions } from '@clutch/core/gear/toolAccess';
-import { todayUsage, usageText } from '@clutch/core/gear/usage';
+import {
+  todayUsage,
+  usageText,
+  type UsageEntry,
+} from '@clutch/core/gear/usage';
 import { locateGit } from '@clutch/core/git/gitLocation';
 import type { FileReader } from '@clutch/core/ports/FileReader';
 import type {
@@ -38,16 +48,17 @@ import type { DecisionStore } from '@clutch/core/ports/ReverseSource';
 import type { SettingsStore } from '@clutch/core/ports/SettingsStore';
 import type { ShiftSource } from '@clutch/core/ports/ShiftSource';
 import { decisionKey } from '@clutch/core/reverse/decisions';
-import { folderName, type SessionStatus } from '@clutch/core/sessions/session';
+import {
+  folderName,
+  type SessionStatus,
+  type SessionView,
+} from '@clutch/core/sessions/session';
 import { planText, planTitle } from '@clutch/core/shift/planVersions';
+import { stringList } from '@clutch/core/stringList';
 import type { GearCard } from '@clutch/protocol';
 
 /** 기어가 보는 이 창의 세션 */
-export interface GearSession {
-  sessionId: string;
-  title: string;
-  status: SessionStatus;
-}
+export type GearSession = Pick<SessionView, 'sessionId' | 'title' | 'status'>;
 
 export interface GearDeps {
   store: GearStore;
@@ -56,9 +67,9 @@ export interface GearDeps {
   decisions: DecisionStore;
   shift: ShiftSource;
   files: Pick<FileReader, 'readText'>;
-  sessions: () => GearSession[];
-  /** 내 MCP 서버와 커넥터 이름(커넥터는 claude.ai 붙인 이름), 고르지 않은 곳 차단에 사용 */
-  mcpServers: () => Promise<string[]>;
+  sessions: () => readonly GearSession[];
+  /** 내 MCP 서버와 커넥터 이름(커넥터는 claude.ai 붙인 이름), 고르지 않은 곳 차단에 사용, 목록을 못 얻으면 undefined */
+  mcpServers: () => Promise<string[] | undefined>;
   onChange: () => void;
 }
 
@@ -88,74 +99,83 @@ const STATUS_CHANGE: Record<SessionStatus, string> = {
 };
 
 /** 세션별 상태와 시프트 항목 수, 따라잡기 비교용 */
-type Snapshot = Map<string, { title: string; status: string; shift: string }>;
+type Snapshot = Map<
+  string,
+  { title: string; status: SessionStatus; shift: string }
+>;
 
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
 /** 지난 일을 기억하고 옆에서 챙기는 기어, 모델을 쓰는 일은 쓴 토큰을 기록 */
 export const createGear = (deps: GearDeps) => {
-  let activity: GearActivity | undefined;
+  /** 실행 중인 일 목록, 같은 일 중복 가능 */
+  const running: GearActivity[] = [];
+  const activity = (): GearActivity | undefined => running.at(-1);
   let records: GearRecord[] = [];
   let chat: ChatEntry[] = [];
   let memory: string[] = [];
-  let usage = '';
+  /** 오늘 쓴 토큰 기록 */
+  let usage: UsageEntry[] = [];
   let lastFailedAt = 0;
   let lastNoRecordAt = 0;
   let returnedAt = 0;
   let away: { at: number; snapshot: Snapshot } | undefined;
   let checking = false;
+  let recheck = false;
 
   const enabled = (): boolean => deps.settings.read('gear.enabled') !== false;
   const models = () => gearModels(deps.settings.read('gear.model'));
 
-  const refreshUsage = async (): Promise<void> => {
-    usage = usageText(todayUsage(await deps.store.usage.list(), Date.now()));
-  };
-
   const load = async (): Promise<void> => {
-    [records, chat, memory] = await Promise.all([
+    let entries: UsageEntry[];
+    [records, chat, memory, entries] = await Promise.all([
       deps.store.records.list(),
       deps.store.chat.list(),
       deps.store.memory.read(),
+      deps.store.usage.list(),
     ]);
-    await refreshUsage();
+    const today = new Date().toDateString();
+    usage = entries.filter(
+      (entry) => new Date(entry.at).toDateString() === today,
+    );
     deps.onChange();
   };
 
+  /** 다른 창이 그 사이 쓴 기록과 병합해 저장 */
   const saveRecords = async (next: GearRecord[]): Promise<void> => {
-    records = next;
-    await deps.store.records.replace(next);
+    records = mergeRecords(next, await deps.store.records.list(), Date.now());
+    await deps.store.records.replace(records);
     deps.onChange();
   };
 
   /** 모델을 쓰는 일 하나, 실패는 진땀 얼굴로 */
   const run = async (
     job: GearJob,
-    doing: GearActivity,
     prompt: string,
     tools: Pick<GearRunRequest, 'permissions'> = {},
   ): Promise<string> => {
-    activity = doing;
+    running.push(job);
     deps.onChange();
     const model = models()[job];
     try {
       const reply = await deps.runner.run({ job, model, prompt, ...tools });
-      await deps.store.usage.append({
+      const entry: UsageEntry = {
         at: Date.now(),
         job,
         model,
         inputTokens: reply.usage.inputTokens,
         outputTokens: reply.usage.outputTokens,
-      });
-      await refreshUsage();
+      };
+      usage = [...usage, entry];
+      await deps.store.usage.append(entry);
       if (reply.isError) throw new Error(reply.text || '기어 실행 실패');
       return reply.text;
     } catch (error) {
       lastFailedAt = Date.now();
       throw error;
     } finally {
-      activity = undefined;
+      running.splice(running.indexOf(job), 1);
       deps.onChange();
     }
   };
@@ -167,21 +187,16 @@ export const createGear = (deps: GearDeps) => {
   };
 
   const send = async (text: string): Promise<void> => {
-    if (!enabled() || activity !== undefined) return;
+    if (!enabled() || activity() !== undefined) return;
     const history = chat.slice(-CHAT_CONTEXT);
     await addChat({ at: Date.now(), role: 'user', text });
     let answer: string;
     try {
       answer = await run(
         'chat',
-        'chat',
         chatPrompt({
           memory: memory.join('\n'),
-          notices: records
-            .filter(
-              (record) => record.kind === 'notice' && record.state === 'open',
-            )
-            .map((record) => record.title),
+          notices: records.filter(isOpenNotice).map((record) => record.title),
           history,
           message: text,
         }),
@@ -202,18 +217,22 @@ export const createGear = (deps: GearDeps) => {
     const title = planTitle(plan) ?? '계획';
     const text = await run(
       'compare',
-      'compare',
       comparePrompt({
         title,
         planText: planText(plan),
         decisions: note.related,
       }),
     );
+    const quiet = isQuietReply(text);
     await deps.shift.saveNote(sessionId, {
       ...note,
-      opinion: { text, model: models().compare, at: Date.now() },
+      opinion: {
+        text: quiet ? '부딪히는 곳은 안 보여요' : text,
+        model: models().compare,
+        at: Date.now(),
+      },
     });
-    if (/안 보여요/.test(text)) return;
+    if (quiet) return;
     await saveRecords(
       upsertRecord(records, {
         id: `conflict:${sessionId}:${version}`,
@@ -234,7 +253,11 @@ export const createGear = (deps: GearDeps) => {
    * 새 판이 오거나 승인되면 그 전 충돌 알림을 닫고, 승인된 판에서 본 결정은 다음 판에서 제외
    */
   const checkPlans = async (): Promise<void> => {
-    if (!enabled() || checking) return;
+    if (!enabled()) return;
+    if (checking) {
+      recheck = true;
+      return;
+    }
     checking = true;
     try {
       const [ids, checks, decisions] = await Promise.all([
@@ -254,7 +277,7 @@ export const createGear = (deps: GearDeps) => {
           sessionId,
           latest.status === 'pending' ? latest.version - 1 : latest.version,
         );
-        const check = checks[sessionId] ?? { version: 0, settled: [] };
+        let check = checks[sessionId] ?? { version: 0, settled: [] };
         if (latest.status === 'approved') {
           const seen = (
             snapshot.notes.find((note) => note.version === latest.version)
@@ -262,12 +285,13 @@ export const createGear = (deps: GearDeps) => {
           ).map(decisionKey);
           const settled = [...new Set([...check.settled, ...seen])];
           if (settled.length !== check.settled.length) {
-            checks[sessionId] = { ...check, settled };
+            check = { ...check, settled };
+            checks[sessionId] = check;
             checksChanged = true;
           }
         }
         if (latest.version <= check.version) continue;
-        checks[sessionId] = { ...checks[sessionId]!, version: latest.version };
+        checks[sessionId] = { ...check, version: latest.version };
         checksChanged = true;
         if (latest.status !== 'pending' || snapshot.cwd === undefined) continue;
         const repo =
@@ -296,6 +320,10 @@ export const createGear = (deps: GearDeps) => {
       }
     } finally {
       checking = false;
+    }
+    if (recheck) {
+      recheck = false;
+      await checkPlans();
     }
   };
 
@@ -337,9 +365,7 @@ export const createGear = (deps: GearDeps) => {
       const before = left.snapshot.get(sessionId);
       const changes: string[] = [];
       if (before?.status !== item.status)
-        changes.push(
-          `${item.title} 세션이 ${STATUS_CHANGE[item.status as SessionStatus]}`,
-        );
+        changes.push(`${item.title} 세션이 ${STATUS_CHANGE[item.status]}`);
       if (before !== undefined && before.shift !== item.shift)
         changes.push(`${item.title} 시프트에 새 항목이 올라왔어요`);
       return changes;
@@ -366,12 +392,8 @@ export const createGear = (deps: GearDeps) => {
   ): Promise<string | undefined> => {
     if (!enabled()) return undefined;
     try {
-      const text = await run(
-        'reverse',
-        'reverse',
-        reverseSummaryPrompt(evidence),
-      );
-      if (/기록 없음/.test(text)) {
+      const text = await run('reverse', reverseSummaryPrompt(evidence));
+      if (isQuietReply(text)) {
         lastNoRecordAt = Date.now();
         deps.onChange();
         return undefined;
@@ -392,14 +414,26 @@ export const createGear = (deps: GearDeps) => {
     }
   };
 
+  /** 기어 줄의 한 문장, 일하는 중, 충돌, 실패, 열린 알림 순 */
+  const lineOf = (
+    mood: GearMood,
+    conflicts: GearRecord[],
+    open: GearRecord[],
+  ): string => {
+    const doing = activity();
+    if (doing !== undefined) return ACTIVITY_LINES[doing];
+    if (conflicts[0] !== undefined) return conflicts[0].title;
+    if (mood === 'sweating') return '연결 실패, claude 로그인을 확인해 주세요';
+    if (open[0] !== undefined) return open[0].title;
+    return mood === 'sleeping' ? '조용히 지켜보는 중' : '지켜보는 중';
+  };
+
   const card = (): GearCard => {
     const now = Date.now();
-    const open = records.filter(
-      (record) => record.kind === 'notice' && record.state === 'open',
-    );
+    const open = records.filter(isOpenNotice);
     const conflicts = open.filter((record) => record.topic === 'conflict');
     const mood = moodOf({
-      activity,
+      activity: activity(),
       openConflicts: conflicts.length,
       openNotices: open.length - conflicts.length,
       justReturned: now - returnedAt < HELLO_MS,
@@ -409,25 +443,17 @@ export const createGear = (deps: GearDeps) => {
         .sessions()
         .filter((session) => session.status !== 'done').length,
     });
-    const line =
-      activity !== undefined
-        ? ACTIVITY_LINES[activity]
-        : (conflicts[0]?.title ??
-          (mood === 'sweating'
-            ? '연결 실패, claude 로그인을 확인해 주세요'
-            : (open[0]?.title ??
-              (mood === 'sleeping' ? '조용히 지켜보는 중' : '지켜보는 중'))));
     return {
       enabled: enabled(),
       mood,
       moodLabel: MOOD_LABELS[mood],
-      line,
+      line: lineOf(mood, conflicts, open),
       openCount: open.length,
-      busy: activity !== undefined,
+      busy: activity() !== undefined,
       records: sortRecords(records).slice(0, CHAT_SHOWN),
       memory,
       chat: chat.slice(-CHAT_SHOWN),
-      usageToday: usage,
+      usageToday: usageText(todayUsage(usage, now)),
     };
   };
 
@@ -436,6 +462,14 @@ export const createGear = (deps: GearDeps) => {
       records.map((record) =>
         ids.includes(record.id) ? { ...record, state: 'closed' } : record,
       ),
+    );
+
+  /** 시트를 열어 본 뒤 닫을 때, 본 것으로 닫는 알림 */
+  const closeSeen = () =>
+    closeRecords(
+      records
+        .filter((record) => isOpenNotice(record) && closesWhenSeen(record))
+        .map((record) => record.id),
     );
 
   const setMemory = async (lines: string[]): Promise<void> => {
@@ -468,7 +502,7 @@ export const createGear = (deps: GearDeps) => {
 
   /** 정한 시각마다 한 번, 여러 창 중 먼저 잡은 창만 실행 */
   const heartbeat = async (): Promise<void> => {
-    if (!enabled() || activity !== undefined) return;
+    if (!enabled() || activity() !== undefined) return;
     const slot = heartbeatSlot(
       Date.now(),
       heartbeatHours(deps.settings.read('gear.heartbeat.hours')),
@@ -479,13 +513,14 @@ export const createGear = (deps: GearDeps) => {
     const work = await recentWork();
     const sources = stringList(deps.settings.read('gear.heartbeat.sources'));
     if (sources.length === 0 || work.length === 0) return;
-    const permissions = serverPermissions(sources, await deps.mcpServers());
+    const servers = await deps.mcpServers();
+    if (servers === undefined) return;
+    const permissions = serverPermissions(sources, servers);
     const since = new Date(Date.now() - RECENT_MS).toISOString();
     const decisions = (await deps.decisions.list()).filter(
       (record) => record.at >= since,
     );
     const text = await run(
-      'heartbeat',
       'heartbeat',
       heartbeatPrompt({ work: work, decisions, sources }),
       { permissions },
@@ -506,10 +541,9 @@ export const createGear = (deps: GearDeps) => {
 
   /** 맡길 일에 worktree 이름과 첫 입력 추천, 터미널은 사용자가 열기 */
   const dispatch = async (text: string): Promise<void> => {
-    if (!enabled() || activity !== undefined) return;
+    if (!enabled() || activity() !== undefined) return;
     const now = Date.now();
     const reply = await run(
-      'dispatch',
       'dispatch',
       dispatchPrompt({ text, memory: memory.join('\n') }),
     ).catch(() => '');
@@ -529,12 +563,9 @@ export const createGear = (deps: GearDeps) => {
 
   const timer = setInterval(() => void heartbeat(), HEARTBEAT_TICK_MS);
 
-  const subscriptions = [
-    deps.shift.onChange(() => void checkPlans()),
-    vscode.window.onDidChangeWindowState(
-      (state) => void onWindowState(state.focused),
-    ),
-  ];
+  const subscription = vscode.window.onDidChangeWindowState(
+    (state) => void onWindowState(state.focused),
+  );
 
   return {
     load,
@@ -547,12 +578,13 @@ export const createGear = (deps: GearDeps) => {
     enabled,
     record: (id: string) => records.find((record) => record.id === id),
     closeRecords,
+    closeSeen,
     addMemory: (text: string) => setMemory([...memory, text]),
     removeMemory: (index: number) =>
       setMemory(memory.filter((_line, at) => at !== index)),
     dispose: (): void => {
       clearInterval(timer);
-      for (const subscription of subscriptions) subscription.dispose();
+      subscription.dispose();
     },
   };
 };
