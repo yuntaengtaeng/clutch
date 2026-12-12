@@ -13,4 +13,9 @@ export const COMMANDS = {
   deckRemove: 'clutch.deck.remove',
   deckSetup: 'clutch.deck.setup',
   shiftOpen: 'clutch.shift.open',
+  reverseAsk: 'clutch.reverse.ask',
+  reverseClose: 'clutch.reverse.close',
+  reverseSaveDecision: 'clutch.reverse.saveDecision',
+  reverseExport: 'clutch.reverse.export',
+  reverseImport: 'clutch.reverse.import',
 } as const;

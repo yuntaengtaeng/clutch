@@ -156,6 +156,7 @@ const SETTINGS: PanelSettings = {
   order: ['projects', 'sessions', 'deck', 'servers', 'mcp', 'environment'],
   hidden: [],
   notifyWaiting: true,
+  reverseCodeLens: true,
 };
 
 const SHIFT_STATE: ShiftState = {

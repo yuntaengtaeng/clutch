@@ -34,15 +34,18 @@ const readJson = async (file: string): Promise<unknown> => {
 };
 
 /** 같은 파일을 여러 hook이 동시에 써도 반쯤 쓴 내용을 읽지 않도록 임시 파일에 쓰고 이름 변경 */
-export const writeJsonAtomic = async (
+export const writeTextAtomic = async (
   file: string,
-  value: unknown,
+  text: string,
 ): Promise<void> => {
   await mkdir(path.dirname(file), { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
-  await writeFile(temp, JSON.stringify(value, null, 2));
+  await writeFile(temp, text);
   await rename(temp, file);
 };
+
+export const writeJsonAtomic = (file: string, value: unknown): Promise<void> =>
+  writeTextAtomic(file, JSON.stringify(value, null, 2));
 
 const isPlanVersion = (value: unknown): value is PlanVersion =>
   isRecord(value) &&

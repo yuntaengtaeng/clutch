@@ -87,6 +87,8 @@ export interface PanelSettings {
   hidden: PanelSectionKey[];
   /** 입력 대기로 바뀐 세션 알림 */
   notifyWaiting: boolean;
+  /** 결정 기록이 있는 곳 위 R 리버스 CodeLens */
+  reverseCodeLens: boolean;
 }
 
 /** Claude 설정에 Clutch가 넣은 것 */

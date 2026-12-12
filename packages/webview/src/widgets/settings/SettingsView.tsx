@@ -17,12 +17,13 @@ const SECTION_NAMES: Record<PanelSectionKey, string> = {
   environment: '환경',
 };
 
-type Page = 'home' | 'panel' | 'notify' | 'claude';
+type Page = 'home' | 'panel' | 'notify' | 'reverse' | 'claude';
 
 const PAGE_TITLES: Record<Page, string> = {
   home: '설정',
   panel: '패널',
   notify: '알림',
+  reverse: '리버스',
   claude: 'Claude 연결',
 };
 
@@ -154,6 +155,11 @@ export const SettingsView = ({
           onClick={() => setPage('notify')}
         />
         <NavRow
+          label="리버스"
+          summary={`CodeLens ${settings.reverseCodeLens ? '켬' : '끔'}`}
+          onClick={() => setPage('reverse')}
+        />
+        <NavRow
           label="Claude 연결"
           summary={linkSummary(link)}
           onClick={() => setPage('claude')}
@@ -220,6 +226,17 @@ export const SettingsView = ({
         </div>
       );
     }),
+    reverse: (
+      <ToggleRow
+        title="CodeLens"
+        detail="결정 기록이 있는 파일과 심볼 위에 R 리버스 표시"
+        label="리버스 CodeLens"
+        checked={settings.reverseCodeLens}
+        onChange={(reverseCodeLens) =>
+          onChange({ ...settings, reverseCodeLens })
+        }
+      />
+    ),
     notify: (
       <ToggleRow
         title="입력 대기"

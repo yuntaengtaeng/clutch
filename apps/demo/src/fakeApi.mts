@@ -37,6 +37,7 @@ let settings: PanelSettings = {
   order: ['projects', 'sessions', 'deck', 'servers', 'mcp', 'environment'],
   hidden: [],
   notifyWaiting: true,
+  reverseCodeLens: true,
 };
 let sessionList = sessions();
 let serverList = servers();

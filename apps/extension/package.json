@@ -105,9 +105,62 @@
         "command": "clutch.shift.open",
         "title": "시프트 열기",
         "category": "Clutch"
+      },
+      {
+        "command": "clutch.reverse.ask",
+        "title": "R 리버스: 이 줄은 왜 이렇게 됐나",
+        "category": "Clutch"
+      },
+      {
+        "command": "clutch.reverse.close",
+        "title": "닫기",
+        "icon": "$(close)",
+        "category": "Clutch"
+      },
+      {
+        "command": "clutch.reverse.saveDecision",
+        "title": "결정으로 저장",
+        "category": "Clutch"
+      },
+      {
+        "command": "clutch.reverse.export",
+        "title": "결정 기록 내보내기",
+        "category": "Clutch"
+      },
+      {
+        "command": "clutch.reverse.import",
+        "title": "결정 기록 가져오기",
+        "category": "Clutch"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "clutch.reverse.ask",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "when": "editorTextFocus"
       }
     ],
     "menus": {
+      "editor/context": [
+        {
+          "command": "clutch.reverse.ask",
+          "when": "resourceScheme == file",
+          "group": "navigation@90"
+        },
+        {
+          "command": "clutch.reverse.saveDecision",
+          "when": "resourceScheme == file",
+          "group": "navigation@91"
+        }
+      ],
+      "comments/commentThread/title": [
+        {
+          "command": "clutch.reverse.close",
+          "when": "commentController == clutch.reverse",
+          "group": "inline"
+        }
+      ],
       "webview/context": [
         {
           "command": "clutch.project.rename",
@@ -161,6 +214,10 @@
         },
         {
           "command": "clutch.deck.remove",
+          "when": "false"
+        },
+        {
+          "command": "clutch.reverse.close",
           "when": "false"
         }
       ]
@@ -387,6 +444,11 @@
           "type": "boolean",
           "default": true,
           "description": "Claude 세션이 입력 대기로 바뀌면 알림"
+        },
+        "clutch.reverse.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "결정 기록이 있는 파일과 심볼 위에 R 리버스 CodeLens 표시"
         }
       }
     }

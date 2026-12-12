@@ -1,6 +1,11 @@
 import { readFile, rm } from 'node:fs/promises';
+import { userInfo } from 'node:os';
 import path from 'node:path';
 
+import {
+  createDecisionFile,
+  decisionFileOf,
+} from '../adapters/node/decisionFile';
 import { readSessionRecord } from '../adapters/node/NodeSessionSource';
 import {
   readLatestPlan,
@@ -9,7 +14,10 @@ import {
   writePlan,
   writeSessionInfo,
 } from '../adapters/node/shiftFiles';
+import { folderName } from '@clutch/core/sessions/session';
+import { locateGit } from '@clutch/core/git/gitLocation';
 import { isRecord } from '@clutch/core/isRecord';
+import { decisionsFromPlan } from '@clutch/core/reverse/decisions';
 import {
   statusForHookEvent,
   type SessionRecord,
@@ -17,6 +25,8 @@ import {
 import {
   applyPlanEvent,
   planEventFromHook,
+  planTitle,
+  type PlanVersion,
 } from '@clutch/core/shift/planVersions';
 import { ancestorPids } from './ancestorPids';
 
@@ -48,6 +58,25 @@ const withPlanText = async (
   }
 };
 
+const readText = (file: string): Promise<string | undefined> =>
+  readFile(file, 'utf8').catch(() => undefined);
+
+/** 승인된 판의 결정 사항을 리버스 결정 기록에 추가 */
+const recordDecisions = async (
+  stateDir: string,
+  cwd: string,
+  version: PlanVersion,
+): Promise<void> => {
+  const place = await locateGit(cwd, { readText });
+  await createDecisionFile(decisionFileOf(stateDir)).append(
+    decisionsFromPlan(version, {
+      author: userInfo().username,
+      repo: place?.project ?? folderName(cwd),
+      title: planTitle(version) ?? '계획',
+    }),
+  );
+};
+
 /** 계획 모드의 계획을 시프트 판으로 저장하고 승인, 고침 표시 */
 const recordPlan = async (
   stateDir: string,
@@ -63,6 +92,9 @@ const recordPlan = async (
     await writeSessionInfo(dir, { sessionId, cwd: input.cwd });
   }
   await writePlan(dir, changed);
+  if (changed.status === 'approved' && typeof input.cwd === 'string') {
+    await recordDecisions(stateDir, input.cwd, changed);
+  }
 };
 
 const main = async (): Promise<void> => {

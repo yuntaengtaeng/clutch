@@ -12,6 +12,7 @@ export const readPanelSettings = (settings: SettingsStore): PanelSettings => ({
   order: panelOrder(settings.read('panel.order')),
   hidden: hiddenSections(settings.read('panel.hidden')),
   notifyWaiting: settings.read('notify.waiting') !== false,
+  reverseCodeLens: settings.read('reverse.codeLens') !== false,
 });
 
 /** 패널 안 설정 화면, 값은 VS Code 사용자 설정에 저장 */
@@ -34,6 +35,12 @@ export const createSettingsSection = (deps: SettingsSectionDeps) => {
         }
         if (before.notifyWaiting !== settings.notifyWaiting) {
           await deps.settings.write('notify.waiting', settings.notifyWaiting);
+        }
+        if (before.reverseCodeLens !== settings.reverseCodeLens) {
+          await deps.settings.write(
+            'reverse.codeLens',
+            settings.reverseCodeLens,
+          );
         }
       },
     },

@@ -9,6 +9,11 @@ import { createNodeSessionSource } from './adapters/node/NodeSessionSource';
 import { createNodeShiftSource } from './adapters/node/NodeShiftSource';
 import { createGitDiff } from './adapters/node/gitDiff';
 import { shiftRootOf } from './adapters/node/shiftFiles';
+import {
+  createDecisionFile,
+  decisionFileOf,
+} from './adapters/node/decisionFile';
+import { createReverseGit } from './adapters/node/reverseGit';
 import { createVscodeChoicePrompt } from './adapters/vscode/VscodeChoicePrompt';
 import { createVscodeLayoutGateway } from './adapters/vscode/VscodeLayoutGateway';
 import { createVscodeManualTerminalNames } from './adapters/vscode/VscodeManualTerminalNames';
@@ -54,6 +59,7 @@ import {
 } from './ui/sessions/installClaudeHooks';
 import { createSessionMonitor } from './ui/sessions/sessionMonitor';
 import { createShiftTabs } from './ui/shift/shiftTabs';
+import { createReverse } from './ui/reverse/reverse';
 import { COMMANDS } from './ui/commands';
 import { createStatusSummary } from './ui/statusSummary';
 import { PANEL_VIEW_ID, SHOW_CLUTCH_PANEL } from './ui/viewIds';
@@ -125,6 +131,15 @@ export const activate = (context: vscode.ExtensionContext): void => {
     files,
     linked: sessions.current,
     showTerminal: sessions.show,
+  });
+
+  const reverse = createReverse({
+    source: createReverseGit(),
+    decisions: createDecisionFile(
+      decisionFileOf(hookDeps.sessionStateDir.fsPath),
+    ),
+    files,
+    settings,
   });
 
   const projects = createProjectActions({
@@ -247,6 +262,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     }),
     sessions,
     shiftTabs,
+    ...reverse.disposables,
     shiftSource.onChange(() => {
       void sessions.refresh();
       shiftTabs.refreshAll();
@@ -307,6 +323,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (!event.affectsConfiguration(SETTINGS_SECTION)) return;
       refreshDecks();
+      reverse.refreshLenses();
       void settingsSection.postSettings();
     }),
     vscode.window.onDidChangeWindowState((state) => {

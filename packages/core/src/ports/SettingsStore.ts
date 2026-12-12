@@ -8,6 +8,7 @@ export const SETTING_KEYS = [
   'panel.order',
   'panel.hidden',
   'notify.waiting',
+  'reverse.codeLens',
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
