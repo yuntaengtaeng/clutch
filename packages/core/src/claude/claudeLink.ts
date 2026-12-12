@@ -3,8 +3,12 @@ import { isRecord } from '../isRecord';
 /** ~/.claude.json mcpServers의 시프트 도구 서버 이름, 도구 이름은 mcp__clutch__shift_plan 형식 */
 export const MCP_SERVER_NAME = 'clutch';
 
-/** 시프트 도구를 묻지 않고 허용하는 권한 규칙, 서버 이름만 쓰면 그 서버의 모든 도구 */
-export const ALLOW_RULE = `mcp__${MCP_SERVER_NAME}`;
+/** 서버 하나의 모든 도구 권한 규칙, 도구 이름 앞부분은 "claude.ai Slack" -> claude_ai_Slack */
+export const mcpRule = (server: string): string =>
+  `mcp__${server.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+
+/** 시프트 도구를 묻지 않고 허용하는 권한 규칙 */
+export const ALLOW_RULE = mcpRule(MCP_SERVER_NAME);
 
 export const MCP_SCRIPT_NAME = 'clutch-mcp.js';
 

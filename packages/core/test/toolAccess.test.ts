@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { serverKey, serverPermissions } from '../src/gear/toolAccess';
+import { mcpRule } from '../src/claude/claudeLink';
+import { serverPermissions } from '../src/gear/toolAccess';
 
 describe('serverPermissions', () => {
   it('서버 이름은 도구 이름 앞부분으로', () => {
-    expect(serverKey('claude.ai Atlassian MCP')).toBe(
-      'claude_ai_Atlassian_MCP',
+    expect(mcpRule('claude.ai Atlassian MCP')).toBe(
+      'mcp__claude_ai_Atlassian_MCP',
     );
   });
 

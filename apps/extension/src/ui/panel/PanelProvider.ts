@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import * as vscode from 'vscode';
 
+import { messageOf } from '@clutch/core/messageOf';
 import type { FromWebview } from '@clutch/protocol';
 import type {
   MessageHandlers,
@@ -36,6 +37,45 @@ export const renderWebviewHtml = (
     cssHref: asset('panel.css').toString(),
     scriptSrc: asset(script).toString(),
   });
+};
+
+/** 받은 메시지 처리, 실패하면 오류 알림 */
+export const receiveMessages = <Message>(
+  webview: vscode.Webview,
+  handle: (message: Message) => Promise<void>,
+): vscode.Disposable =>
+  webview.onDidReceiveMessage(async (message: Message) => {
+    try {
+      await handle(message);
+    } catch (error) {
+      void vscode.window.showErrorMessage(messageOf(error));
+    }
+  });
+
+/** dist/webview의 script를 그리는 에디터 탭 */
+export const createWebviewTab = <Message>(
+  extensionUri: vscode.Uri,
+  tab: { viewType: string; title: string; script: string },
+  handle: (message: Message) => Promise<void>,
+): vscode.WebviewPanel => {
+  const panel = vscode.window.createWebviewPanel(
+    tab.viewType,
+    tab.title,
+    vscode.ViewColumn.Active,
+    {
+      enableScripts: true,
+      localResourceRoots: [
+        vscode.Uri.joinPath(extensionUri, 'dist', 'webview'),
+      ],
+    },
+  );
+  panel.webview.html = renderWebviewHtml(
+    panel.webview,
+    extensionUri,
+    tab.script,
+  );
+  receiveMessages(panel.webview, handle);
+  return panel;
 };
 
 /** 웹뷰를 만들고 메시지와 생명주기를 등록된 섹션에 나눠 주는 일만 담당 */
@@ -87,15 +127,7 @@ export const createPanelProvider = (extensionUri: vscode.Uri) => {
         extensionUri,
         'panel.js',
       );
-      webviewView.webview.onDidReceiveMessage(async (message: FromWebview) => {
-        try {
-          await handleMessage(message);
-        } catch (error) {
-          void vscode.window.showErrorMessage(
-            error instanceof Error ? error.message : String(error),
-          );
-        }
-      });
+      receiveMessages(webviewView.webview, handleMessage);
       webviewView.onDidChangeVisibility(() => {
         for (const section of sections) {
           section.onVisibilityChange?.(webviewView.visible);

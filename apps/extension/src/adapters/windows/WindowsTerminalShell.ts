@@ -1,7 +1,7 @@
-import { access } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { TerminalShell } from '@clutch/core/ports/TerminalShell';
+import { exists } from '../node/NodeFileReader';
 import { runCommand } from '../node/runCommand';
 
 /** npm이 설치한 .ps1 명령(claude, pnpm 등)을 실행할 수 있는 실행 정책 */
@@ -22,15 +22,6 @@ const readExecutionPolicy = async (): Promise<string | undefined> => {
     return output.trim();
   } catch {
     return undefined;
-  }
-};
-
-const exists = async (file: string): Promise<boolean> => {
-  try {
-    await access(file);
-    return true;
-  } catch {
-    return false;
   }
 };
 

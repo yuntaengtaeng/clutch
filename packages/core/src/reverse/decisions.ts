@@ -1,4 +1,5 @@
 import { isRecord } from '../isRecord';
+import { parseJson } from '../parseJson';
 import { normalizePath } from '../paths';
 import type { PlanVersion } from '../shift/planVersions';
 
@@ -36,13 +37,8 @@ const isDecisionRecord = (value: unknown): value is DecisionRecord =>
 /** 깨진 줄은 제외 */
 export const parseDecisions = (text: string): DecisionRecord[] =>
   text.split('\n').flatMap((line) => {
-    if (line.trim() === '') return [];
-    try {
-      const value: unknown = JSON.parse(line);
-      return isDecisionRecord(value) ? [value] : [];
-    } catch {
-      return [];
-    }
+    const value = parseJson(line);
+    return isDecisionRecord(value) ? [value] : [];
   });
 
 export const serializeDecisions = (records: DecisionRecord[]): string =>

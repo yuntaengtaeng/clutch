@@ -14,43 +14,60 @@ const BASE_REFS = [
 /** 변경 탭이 그리는 diff 최대 크기 */
 const MAX_PATCH_BYTES = 16 * 1024 * 1024;
 
+/** 한글 경로를 8진수 이스케이프 없이 그대로 출력 */
 const git = (cwd: string, args: string[]): Promise<string> =>
-  runCommand('git', args, { cwd, maxBuffer: MAX_PATCH_BYTES });
+  runCommand('git', ['-c', 'core.quotePath=false', ...args], {
+    cwd,
+    maxBuffer: MAX_PATCH_BYTES,
+  });
 
-/** 기본 브랜치와 갈라진 커밋, 찾지 못하면 HEAD */
-const baseOf = async (cwd: string): Promise<string> => {
-  for (const ref of BASE_REFS) {
-    try {
-      return (await git(cwd, ['merge-base', 'HEAD', ref])).trim();
-    } catch {
-      // 없는 브랜치면 다음 후보
+export const createGitDiff = (): GitDiffSource => {
+  /** 폴더마다 지난번에 찾은 기본 브랜치, 다음 조회는 이것부터 */
+  const baseRefs = new Map<string, string>();
+
+  /** 기본 브랜치와 갈라진 커밋, 찾지 못하면 HEAD */
+  const baseOf = async (cwd: string): Promise<string> => {
+    const known = baseRefs.get(cwd);
+    const refs =
+      known === undefined
+        ? BASE_REFS
+        : [known, ...BASE_REFS.filter((ref) => ref !== known)];
+    for (const ref of refs) {
+      try {
+        const base = (await git(cwd, ['merge-base', 'HEAD', ref])).trim();
+        baseRefs.set(cwd, ref);
+        return base;
+      } catch {
+        // 없는 브랜치면 다음 후보
+      }
     }
-  }
-  return 'HEAD';
+    return 'HEAD';
+  };
+
+  const diffFromBase = async (cwd: string, args: string[]): Promise<string> =>
+    git(cwd, ['diff', ...args, await baseOf(cwd)]);
+
+  return {
+    numstat: async (cwd) => {
+      try {
+        return parseNumstat(await diffFromBase(cwd, ['--numstat']));
+      } catch {
+        return undefined;
+      }
+    },
+    patch: async (cwd) => {
+      try {
+        const [patch, untracked] = await Promise.all([
+          diffFromBase(cwd, []),
+          git(cwd, ['ls-files', '--others', '--exclude-standard']),
+        ]);
+        return {
+          patch,
+          untracked: untracked.split('\n').filter((line) => line !== ''),
+        };
+      } catch {
+        return undefined;
+      }
+    },
+  };
 };
-
-export const createGitDiff = (): GitDiffSource => ({
-  numstat: async (cwd) => {
-    try {
-      return parseNumstat(
-        await git(cwd, ['diff', '--numstat', await baseOf(cwd)]),
-      );
-    } catch {
-      return undefined;
-    }
-  },
-  patch: async (cwd) => {
-    try {
-      const [patch, untracked] = await Promise.all([
-        git(cwd, ['diff', await baseOf(cwd)]),
-        git(cwd, ['ls-files', '--others', '--exclude-standard']),
-      ]);
-      return {
-        patch,
-        untracked: untracked.split('\n').filter((line) => line !== ''),
-      };
-    } catch {
-      return undefined;
-    }
-  },
-});

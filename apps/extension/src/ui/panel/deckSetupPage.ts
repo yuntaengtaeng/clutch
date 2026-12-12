@@ -1,4 +1,4 @@
-import * as vscode from 'vscode';
+import type * as vscode from 'vscode';
 
 import type { DeckStores, ProjectDeck } from '@clutch/core/deck/deckStores';
 import {
@@ -21,7 +21,7 @@ import type {
   SetupState,
   ToSetup,
 } from '@clutch/protocol';
-import { renderWebviewHtml } from './PanelProvider';
+import { createWebviewTab } from './PanelProvider';
 
 export interface DeckSetupPageDeps {
   extensionUri: vscode.Uri;
@@ -148,31 +148,15 @@ export const createDeckSetupPage = (deps: DeckSetupPageDeps) => {
       void refresh();
       return;
     }
-    panel = vscode.window.createWebviewPanel(
-      'clutch.deckSetup',
-      'Clutch: 덱 세팅하기',
-      vscode.ViewColumn.Active,
-      {
-        enableScripts: true,
-        localResourceRoots: [
-          vscode.Uri.joinPath(deps.extensionUri, 'dist', 'webview'),
-        ],
-      },
-    );
-    panel.webview.html = renderWebviewHtml(
-      panel.webview,
+    panel = createWebviewTab(
       deps.extensionUri,
-      'setup.js',
+      {
+        viewType: 'clutch.deckSetup',
+        title: 'Clutch: 덱 세팅하기',
+        script: 'setup.js',
+      },
+      handle,
     );
-    panel.webview.onDidReceiveMessage(async (message: FromSetup) => {
-      try {
-        await handle(message);
-      } catch (error) {
-        void vscode.window.showErrorMessage(
-          error instanceof Error ? error.message : String(error),
-        );
-      }
-    });
     panel.onDidDispose(() => {
       panel = undefined;
       // 어떤 방법으로 닫아도 처음 설치 시 자동 표시는 한 번만

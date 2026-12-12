@@ -2,14 +2,11 @@ import type { EnvGroupCard } from '@clutch/protocol';
 import { css } from 'styled-system/css';
 
 import { FoldGroup } from '../../features/fold-group/FoldGroup';
-import { vscode } from '../../shared/api/host';
+import { openFile, vscode } from '../../shared/api/host';
 import { FileRow } from '../../shared/ui/FileRow';
 import { Section } from '../../shared/ui/Section';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { ellipsis, list } from '../../shared/ui/styles';
-
-const openFile = (path: string) =>
-  vscode.postMessage({ type: 'openFile', path });
 
 export const EnvironmentSection = ({
   groups,

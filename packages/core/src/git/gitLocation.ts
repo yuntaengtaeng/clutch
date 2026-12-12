@@ -49,3 +49,9 @@ export const locateGit = async (
   }
   return undefined;
 };
+
+/** 저장소 이름, 저장소가 아니면 폴더 이름 */
+export const projectNameOf = async (
+  dir: string,
+  files: Pick<FileReader, 'readText'>,
+): Promise<string> => (await locateGit(dir, files))?.project ?? folderName(dir);

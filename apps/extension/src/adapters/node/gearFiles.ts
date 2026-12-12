@@ -1,42 +1,27 @@
-import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { isGearRecord } from '@clutch/core/gear/records';
 import { isUsageEntry } from '@clutch/core/gear/usage';
 import { isRecord } from '@clutch/core/isRecord';
+import { parseJson } from '@clutch/core/parseJson';
 import type {
   ChatEntry,
   GearStore,
   PlanCheck,
 } from '@clutch/core/ports/GearStore';
-import { writeTextAtomic } from './shiftFiles';
-
-const readText = async (file: string): Promise<string> => {
-  try {
-    return await readFile(file, 'utf8');
-  } catch {
-    return '';
-  }
-};
+import { appendText, readJson, readText, writeTextAtomic } from './jsonFiles';
 
 const readLines = async <T>(
   file: string,
   valid: (value: unknown) => value is T,
 ): Promise<T[]> =>
   (await readText(file)).split('\n').flatMap((line) => {
-    if (line.trim() === '') return [];
-    try {
-      const value: unknown = JSON.parse(line);
-      return valid(value) ? [value] : [];
-    } catch {
-      return [];
-    }
+    const value = parseJson(line);
+    return valid(value) ? [value] : [];
   });
 
-const appendLine = async (file: string, value: unknown): Promise<void> => {
-  await mkdir(path.dirname(file), { recursive: true });
-  await appendFile(file, `${JSON.stringify(value)}\n`);
-};
+const appendLine = (file: string, value: unknown): Promise<void> =>
+  appendText(file, `${JSON.stringify(value)}\n`);
 
 const isChatEntry = (value: unknown): value is ChatEntry =>
   isRecord(value) &&
@@ -85,14 +70,8 @@ export const createGearFiles = (dir: string): GearStore => {
     },
     checks: {
       read: async () => {
-        try {
-          const value: unknown = JSON.parse(
-            await readText(file('checks.json')),
-          );
-          return isChecks(value) ? value : {};
-        } catch {
-          return {};
-        }
+        const value = await readJson(file('checks.json'));
+        return isChecks(value) ? value : {};
       },
       write: (checks) =>
         writeTextAtomic(file('checks.json'), JSON.stringify(checks, null, 2)),

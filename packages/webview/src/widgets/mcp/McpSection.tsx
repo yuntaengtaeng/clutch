@@ -4,15 +4,12 @@ import { css } from 'styled-system/css';
 
 import { MCP_STATUS_LABELS, sourceLabel } from '../../entities/mcp/mcp';
 import { FoldGroup } from '../../features/fold-group/FoldGroup';
-import { vscode } from '../../shared/api/host';
+import { openFile, vscode } from '../../shared/api/host';
 import { FileRow } from '../../shared/ui/FileRow';
 import { Section } from '../../shared/ui/Section';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusPill } from '../../shared/ui/StatusPill';
 import { ellipsis, emptyText, list } from '../../shared/ui/styles';
-
-const openFile = (path: string) =>
-  vscode.postMessage({ type: 'openFile', path });
 
 const McpRow = ({ server }: { server: McpCard }) => (
   <FileRow file={server.file} onOpen={openFile}>

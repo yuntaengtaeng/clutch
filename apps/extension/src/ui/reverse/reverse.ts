@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import { locateGit } from '@clutch/core/git/gitLocation';
+import { projectNameOf } from '@clutch/core/git/gitLocation';
 import type { FileReader } from '@clutch/core/ports/FileReader';
 import type {
   DecisionStore,
@@ -20,7 +20,6 @@ import {
   historyMarkdown,
   isEmptyHistory,
 } from '@clutch/core/reverse/lineHistory';
-import { folderName } from '@clutch/core/sessions/session';
 import { COMMANDS } from '../commands';
 
 export interface ReverseDeps {
@@ -56,10 +55,8 @@ export const createReverse = (deps: ReverseDeps) => {
   const threads = new Set<vscode.CommentThread>();
   const lensChanged = new vscode.EventEmitter<void>();
 
-  const repoOf = async (filePath: string): Promise<string> => {
-    const dir = path.dirname(filePath);
-    return (await locateGit(dir, deps.files))?.project ?? folderName(dir);
-  };
+  const repoOf = (filePath: string): Promise<string> =>
+    projectNameOf(path.dirname(filePath), deps.files);
 
   const closeAt = (uri: vscode.Uri, line: number): void => {
     for (const thread of threads) {

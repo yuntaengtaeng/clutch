@@ -33,6 +33,10 @@ export const setupVscode: Pick<VsCodeApi<FromSetup>, 'postMessage'> = api;
 /** 시프트 탭 웹뷰, 시프트 메시지만 전송 가능 */
 export const shiftVscode: Pick<VsCodeApi<FromShift>, 'postMessage'> = api;
 
+/** 패널에서 파일을 에디터로 열기 */
+export const openFile = (path: string): void =>
+  vscode.postMessage({ type: 'openFile', path });
+
 /** 확장 메시지 구독, 구독을 시작하면 준비 신호 한 번 전송 */
 export const useHostMessages = <Message>(
   onMessage: (message: Message) => void,

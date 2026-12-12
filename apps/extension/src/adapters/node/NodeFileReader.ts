@@ -2,15 +2,17 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 
 import type { FileReader } from '@clutch/core/ports/FileReader';
 
+export const exists = async (path: string): Promise<boolean> => {
+  try {
+    await stat(path);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export const createNodeFileReader = (): FileReader => ({
-  exists: async (path) => {
-    try {
-      await stat(path);
-      return true;
-    } catch {
-      return false;
-    }
-  },
+  exists,
   readText: async (path) => {
     try {
       return await readFile(path, 'utf8');

@@ -17,6 +17,7 @@ import {
   isShiftReview,
   type ShiftPlan,
 } from '@clutch/core/shift/forms';
+import { parseJson } from '@clutch/core/parseJson';
 import { sessionOfAncestors } from '@clutch/core/sessions/session';
 import { applyPlanEvent } from '@clutch/core/shift/planVersions';
 import { handleRpc, type CallTool } from './rpc';
@@ -82,12 +83,8 @@ const callTool: CallTool = async (name, input) => {
 const lines = createInterface({ input: process.stdin });
 lines.on('line', (line) => {
   void (async () => {
-    let message: unknown;
-    try {
-      message = JSON.parse(line);
-    } catch {
-      return;
-    }
+    const message = parseJson(line);
+    if (message === undefined) return;
     const response = await handleRpc(message, callTool);
     if (response !== undefined) {
       process.stdout.write(`${JSON.stringify(response)}\n`);

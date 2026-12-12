@@ -1,5 +1,6 @@
 import type { PanelSectionKey } from '@clutch/core/panel/panelLayout';
 import type { GearJob, GearModel } from '@clutch/core/gear/runner';
+import { mcpSourceName } from '@clutch/core/mcp/mcpList';
 import { moveItem } from '@clutch/core/moveItem';
 import type { ClaudeLinkState, McpCard, PanelSettings } from '@clutch/protocol';
 import { type ReactNode, useState } from 'react';
@@ -75,11 +76,10 @@ const toggled = <T,>(items: T[], item: T): T[] =>
     : [...items, item];
 
 /** 소식 챙겨 볼 수 있는 곳: 유저 MCP 서버는 이름 그대로, claude.ai 커넥터는 claude.ai 붙인 이름 */
-const heartbeatSourceOf = (server: McpCard): string | undefined => {
-  if (server.source === 'user') return server.name;
-  if (server.source === 'connector') return `claude.ai ${server.name}`;
-  return undefined;
-};
+const heartbeatSourceOf = (server: McpCard): string | undefined =>
+  server.source === 'user' || server.source === 'connector'
+    ? mcpSourceName(server)
+    : undefined;
 
 const chipRow = css({ display: 'flex', flexWrap: 'wrap', gap: '1' });
 
@@ -148,12 +148,10 @@ const PanelOrder = ({
         <Toggle
           checked={!settings.hidden.includes(key)}
           label={`${name} 보이기`}
-          onChange={(shown) =>
+          onChange={() =>
             onChange({
               ...settings,
-              hidden: shown
-                ? settings.hidden.filter((item) => item !== key)
-                : [...settings.hidden, key],
+              hidden: toggled(settings.hidden, key),
             })
           }
         />
@@ -354,23 +352,27 @@ export const SettingsView = ({
             챙겨 보는 시각
           </span>
           <span className={chipRow}>
-            {HOURS.map((hour) => (
-              <button
-                key={hour}
-                className={toggleChip}
-                aria-pressed={settings.heartbeatHours.includes(hour)}
-                onClick={() =>
-                  onChange({
-                    ...settings,
-                    heartbeatHours: toggled(settings.heartbeatHours, hour).sort(
-                      (a, b) => a - b,
-                    ),
-                  })
-                }
-              >
-                {hour}
-              </button>
-            ))}
+            {/* 설정 파일에서 고른 범위 밖 시각도 칩으로 표시 */}
+            {[...new Set([...HOURS, ...settings.heartbeatHours])]
+              .sort((a, b) => a - b)
+              .map((hour) => (
+                <button
+                  key={hour}
+                  className={toggleChip}
+                  aria-pressed={settings.heartbeatHours.includes(hour)}
+                  onClick={() =>
+                    onChange({
+                      ...settings,
+                      heartbeatHours: toggled(
+                        settings.heartbeatHours,
+                        hour,
+                      ).sort((a, b) => a - b),
+                    })
+                  }
+                >
+                  {hour}
+                </button>
+              ))}
           </span>
         </div>
         <span className={css({ color: 'fg.muted' })}>

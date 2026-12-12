@@ -10,7 +10,7 @@ import type { GitDiffSource } from '@clutch/core/ports/GitDiffSource';
 import type { ShiftSource } from '@clutch/core/ports/ShiftSource';
 import { planTitle } from '@clutch/core/shift/planVersions';
 import type { FromShift, ShiftState, ToShift } from '@clutch/protocol';
-import { renderWebviewHtml } from '../panel/PanelProvider';
+import { createWebviewTab } from '../panel/PanelProvider';
 
 /** 이 창 터미널에 연결된 세션 */
 export interface LinkedSession {
@@ -141,36 +141,16 @@ export const createShiftTabs = (deps: ShiftTabsDeps) => {
       existing.reveal();
       return;
     }
-    const panel = vscode.window.createWebviewPanel(
-      'clutch.shift',
-      '시프트',
-      vscode.ViewColumn.Active,
-      {
-        enableScripts: true,
-        localResourceRoots: [
-          vscode.Uri.joinPath(deps.extensionUri, 'dist', 'webview'),
-        ],
-      },
+    const panel: vscode.WebviewPanel = createWebviewTab(
+      deps.extensionUri,
+      { viewType: 'clutch.shift', title: '시프트', script: 'shift.js' },
+      (message: FromShift) => handle(sessionId, panel, message),
     );
     panel.iconPath = vscode.Uri.joinPath(
       deps.extensionUri,
       'media',
       'clutch.svg',
     );
-    panel.webview.html = renderWebviewHtml(
-      panel.webview,
-      deps.extensionUri,
-      'shift.js',
-    );
-    panel.webview.onDidReceiveMessage(async (message: FromShift) => {
-      try {
-        await handle(sessionId, panel, message);
-      } catch (error) {
-        void vscode.window.showErrorMessage(
-          error instanceof Error ? error.message : String(error),
-        );
-      }
-    });
     panel.onDidDispose(() => {
       tabs.delete(sessionId);
       folders.delete(sessionId);

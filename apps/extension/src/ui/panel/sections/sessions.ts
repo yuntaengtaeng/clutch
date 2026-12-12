@@ -13,18 +13,22 @@ export interface SessionsSectionDeps {
   openShift: (sessionId: string) => void;
   /** 그 폴더가 열린 창으로 이동, 없으면 새 창 */
   openFolder: (path: string) => Thenable<unknown>;
+  /** ~/.claude/settings.json 조회 */
   hooksInstalled: () => Promise<boolean>;
   installHooks: () => Thenable<unknown>;
 }
 
 /** Claude 세션 목록과 hooks 설치 안내 */
 export const createSessionsSection = (deps: SessionsSectionDeps) => {
+  /** 보낼 때마다 읽지 않고 시작과 훅 설치, Claude 연결 변경 뒤에만 다시 조회 */
+  let hooksInstalled = deps.hooksInstalled();
+
   const postSessions = async (): Promise<void> => {
     const sessions = deps.current();
     const others = deps.others();
     await deps.post({
       type: 'sessions',
-      hooksInstalled: await deps.hooksInstalled(),
+      hooksInstalled: await hooksInstalled,
       sessions: sessions.map(
         ({
           sessionId,
@@ -71,5 +75,11 @@ export const createSessionsSection = (deps: SessionsSectionDeps) => {
     onReady: postSessions,
   } satisfies PanelSection;
 
-  return { ...section, postSessions };
+  /** 훅 설치 상태를 다시 읽고 전송 */
+  const hooksChanged = async (): Promise<void> => {
+    hooksInstalled = deps.hooksInstalled();
+    await postSessions();
+  };
+
+  return { ...section, postSessions, hooksChanged };
 };

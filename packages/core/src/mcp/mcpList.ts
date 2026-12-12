@@ -107,6 +107,13 @@ const loadConfigRows = async (
   );
 };
 
+/** claude mcp list와 설정 값에 쓰는 원래 이름, 커넥터는 claude.ai 붙인 이름 */
+export const mcpSourceName = (row: {
+  name: string;
+  source?: McpSource;
+}): string =>
+  row.source === 'connector' ? `${CONNECTOR_PREFIX}${row.name}` : row.name;
+
 /** CLI 목록 기준으로 설정 파일의 출처와 파일 연결, CLI 실패 시 설정 파일 목록만 */
 export const mergeMcpRows = (
   configRows: readonly McpRow[],

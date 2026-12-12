@@ -27,9 +27,12 @@ const VersionDiff = ({
   before: PlanVersion;
   after: PlanVersion;
 }) => {
+  // 탭을 다시 그릴 때마다 판 객체가 새로 와서 글 자체로 비교
+  const beforeText = planText(before);
+  const afterText = planText(after);
   const parts = useMemo(
-    () => wordDiff(planText(before), planText(after)),
-    [before, after],
+    () => wordDiff(beforeText, afterText),
+    [beforeText, afterText],
   );
   return (
     <details open className={cx('plan-diff', css({ mt: '3' }))}>

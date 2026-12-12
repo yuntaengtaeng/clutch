@@ -1,5 +1,5 @@
-import { mkdirSync, watch } from 'node:fs';
-import { readdir, readFile, rm } from 'node:fs/promises';
+import { mkdirSync } from 'node:fs';
+import { readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { SessionSource } from '@clutch/core/ports/SessionSource';
@@ -7,6 +7,8 @@ import {
   parseSessionRecord,
   type SessionRecord,
 } from '@clutch/core/sessions/session';
+import { readJson } from './jsonFiles';
+import { watchDebounced } from './watchDebounced';
 
 /** SessionEnd 없이 끝난 세션의 기록을 지우는 기준 */
 const STALE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -14,13 +16,8 @@ const DEBOUNCE_MS = 100;
 
 export const readSessionRecord = async (
   file: string,
-): Promise<SessionRecord | undefined> => {
-  try {
-    return parseSessionRecord(JSON.parse(await readFile(file, 'utf8')));
-  } catch {
-    return undefined;
-  }
-};
+): Promise<SessionRecord | undefined> =>
+  parseSessionRecord(await readJson(file));
 
 export const createNodeSessionSource = (dir: string): SessionSource => {
   mkdirSync(dir, { recursive: true });
@@ -47,18 +44,7 @@ export const createNodeSessionSource = (dir: string): SessionSource => {
         }),
       );
     },
-    onChange: (listener) => {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const watcher = watch(dir, () => {
-        clearTimeout(timer);
-        timer = setTimeout(listener, DEBOUNCE_MS);
-      });
-      return {
-        dispose: () => {
-          clearTimeout(timer);
-          watcher.close();
-        },
-      };
-    },
+    onChange: (listener) =>
+      watchDebounced(dir, { delayMs: DEBOUNCE_MS }, listener),
   };
 };

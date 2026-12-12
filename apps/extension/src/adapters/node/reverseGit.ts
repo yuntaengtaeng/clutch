@@ -1,6 +1,8 @@
-import { access } from 'node:fs/promises';
 import path from 'node:path';
 
+import { isTestFile, TEST_PATHSPECS } from '@clutch/core/git/diffStat';
+import { isRecord } from '@clutch/core/isRecord';
+import { parseJson } from '@clutch/core/parseJson';
 import { toPosixPath } from '@clutch/core/paths';
 import type { ReverseSource } from '@clutch/core/ports/ReverseSource';
 import {
@@ -10,34 +12,17 @@ import {
   type PullRequest,
   type TestHit,
 } from '@clutch/core/reverse/lineHistory';
+import { exists } from './NodeFileReader';
 import { runCommand } from './runCommand';
 
 /** 팀이 정한 건너뛸 커밋(포맷, 대규모 리팩터링) 목록 */
 const IGNORE_REVS = '.git-blame-ignore-revs';
 const MAX_TESTS = 5;
-const TEST_PATHS = [
-  ':(glob)**/*.test.*',
-  ':(glob)**/*.spec.*',
-  ':(glob)**/test/**',
-  ':(glob)**/tests/**',
-  ':(glob)**/__tests__/**',
-];
-
-const exists = async (file: string): Promise<boolean> => {
-  try {
-    await access(file);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 const isPullRequest = (value: unknown): value is PullRequest =>
-  typeof value === 'object' &&
-  value !== null &&
-  typeof (value as PullRequest).number === 'number' &&
-  typeof (value as PullRequest).title === 'string' &&
-  typeof (value as PullRequest).url === 'string';
+  isRecord(value) &&
+  typeof value.number === 'number' &&
+  typeof value.title === 'string' &&
+  typeof value.url === 'string';
 
 /** gh가 없거나 로그인 전이면 undefined */
 const findPr = async (
@@ -51,7 +36,7 @@ const findPr = async (
       ? ['pr', 'list', '--search', sha, '--state', 'all', '--limit', '1']
       : ['pr', 'view', String(number)];
   try {
-    const value: unknown = JSON.parse(
+    const value = parseJson(
       await runCommand('gh', [...args, '--json', 'number,title,url'], {
         cwd: root,
       }),
@@ -67,14 +52,14 @@ const findTests = async (root: string, symbol: string): Promise<TestHit[]> => {
   try {
     const out = await runCommand(
       'git',
-      ['grep', '-n', '-w', '-I', '-e', symbol, '--', ...TEST_PATHS],
+      ['grep', '-n', '-w', '-I', '-e', symbol, '--', ...TEST_PATHSPECS],
       { cwd: root, okExitCodes: [1] },
     );
     return out
       .split('\n')
       .flatMap((line) => {
         const match = /^(.+?):(\d+):(.*)$/.exec(line);
-        return match === null
+        return match === null || !isTestFile(match[1]!)
           ? []
           : [{ file: match[1]!, line: Number(match[2]), text: match[3]! }];
       })

@@ -71,11 +71,12 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
     }));
 
   const publish = (): void => {
-    const count = current().filter((session) => session.needsAnswer).length;
+    const views = current();
+    const count = views.filter((session) => session.needsAnswer).length;
     statusBar.text = `$(bell) Claude 답변 필요 ${count}`;
     if (count > 0) statusBar.show();
     else statusBar.hide();
-    deps.onUpdate(current());
+    deps.onUpdate(views);
   };
 
   /** 그 터미널을 보여 주고 답변 필요 표시에서 제외 */

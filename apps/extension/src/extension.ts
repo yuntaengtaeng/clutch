@@ -237,7 +237,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
   const claudeLinkSection = createClaudeLinkSection({
     post: panel.post,
     link: claudeLink,
-    onChange: () => sessionsSection.postSessions(),
+    onChange: () => sessionsSection.hooksChanged(),
   });
   const gearSection = createGearSection({
     post: panel.post,
@@ -315,7 +315,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     ),
     vscode.commands.registerCommand(COMMANDS.installClaudeHooks, async () => {
       await installClaudeHooks(hookDeps);
-      await sessionsSection.postSessions();
+      await sessionsSection.hooksChanged();
       await claudeLinkSection.postLink();
     }),
     vscode.commands.registerCommand(

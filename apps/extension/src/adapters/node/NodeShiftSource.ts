@@ -1,9 +1,9 @@
-import { mkdirSync, watch } from 'node:fs';
-import { readdir } from 'node:fs/promises';
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
 import type { ShiftSource } from '@clutch/core/ports/ShiftSource';
 import {
+  listNames,
   readNotes,
   readPlans,
   readReport,
@@ -11,6 +11,7 @@ import {
   readSessionInfo,
   writeNote,
 } from './shiftFiles';
+import { watchDebounced } from './watchDebounced';
 
 const DEBOUNCE_MS = 200;
 const SHIFT_FILE = /^(plan\.v\d+|review\.r\d+|report)\.json$/;
@@ -22,44 +23,21 @@ export const createNodeShiftSource = (root: string): ShiftSource => {
   return {
     load: async (sessionId) => {
       const dir = dirOf(sessionId);
+      const names = await listNames(dir);
       const [plans, reviews, report, info, notes] = await Promise.all([
-        readPlans(dir),
-        readReviews(dir),
+        readPlans(dir, names),
+        readReviews(dir, names),
         readReport(dir),
         readSessionInfo(dir),
-        readNotes(dir),
+        readNotes(dir, names),
       ]);
       return { cwd: info?.cwd, plans, reviews, report, notes };
     },
-    has: async (sessionId) => {
-      try {
-        return (await readdir(dirOf(sessionId))).some((name) =>
-          SHIFT_FILE.test(name),
-        );
-      } catch {
-        return false;
-      }
-    },
-    sessions: async () => {
-      try {
-        return await readdir(root);
-      } catch {
-        return [];
-      }
-    },
+    has: async (sessionId) =>
+      (await listNames(dirOf(sessionId))).some((name) => SHIFT_FILE.test(name)),
+    sessions: () => listNames(root),
     saveNote: (sessionId, note) => writeNote(dirOf(sessionId), note),
-    onChange: (listener) => {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const watcher = watch(root, { recursive: true }, () => {
-        clearTimeout(timer);
-        timer = setTimeout(listener, DEBOUNCE_MS);
-      });
-      return {
-        dispose: () => {
-          clearTimeout(timer);
-          watcher.close();
-        },
-      };
-    },
+    onChange: (listener) =>
+      watchDebounced(root, { delayMs: DEBOUNCE_MS, recursive: true }, listener),
   };
 };
