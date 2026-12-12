@@ -1,11 +1,10 @@
-/** 기어 얼굴 12가지 */
+/** 기어 얼굴 11가지 */
 export type GearMood =
   | 'idle'
   | 'hello'
   | 'looking'
   | 'thinking'
   | 'digging'
-  | 'searching'
   | 'pleased'
   | 'conflict'
   | 'puzzled'
@@ -19,7 +18,6 @@ export const MOOD_LABELS: Record<GearMood, string> = {
   looking: '두리번',
   thinking: '끙',
   digging: '삽질',
-  searching: '끄적',
   pleased: '헤헤',
   conflict: '헉',
   puzzled: '갸웃',
@@ -30,13 +28,12 @@ export const MOOD_LABELS: Record<GearMood, string> = {
 
 /** 일하는 중이면 그 일의 얼굴 */
 export type GearActivity =
-  'chat' | 'compare' | 'reverse' | 'records' | 'heartbeat' | 'dispatch';
+  'chat' | 'compare' | 'reverse' | 'heartbeat' | 'dispatch';
 
 const ACTIVITY_MOODS: Record<GearActivity, GearMood> = {
   chat: 'thinking',
   compare: 'thinking',
   reverse: 'digging',
-  records: 'searching',
   heartbeat: 'looking',
   dispatch: 'dispatching',
 };

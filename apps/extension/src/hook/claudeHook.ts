@@ -25,10 +25,10 @@ import {
 import {
   applyPlanEvent,
   planEventFromHook,
-  planTitle,
   type PlanVersion,
 } from '@clutch/core/shift/planVersions';
 import { ancestorPids } from './ancestorPids';
+import { planName } from '@clutch/core/gear/planCheck';
 
 /** Claude Code hook으로 실행, 인자로 받은 폴더에 세션별 상태 파일 기록. 어떤 오류도 Claude 동작을 막지 않도록 출력 없이 종료 */
 
@@ -68,7 +68,7 @@ const recordDecisions = async (
     decisionsFromPlan(version, {
       author: userInfo().username,
       repo: await projectNameOf(cwd, files),
-      title: planTitle(version) ?? '계획',
+      title: planName(version),
     }),
   );
 };
