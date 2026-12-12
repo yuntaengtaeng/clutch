@@ -283,8 +283,10 @@ const ChatView = ({ gear }: { gear: GearCard }) => {
   ].sort((a, b) => a.at - b.at);
   return (
     <>
-      {items.length === 0 && (
-        <GearBubble mood={gear.mood}>{gear.line}</GearBubble>
+      {items.length === 0 && !gear.busy && (
+        <p className={cx(muted, css({ m: 'auto', textAlign: 'center' }))}>
+          지난 작업, 결정, 맡길 일을 물어보세요
+        </p>
       )}
       {items.map((item) =>
         'record' in item ? (
