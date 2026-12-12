@@ -9,7 +9,6 @@ import {
   isQuietReply,
   parseDispatch,
   stringList,
-  type WorktreeEntry,
 } from '@clutch/core/gear/heartbeat';
 import { MOOD_LABELS, moodOf, type GearActivity } from '@clutch/core/gear/mood';
 import {
@@ -58,9 +57,6 @@ export interface GearDeps {
   shift: ShiftSource;
   files: Pick<FileReader, 'readText'>;
   sessions: () => GearSession[];
-  /** 이 창의 작업 폴더, worktree 정리 대상 */
-  workspaceRoots: () => string[];
-  mergedWorktrees: (root: string) => Promise<WorktreeEntry[]>;
   onChange: () => void;
 }
 
@@ -447,7 +443,7 @@ export const createGear = (deps: GearDeps) => {
   };
 
   /** 최근 7일 계획이 올라온 세션의 제목과 폴더 */
-  const recentWork = async (): Promise<{ lines: string[]; cwds: string[] }> => {
+  const recentWork = async (): Promise<string[]> => {
     const since = Date.now() - RECENT_MS;
     const snapshots = await Promise.all(
       (await deps.shift.sessions()).map((sessionId) =>
@@ -457,46 +453,15 @@ export const createGear = (deps: GearDeps) => {
     const recent = snapshots.filter(
       (snapshot) => (snapshot.plans.at(-1)?.at ?? 0) >= since,
     );
-    return {
-      lines: [
-        ...recent.map((snapshot) => {
-          const latest = snapshot.plans.at(-1)!;
-          const where =
-            snapshot.cwd === undefined ? '' : ` (${folderName(snapshot.cwd)})`;
-          return `${planTitle(latest) ?? '계획'}${where}`;
-        }),
-        ...deps.sessions().map((session) => session.title),
-      ],
-      cwds: recent.flatMap((snapshot) =>
-        snapshot.cwd === undefined ? [] : [snapshot.cwd],
-      ),
-    };
-  };
-
-  /** 머지된 worktree 알림, 한 번 닫은 것은 다시 열기 제외 */
-  const checkWorktrees = async (cwds: string[]): Promise<void> => {
-    const roots = new Set<string>();
-    for (const cwd of [...deps.workspaceRoots(), ...cwds]) {
-      const place = await locateGit(cwd, deps.files);
-      if (place !== undefined) roots.add(place.root);
-    }
-    let next = records;
-    for (const root of roots) {
-      for (const entry of await deps.mergedWorktrees(root)) {
-        const id = `worktree:${entry.path}`;
-        if (next.some((record) => record.id === id)) continue;
-        next = upsertRecord(next, {
-          id,
-          kind: 'notice',
-          topic: 'worktree',
-          at: Date.now(),
-          title: `머지된 worktree ${entry.branch ?? folderName(entry.path)}, 지워도 돼요`,
-          detail: `git worktree remove ${entry.path}`,
-          state: 'open',
-        });
-      }
-    }
-    if (next !== records) await saveRecords(next);
+    return [
+      ...recent.map((snapshot) => {
+        const latest = snapshot.plans.at(-1)!;
+        const where =
+          snapshot.cwd === undefined ? '' : ` (${folderName(snapshot.cwd)})`;
+        return `${planTitle(latest) ?? '계획'}${where}`;
+      }),
+      ...deps.sessions().map((session) => session.title),
+    ];
   };
 
   /** 정한 시각마다 한 번, 여러 창 중 먼저 잡은 창만 실행 */
@@ -510,9 +475,8 @@ export const createGear = (deps: GearDeps) => {
       return;
     await deps.store.heartbeat.write(slot);
     const work = await recentWork();
-    await checkWorktrees(work.cwds);
     const sources = stringList(deps.settings.read('gear.heartbeat.sources'));
-    if (sources.length === 0 || work.lines.length === 0) return;
+    if (sources.length === 0 || work.length === 0) return;
     const permissions = readOnlyPermissions(
       await deps.runner.listTools().catch(() => []),
       sources,
@@ -525,7 +489,7 @@ export const createGear = (deps: GearDeps) => {
     const text = await run(
       'heartbeat',
       'heartbeat',
-      heartbeatPrompt({ work: work.lines, decisions, sources }),
+      heartbeatPrompt({ work: work, decisions, sources }),
       { permissions },
     ).catch(() => undefined);
     if (text === undefined || isQuietReply(text)) return;

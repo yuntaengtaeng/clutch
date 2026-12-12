@@ -16,7 +16,6 @@ import {
 import { createReverseGit } from './adapters/node/reverseGit';
 import { createGearFiles } from './adapters/node/gearFiles';
 import { createGearRunner } from './adapters/node/gearRunner';
-import { mergedWorktrees } from './adapters/node/worktreeGit';
 import { createVscodeChoicePrompt } from './adapters/vscode/VscodeChoicePrompt';
 import { createVscodeLayoutGateway } from './adapters/vscode/VscodeLayoutGateway';
 import { createVscodeManualTerminalNames } from './adapters/vscode/VscodeManualTerminalNames';
@@ -147,18 +146,9 @@ export const activate = (context: vscode.ExtensionContext): void => {
         title,
         status,
       })),
-    workspaceRoots: () =>
-      (vscode.workspace.workspaceFolders ?? []).map(
-        (folder) => folder.uri.fsPath,
-      ),
-    mergedWorktrees,
     onChange: () => void gearSection.postGear(),
   });
-  const taskTerminals = createTaskTerminals({
-    shell: os.shell,
-    sessionTerminalIds: () =>
-      sessions.current().map((session) => session.terminalId),
-  });
+  const taskTerminals = createTaskTerminals({ shell: os.shell });
 
   const shiftTabs = createShiftTabs({
     extensionUri: context.extensionUri,

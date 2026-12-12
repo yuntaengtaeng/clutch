@@ -3,8 +3,8 @@ import { isRecord } from '../isRecord';
 /** notice: 알림, task: 맡긴 일, knowledge: 리버스 답 */
 export type GearRecordKind = 'notice' | 'task' | 'knowledge';
 
-/** conflict: 계획 충돌, catchUp: 따라잡기, heartbeat: 하트비트, worktree: 머지된 worktree */
-export type NoticeTopic = 'conflict' | 'catchUp' | 'heartbeat' | 'worktree';
+/** conflict: 계획 충돌, catchUp: 따라잡기, heartbeat: 소식 챙기기 */
+export type NoticeTopic = 'conflict' | 'catchUp' | 'heartbeat';
 
 export interface GearRecord {
   id: string;

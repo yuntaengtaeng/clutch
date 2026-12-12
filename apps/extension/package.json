@@ -496,7 +496,7 @@
             "type": "string"
           },
           "default": [],
-          "description": "소식 챙겨 볼 곳: 유저 MCP 서버 이름이나 claude.ai 커넥터 이름(예: \"claude.ai Slack\"). 검색, 조회 도구만 쓰고 나머지는 막음. 비어 있으면 소식 챙기기 꺼짐, 머지된 worktree 알림은 그대로"
+          "description": "소식 챙겨 볼 곳: 유저 MCP 서버 이름이나 claude.ai 커넥터 이름(예: \"claude.ai Slack\"). 검색, 조회 도구만 쓰고 나머지는 막음. 비어 있으면 소식 챙기기 꺼짐"
         }
       }
     }

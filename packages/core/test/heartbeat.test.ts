@@ -5,7 +5,6 @@ import {
   heartbeatSlot,
   isQuietReply,
   parseDispatch,
-  parseWorktreeList,
   worktreeName,
 } from '../src/gear/heartbeat';
 
@@ -47,29 +46,5 @@ describe('dispatch', () => {
       name: 'menu-search',
       prompt: 'menu search',
     });
-  });
-});
-
-describe('parseWorktreeList', () => {
-  it('경로와 브랜치, 분리된 HEAD는 브랜치 없이', () => {
-    const porcelain = [
-      'worktree /work/shop',
-      'HEAD aaa',
-      'branch refs/heads/main',
-      '',
-      'worktree /work/shop/.claude/worktrees/memo',
-      'HEAD bbb',
-      'branch refs/heads/worktree-memo',
-      '',
-      'worktree /work/detached',
-      'HEAD ccc',
-      'detached',
-      '',
-    ].join('\n');
-    expect(parseWorktreeList(porcelain)).toEqual([
-      { path: '/work/shop', branch: 'main' },
-      { path: '/work/shop/.claude/worktrees/memo', branch: 'worktree-memo' },
-      { path: '/work/detached' },
-    ]);
   });
 });

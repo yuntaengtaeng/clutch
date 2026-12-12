@@ -99,25 +99,3 @@ export const parseDispatch = (
       : text;
   return { name: worktreeName(name, now), prompt };
 };
-
-export interface WorktreeEntry {
-  path: string;
-  /** 분리된 HEAD면 undefined */
-  branch?: string;
-}
-
-/** git worktree list --porcelain, 첫 항목은 원래 저장소 */
-export const parseWorktreeList = (porcelain: string): WorktreeEntry[] =>
-  porcelain
-    .split(/\r?\n\r?\n/)
-    .map((block) => {
-      const path = /^worktree (.+)$/m.exec(block)?.[1];
-      const branch = /^branch refs\/heads\/(.+)$/m.exec(block)?.[1];
-      return path === undefined
-        ? undefined
-        : {
-            path: path.trim(),
-            ...(branch !== undefined && { branch: branch.trim() }),
-          };
-    })
-    .filter((entry): entry is WorktreeEntry => entry !== undefined);

@@ -582,7 +582,7 @@ export const SCENES: Scene[] = [
   {
     name: 'gear-task',
     feature:
-      '기어 일 탭: 맡긴 일과 추천 첫 입력, 맡길 일 입력, 터미널 열기는 gearOpenRecord 전송 (확장이 claude -w 터미널을 열고 첫 입력은 입력줄에 채우기만)',
+      '기어 일 탭: 맡긴 일과 추천 첫 입력, 맡길 일 입력, 터미널 열기는 gearOpenRecord 전송 (확장이 claude -w 터미널만 열고, 추천 첫 입력은 목록에서 복사)',
     page: 'panel',
     width: 360,
     messages: [

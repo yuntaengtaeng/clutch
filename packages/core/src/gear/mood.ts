@@ -44,7 +44,7 @@ const ACTIVITY_MOODS: Record<GearActivity, GearMood> = {
 export interface MoodInput {
   activity?: GearActivity;
   openConflicts: number;
-  /** 열린 따라잡기, 하트비트, worktree 알림 */
+  /** 열린 따라잡기, 소식 알림 */
   openNotices: number;
   /** 막 창으로 돌아와 따라잡기를 보여 주는 중 */
   justReturned: boolean;
