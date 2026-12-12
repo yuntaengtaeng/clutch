@@ -627,7 +627,7 @@ export const SCENES: Scene[] = [
   {
     name: 'settings-heartbeat',
     feature:
-      '설정 > 기어 하트비트: 유저 MCP 서버와 claude.ai 커넥터가 읽는 곳 후보(프로젝트 서버 제외), 커넥터를 고르면 claude.ai 붙인 이름으로 heartbeatSources가 바뀐 updateSettings 전송',
+      '설정 > 기어 소식 챙겨 볼 곳: 유저 MCP 서버와 claude.ai 커넥터가 후보(프로젝트 서버 제외), 커넥터를 고르면 claude.ai 붙인 이름으로 heartbeatSources가 바뀐 updateSettings 전송',
     page: 'panel',
     width: 360,
     messages: [

@@ -61,7 +61,7 @@ const JOB_NAMES: Record<GearJob, string> = {
   chat: '대화',
   compare: '계획 검토',
   reverse: '리버스 요약',
-  heartbeat: '하트비트',
+  heartbeat: '소식 챙기기',
   dispatch: '맡기기',
 };
 
@@ -74,7 +74,7 @@ const toggled = <T,>(items: T[], item: T): T[] =>
     ? items.filter((value) => value !== item)
     : [...items, item];
 
-/** 하트비트가 읽을 수 있는 곳: 유저 MCP 서버는 이름 그대로, claude.ai 커넥터는 claude.ai 붙인 이름 */
+/** 소식 챙겨 볼 수 있는 곳: 유저 MCP 서버는 이름 그대로, claude.ai 커넥터는 claude.ai 붙인 이름 */
 const heartbeatSourceOf = (server: McpCard): string | undefined => {
   if (server.source === 'user') return server.name;
   if (server.source === 'connector') return `claude.ai ${server.name}`;
@@ -228,7 +228,7 @@ export const SettingsView = ({
 }: {
   settings: PanelSettings;
   link: ClaudeLinkState | undefined;
-  /** 하트비트가 읽을 곳 후보, 유저 MCP 서버와 claude.ai 커넥터 */
+  /** 소식 챙겨 볼 곳 후보, 유저 MCP 서버와 claude.ai 커넥터 */
   mcp: McpCard[] | undefined;
   onChange: (settings: PanelSettings) => void;
   onLinkChange: (part: keyof ClaudeLinkState, on: boolean) => void;
@@ -259,7 +259,7 @@ export const SettingsView = ({
           label="기어"
           summary={
             settings.gearEnabled
-              ? `켬, 하트비트 ${
+              ? `켬, 소식 ${
                   settings.heartbeatSources.length === 0
                     ? '끔'
                     : `하루 ${settings.heartbeatHours.length}번`
@@ -321,7 +321,7 @@ export const SettingsView = ({
         />
         <div className={cx('heartbeat-sources', row)}>
           <span className={css({ flex: 'none', fontWeight: 'semibold' })}>
-            하트비트 읽는 곳
+            소식 챙겨 볼 곳
           </span>
           <span className={chipRow}>
             {(mcp ?? []).flatMap((server) => {
@@ -351,7 +351,7 @@ export const SettingsView = ({
         </div>
         <div className={cx('heartbeat-hours', row)}>
           <span className={css({ flex: 'none', fontWeight: 'semibold' })}>
-            시각
+            챙겨 보는 시각
           </span>
           <span className={chipRow}>
             {HOURS.map((hour) => (
@@ -374,9 +374,9 @@ export const SettingsView = ({
           </span>
         </div>
         <span className={css({ color: 'fg.muted' })}>
-          읽는 곳을 고르면 하트비트 켬. 최근 7일 작업과 관련된 소식만 알림,
+          챙겨 볼 곳을 고르면 정한 시각마다 최근 7일 작업과 관련된 소식만 알림,
           없으면 조용히. 검색, 조회 도구만 쓰고 보내기, 만들기, 고치기는 막음.
-          머지된 worktree 알림은 읽는 곳 없이도 같은 시각에
+          머지된 worktree 알림은 고른 곳이 없어도 같은 시각에
         </span>
         {(Object.keys(JOB_NAMES) as GearJob[]).map((job) => (
           <div key={job} className={cx(row, css({ flexWrap: 'wrap' }))}>
