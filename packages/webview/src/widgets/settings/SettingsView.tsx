@@ -1,4 +1,4 @@
-import type { PanelSettings } from '@clutch/protocol';
+import type { ClaudeLinkState, PanelSettings } from '@clutch/protocol';
 import { type ReactNode, useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
@@ -17,12 +17,39 @@ const SECTION_NAMES: Record<PanelSectionKey, string> = {
   environment: '환경',
 };
 
-type Page = 'home' | 'panel' | 'notify';
+type Page = 'home' | 'panel' | 'notify' | 'claude';
 
 const PAGE_TITLES: Record<Page, string> = {
   home: '설정',
   panel: '패널',
   notify: '알림',
+  claude: 'Claude 연결',
+};
+
+const LINK_ROWS: {
+  part: keyof ClaudeLinkState;
+  title: string;
+  detail: string;
+}[] = [
+  { part: 'hooks', title: '훅', detail: '세션 상태, 계획 읽기' },
+  {
+    part: 'mcp',
+    title: '시프트 도구 (MCP)',
+    detail: '계획, 리뷰, 리포트 올리기',
+  },
+  {
+    part: 'allowTools',
+    title: '시프트 도구 권한 묻지 않기',
+    detail: '켜면 settings.json에 한 줄 추가',
+  },
+];
+
+const linkSummary = (link: ClaudeLinkState | undefined): string => {
+  if (link === undefined) return '';
+  const on = LINK_ROWS.filter(
+    (row) => row.part !== 'allowTools' && link[row.part],
+  ).map((row) => (row.part === 'hooks' ? '훅' : '시프트 도구'));
+  return on.length === 0 ? '연결 안 됨' : `${on.join(', ')} 연결됨`;
 };
 
 const row = css(rowBox, { w: 'full' });
@@ -70,11 +97,17 @@ const NavRow = ({
 /** 패널 안 설정 화면, 바꾸면 바로 저장 */
 export const SettingsView = ({
   settings,
+  link,
   onChange,
+  onLinkChange,
+  onLinkReset,
   onClose,
 }: {
   settings: PanelSettings;
+  link: ClaudeLinkState | undefined;
   onChange: (settings: PanelSettings) => void;
+  onLinkChange: (part: keyof ClaudeLinkState, on: boolean) => void;
+  onLinkReset: () => void;
   onClose: () => void;
 }) => {
   const [page, setPage] = useState<Page>('home');
@@ -92,6 +125,52 @@ export const SettingsView = ({
           summary={`입력 대기 ${settings.notifyWaiting ? '켬' : '끔'}`}
           onClick={() => setPage('notify')}
         />
+        <NavRow
+          label="Claude 연결"
+          summary={linkSummary(link)}
+          onClick={() => setPage('claude')}
+        />
+      </>
+    ),
+    claude: (
+      <>
+        {LINK_ROWS.map((item) => (
+          <div key={item.part} className={row}>
+            <span
+              className={css({
+                display: 'flex',
+                flexDirection: 'column',
+                flex: '1',
+                minW: '0',
+              })}
+            >
+              <span className={css({ fontWeight: 'semibold' })}>
+                {item.title}
+              </span>
+              <span className={css({ color: 'fg.muted' })}>{item.detail}</span>
+            </span>
+            <Toggle
+              checked={link?.[item.part] ?? false}
+              label={item.title}
+              onChange={(on) => onLinkChange(item.part, on)}
+            />
+          </div>
+        ))}
+        <button
+          className={css({
+            alignSelf: 'flex-start',
+            mt: '2',
+            py: '1',
+            px: '3',
+            border: 'base',
+            borderRadius: 'md',
+            bg: 'transparent',
+            _hover: { borderColor: 'accent', color: 'accent' },
+          })}
+          onClick={onLinkReset}
+        >
+          모두 되돌리기
+        </button>
       </>
     ),
     panel: settings.order.map((key, index) => {

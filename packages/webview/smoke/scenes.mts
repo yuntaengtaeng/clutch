@@ -340,6 +340,33 @@ export const SCENES: Scene[] = [
     },
   },
   {
+    name: 'claude-link',
+    feature:
+      '설정 > Claude 연결: 훅, 시프트 도구, 권한 상태 표시, 권한 켜기는 setClaudeLink, 모두 되돌리기는 resetClaudeLink 전송',
+    page: 'panel',
+    width: 360,
+    messages: [
+      { type: 'settings', settings: SETTINGS },
+      {
+        type: 'claudeLink',
+        link: { hooks: true, mcp: true, allowTools: false },
+      },
+    ],
+    clicks: [
+      '.settings-button',
+      '.settings-row::-p-text(Claude 연결)',
+      "[aria-label='시프트 도구 권한 묻지 않기']",
+      'button::-p-text(모두 되돌리기)',
+    ],
+    expect: {
+      count: { "[role='switch'][aria-checked='true']": 2 },
+      posted: [
+        { type: 'setClaudeLink', part: 'allowTools', on: true },
+        { type: 'resetClaudeLink' },
+      ],
+    },
+  },
+  {
     name: 'deck-run',
     feature: '덱 버튼 클릭은 runDeck 전송, 비활성 버튼은 전송하지 않음',
     page: 'panel',

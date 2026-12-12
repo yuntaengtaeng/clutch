@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import type {
+  ClaudeLinkState,
   FromSetup,
   FromWebview,
   PanelSettings,
@@ -31,6 +32,7 @@ const later = (ms: number, run: () => void): void => {
 };
 
 let openId = '1';
+let link: ClaudeLinkState = { hooks: true, mcp: true, allowTools: false };
 let settings: PanelSettings = {
   order: ['projects', 'sessions', 'deck', 'servers', 'mcp', 'environment'],
   hidden: [],
@@ -67,6 +69,7 @@ const panel = (message: FromWebview): void => {
       send({ type: 'mcp', servers: mcpServers() });
       send({ type: 'environment', groups: [] });
       send({ type: 'settings', settings });
+      send({ type: 'claudeLink', link });
       return;
     case 'openProject': {
       const project = panelState(openId).projects.find(
@@ -126,6 +129,16 @@ const panel = (message: FromWebview): void => {
     case 'updateSettings':
       settings = message.settings;
       send({ type: 'settings', settings });
+      return;
+    case 'setClaudeLink':
+      link = { ...link, [message.part]: message.on };
+      toast('실제 확장에서는 바뀔 내용을 diff로 보여 주고 확인 후 적용');
+      send({ type: 'claudeLink', link });
+      return;
+    case 'resetClaudeLink':
+      link = { hooks: false, mcp: false, allowTools: false };
+      toast('Claude 설정에서 Clutch 항목을 모두 제거');
+      send({ type: 'claudeLink', link });
       return;
     case 'installHooks':
       toast('~/.claude/settings.json에 hook 추가');

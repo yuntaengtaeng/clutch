@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import * as vscode from 'vscode';
 
 import { isProcessAlive } from './adapters/node/isProcessAlive';
+import { runCommand } from './adapters/node/runCommand';
 import { createNodeFileReader } from './adapters/node/NodeFileReader';
 import { createNodeSessionSource } from './adapters/node/NodeSessionSource';
 import { createVscodeChoicePrompt } from './adapters/vscode/VscodeChoicePrompt';
@@ -20,6 +21,7 @@ import { selectOsAdapters } from './composition/selectOsAdapters';
 import { createDeckStores } from '@clutch/core/deck/deckStores';
 import { loadDeckContext } from '@clutch/core/deck/runDeckButton';
 import { createGitMode } from '@clutch/core/git/gitMode';
+import { MCP_SCRIPT_NAME } from '@clutch/core/claude/claudeLink';
 import { HOOK_SCRIPT_NAME } from '@clutch/core/sessions/hookConfig';
 import { startTerminalNaming } from '@clutch/core/terminals/terminalNaming';
 import type {
@@ -27,9 +29,11 @@ import type {
   ProjectMenuContext,
   SessionMenuContext,
 } from '@clutch/protocol';
+import { createClaudeLink } from './ui/claude/claudeLink';
 import { createDeckSetupPage } from './ui/panel/deckSetupPage';
 import { createPanelProvider } from './ui/panel/PanelProvider';
 import { createProjectActions } from './ui/panel/projectActions';
+import { createClaudeLinkSection } from './ui/panel/sections/claudeLink';
 import { createEnvironmentSection } from './ui/panel/sections/environment';
 import { createMcpSection } from './ui/panel/sections/mcp';
 import { createOpenFileSection } from './ui/panel/sections/openFile';
@@ -77,6 +81,19 @@ export const activate = (context: vscode.ExtensionContext): void => {
     storage: context.globalStorageUri,
     sessionStateDir: vscode.Uri.joinPath(context.globalStorageUri, 'sessions'),
   };
+  const claudeLink = createClaudeLink({
+    ...hookDeps,
+    claudeJson: vscode.Uri.file(`${homedir()}/.claude.json`),
+    bundledMcp: vscode.Uri.joinPath(
+      context.extensionUri,
+      'dist',
+      MCP_SCRIPT_NAME,
+    ),
+    runClaude: (args) => {
+      const [file, ...prefix] = os.claude;
+      return runCommand(file, [...prefix, ...args], { timeoutMs: 30_000 });
+    },
+  });
   const sessionSource = createNodeSessionSource(
     hookDeps.sessionStateDir.fsPath,
   );
@@ -157,6 +174,12 @@ export const activate = (context: vscode.ExtensionContext): void => {
     installHooks: () =>
       vscode.commands.executeCommand(COMMANDS.installClaudeHooks),
   });
+  const claudeLinkSection = createClaudeLinkSection({
+    post: panel.post,
+    link: claudeLink,
+    onChange: () =>
+      sessionsSection.postSessions(sessions.current(), sessions.others()),
+  });
   const settingsSection = createSettingsSection({
     post: panel.post,
     settings,
@@ -164,6 +187,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
   panel.register([
     projectsDeck,
     settingsSection,
+    claudeLinkSection,
     sessionsSection,
     createServersSection({
       post: panel.post,
@@ -212,6 +236,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     vscode.commands.registerCommand(COMMANDS.installClaudeHooks, async () => {
       await installClaudeHooks(hookDeps);
       await sessionsSection.postSessions(sessions.current(), sessions.others());
+      await claudeLinkSection.postLink();
     }),
     vscode.commands.registerCommand(
       COMMANDS.sessionClose,
@@ -265,6 +290,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
   // 익스텐션을 업데이트하면 설치된 hook도 새 스크립트로 실행되도록 사본 교체
   void (async () => {
     if (await hooksInstalled(claudeSettings)) await syncHookScript(hookDeps);
+    await claudeLink.syncIfRegistered();
   })();
   setupPage.openIfFirstRun();
   void sessionSource.pruneStale();

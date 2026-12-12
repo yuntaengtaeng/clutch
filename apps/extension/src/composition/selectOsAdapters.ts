@@ -35,6 +35,8 @@ export interface OsAdapters {
   devices: Partial<Record<DevicePlatform, DeviceCatalog>>;
   packages: PackageInventory[];
   mcpStatus: McpStatusSource;
+  /** claude CLI 실행 파일과 앞 인자 */
+  claude: readonly [string, ...string[]];
 }
 
 /** Android Studio가 SDK를 설치하는 기본 위치, ANDROID_HOME이 있으면 우선 */
@@ -61,6 +63,7 @@ export const selectOsAdapters = (): OsAdapters => {
           createNpmInventory(['npm']),
         ],
         mcpStatus: createClaudeMcpList(['claude']),
+        claude: ['claude'],
       };
     case 'win32':
       return {
@@ -82,6 +85,7 @@ export const selectOsAdapters = (): OsAdapters => {
         ],
         // npm으로 설치한 claude는 claude.cmd, 네이티브 설치는 claude.exe라 cmd로 둘 다 처리
         mcpStatus: createClaudeMcpList(['cmd', '/c', 'claude']),
+        claude: ['cmd', '/c', 'claude'],
       };
     default:
       throw new Error(`Clutch는 ${process.platform}을 지원하지 않음`);

@@ -1,5 +1,6 @@
 import { PANEL_SECTIONS } from '@clutch/core/panel/panelLayout';
 import type {
+  ClaudeLinkState,
   EnvGroupCard,
   McpCard,
   OtherSessionCard,
@@ -42,6 +43,7 @@ export const PanelPage = () => {
   const [environment, setEnvironment] = useState<EnvGroupCard[]>();
   const [settings, setSettings] = useState<PanelSettings>();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [link, setLink] = useState<ClaudeLinkState>();
 
   useHostMessages<ToWebview>((message) => {
     switch (message.type) {
@@ -66,6 +68,9 @@ export const PanelPage = () => {
         return;
       case 'settings':
         setSettings(message.settings);
+        return;
+      case 'claudeLink':
+        setLink(message.link);
         return;
       default: {
         // 메시지 종류를 추가하고 처리를 빠뜨리면 컴파일 오류
@@ -118,7 +123,12 @@ export const PanelPage = () => {
       {settingsOpen && settings !== undefined ? (
         <SettingsView
           settings={settings}
+          link={link}
           onChange={changeSettings}
+          onLinkChange={(part, on) =>
+            vscode.postMessage({ type: 'setClaudeLink', part, on })
+          }
+          onLinkReset={() => vscode.postMessage({ type: 'resetClaudeLink' })}
           onClose={() => setSettingsOpen(false)}
         />
       ) : (

@@ -40,6 +40,24 @@ export const hasClutchHooks = (settings: unknown): boolean =>
     (groups) => Array.isArray(groups) && groups.some(isClutchGroup),
   );
 
+/** Clutch 항목만 빼고 비게 된 이벤트는 삭제, 다른 설정은 그대로 */
+export const removeClutchHooks = (
+  settings: unknown,
+): Record<string, unknown> => {
+  const base = isRecord(settings) ? settings : {};
+  if (!isRecord(base.hooks)) return base;
+  const hooks = Object.fromEntries(
+    Object.entries(base.hooks).flatMap(([event, groups]) => {
+      if (!Array.isArray(groups)) return [[event, groups]];
+      const kept = groups.filter((group) => !isClutchGroup(group));
+      return kept.length === 0 ? [] : [[event, kept]];
+    }),
+  );
+  const rest = { ...base };
+  delete rest.hooks;
+  return Object.keys(hooks).length === 0 ? rest : { ...rest, hooks };
+};
+
 /** 다른 hooks와 설정은 그대로 두고 Clutch 항목만 추가하거나 교체 */
 export const mergeClutchHooks = (
   settings: unknown,

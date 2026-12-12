@@ -83,6 +83,16 @@ export interface PanelSettings {
   notifyWaiting: boolean;
 }
 
+/** Claude 설정에 Clutch가 넣은 것 */
+export interface ClaudeLinkState {
+  /** ~/.claude/settings.json hooks, 세션 상태와 계획 읽기 */
+  hooks: boolean;
+  /** 사용자 범위 MCP 서버, 시프트 도구 */
+  mcp: boolean;
+  /** 시프트 도구를 묻지 않는 권한 규칙 */
+  allowTools: boolean;
+}
+
 /** 웹뷰 우클릭 메뉴 명령이 받는 인자 (data-vscode-context) */
 export interface ProjectMenuContext {
   webviewSection: 'project';
@@ -118,7 +128,8 @@ export type ToWebview =
   | { type: 'mcp'; servers: McpCard[] | undefined }
   /** groups가 undefined면 읽는 중 */
   | { type: 'environment'; groups: EnvGroupCard[] | undefined }
-  | { type: 'settings'; settings: PanelSettings };
+  | { type: 'settings'; settings: PanelSettings }
+  | { type: 'claudeLink'; link: ClaudeLinkState };
 
 export type FromWebview =
   | { type: 'ready' }
@@ -136,7 +147,9 @@ export type FromWebview =
   | { type: 'refreshEnvironment' }
   | { type: 'refreshMcp' }
   | { type: 'installHooks' }
-  | { type: 'updateSettings'; settings: PanelSettings };
+  | { type: 'updateSettings'; settings: PanelSettings }
+  | { type: 'setClaudeLink'; part: keyof ClaudeLinkState; on: boolean }
+  | { type: 'resetClaudeLink' };
 
 /** 덱 세팅하기 페이지(에디터 탭)의 토글 카드 */
 export interface SetupCard {
