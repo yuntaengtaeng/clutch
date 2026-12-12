@@ -219,7 +219,11 @@ const openLabel = (record: GearRecord): string | undefined => {
   return record.topic === 'conflict' ? '계획에서 보기' : '시프트 열기';
 };
 
-/** 여는 버튼과 지난 것으로 버튼 */
+/** 닫기 버튼 글자, 기록만 흐리게 내리고 코드나 작업은 그대로 */
+const doneLabel = (record: GearRecord): string =>
+  record.kind === 'task' ? '다 했어요' : '확인했어요';
+
+/** 여는 버튼과 닫기 버튼 */
 const RecordActions = ({ record }: { record: GearRecord }) => {
   const open = openLabel(record);
   if (open === undefined && record.state === 'closed') return null;
@@ -249,11 +253,12 @@ const RecordActions = ({ record }: { record: GearRecord }) => {
       {record.state === 'open' && (
         <button
           className={button}
+          title="목록에서 흐리게 내려요. 코드나 작업은 그대로예요"
           onClick={() =>
             vscode.postMessage({ type: 'gearCloseRecord', id: record.id })
           }
         >
-          지난 것으로
+          {doneLabel(record)}
         </button>
       )}
     </div>
@@ -476,45 +481,21 @@ const GearSheet = ({
         >
           <GearFace mood={gear.mood} size={24} busy={gear.busy} />
           <strong className={css({ fontWeight: 'semibold' })}>기어</strong>
+          {gear.openCount > 0 && (
+            <span className={countPill} title="열린 알림">
+              알림 {gear.openCount}
+            </span>
+          )}
           <span className={cx(muted, css({ ml: 'auto' }))}>
             오늘 {gear.usageToday}
           </span>
           <button
-            className={cx(
-              'codicon codicon-history',
-              iconButton,
-              css({ position: 'relative' }),
-            )}
+            className={cx('codicon codicon-history', iconButton)}
             aria-label="기록"
             title="알림, 일, 지식, 기억"
             aria-pressed={view !== 'chat'}
             onClick={() => setView(view === 'chat' ? 'notice' : 'chat')}
-          >
-            {gear.openCount > 0 && (
-              <span
-                className={cx(
-                  countPill,
-                  css({
-                    position: 'absolute',
-                    top: '0',
-                    right: '0',
-                    display: 'grid',
-                    placeItems: 'center',
-                    minW: '4',
-                    h: '4',
-                    px: '1',
-                    boxSizing: 'border-box',
-                    fontFamily: 'vscode',
-                    fontSize: 'sm',
-                    lineHeight: '1',
-                    transform: 'translate(40%, -40%)',
-                  }),
-                )}
-              >
-                {gear.openCount}
-              </span>
-            )}
-          </button>
+          />
           <button
             className={cx('codicon codicon-chevron-down', iconButton)}
             aria-label="닫기"

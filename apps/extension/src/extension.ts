@@ -47,6 +47,7 @@ import { createClaudeLinkSection } from './ui/panel/sections/claudeLink';
 import { createGearSection } from './ui/panel/sections/gear';
 import { createEnvironmentSection } from './ui/panel/sections/environment';
 import { createMcpSection } from './ui/panel/sections/mcp';
+import { loadMcpRows } from '@clutch/core/mcp/mcpList';
 import { createOpenFileSection } from './ui/panel/sections/openFile';
 import { createProjectsDeckSection } from './ui/panel/sections/projectsDeck';
 import { createServersSection } from './ui/panel/sections/servers';
@@ -146,6 +147,15 @@ export const activate = (context: vscode.ExtensionContext): void => {
         title,
         status,
       })),
+    mcpServers: async () =>
+      (
+        await loadMcpRows(
+          { files, home: homedir(), cli: os.mcpStatus },
+          undefined,
+        )
+      ).map((row) =>
+        row.source === 'connector' ? `claude.ai ${row.name}` : row.name,
+      ),
     onChange: () => void gearSection.postGear(),
   });
   const taskTerminals = createTaskTerminals({ shell: os.shell });

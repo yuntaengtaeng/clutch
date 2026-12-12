@@ -8,7 +8,7 @@ export type GearJob = 'chat' | 'compare' | 'reverse' | 'heartbeat' | 'dispatch';
 export interface GearRunOptions {
   model: GearModel;
   systemPromptFile: string;
-  /** 권한 설정 파일, 있으면 내 MCP 서버와 claude.ai 커넥터를 불러 이 파일의 allow로 허용 */
+  /** 권한 설정 파일, 있으면 내 MCP 서버와 claude.ai 커넥터를 불러 이 파일의 allow와 deny로 제한 */
   settingsFile?: string;
 }
 

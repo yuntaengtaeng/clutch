@@ -57,6 +57,8 @@ export interface GearDeps {
   shift: ShiftSource;
   files: Pick<FileReader, 'readText'>;
   sessions: () => GearSession[];
+  /** 내 MCP 서버와 커넥터 이름(커넥터는 claude.ai 붙인 이름), 고르지 않은 곳 차단에 사용 */
+  mcpServers: () => Promise<string[]>;
   onChange: () => void;
 }
 
@@ -477,7 +479,7 @@ export const createGear = (deps: GearDeps) => {
     const work = await recentWork();
     const sources = stringList(deps.settings.read('gear.heartbeat.sources'));
     if (sources.length === 0 || work.length === 0) return;
-    const permissions = serverPermissions(sources);
+    const permissions = serverPermissions(sources, await deps.mcpServers());
     const since = new Date(Date.now() - RECENT_MS).toISOString();
     const decisions = (await deps.decisions.list()).filter(
       (record) => record.at >= since,

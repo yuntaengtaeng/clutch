@@ -19,7 +19,7 @@ export interface GearRecord {
   version?: number;
   /** 맡긴 일의 터미널 이름 */
   terminalName?: string;
-  /** open: 열림, closed: 지난 것 */
+  /** open: 열림, closed: 확인 완료 */
   state: 'open' | 'closed';
 }
 

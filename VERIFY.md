@@ -35,7 +35,7 @@ pnpm smoke deck-run     # 장면 하나
 | mcp-refresh        | MCP 새로고침       | `refreshMcp` 전송                                                                                                                                                                                       |
 | fold-remember      | 그룹 접기 기억     | 접은 그룹은 웹뷰를 다시 열어도 접힌 상태, 인증 필요가 있어 처음엔 펼쳐진 커넥터 그룹 포함                                                                                                               |
 | setup-save         | 덱 세팅하기        | 카드를 켜면 "1개 추가", 저장은 고른 키로 `saveDeck` 전송                                                                                                                                                |
-| gear-sheet         | 기어 시트          | 기어 줄에 얼굴, 문장, 열린 알림 수, 누르면 시트(알림, 일, 지식, 기억 칩), 알림 1개, 대화 2줄, 지난 것으로는 `gearCloseRecord` 전송                                                                      |
+| gear-sheet         | 기어 시트          | 기어 줄에 얼굴, 문장, 열린 알림 수, 누르면 시트(알림, 일, 지식, 기억 칩), 알림 1개, 대화 2줄, 확인했어요는 `gearCloseRecord` 전송                                                                       |
 | gear-task          | 기어 일 탭         | 맡긴 일 1개, 맡길 일 입력 칸, 터미널 열기는 `gearOpenRecord` 전송                                                                                                                                       |
 | settings-heartbeat | 설정 > 기어 소식   | 챙겨 볼 곳 후보는 유저 MCP 서버(jira)와 커넥터(Slack)만, 프로젝트 서버 제외, 시각 칩 5개 켜짐, Slack 고르기는 `heartbeatSources: ["claude.ai Slack"]` `updateSettings` 전송                             |
 | settings-gear      | 설정 > 기어        | 기어와 새 계획 바로 검토 켬, 대화 Sonnet 고르기는 `gearModels.chat`이 바뀐 `updateSettings` 전송                                                                                                        |

@@ -9,9 +9,15 @@ describe('serverPermissions', () => {
     );
   });
 
-  it('고른 서버마다 서버 단위 허용 한 줄', () => {
-    expect(serverPermissions(['claude.ai Slack', 'jira'])).toEqual({
+  it('고른 서버는 허용, 고르지 않은 서버는 서버 단위로 차단', () => {
+    expect(
+      serverPermissions(
+        ['claude.ai Slack', 'jira'],
+        ['claude.ai Slack', 'jira', 'claude.ai Figma'],
+      ),
+    ).toEqual({
       allow: ['mcp__claude_ai_Slack', 'mcp__jira'],
+      deny: ['mcp__claude_ai_Figma'],
     });
   });
 });

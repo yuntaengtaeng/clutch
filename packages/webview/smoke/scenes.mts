@@ -536,7 +536,7 @@ export const SCENES: Scene[] = [
   {
     name: 'gear-sheet',
     feature:
-      '패널 기어 한 줄(얼굴, 문장, 열린 알림 수), 누르면 알림, 일, 지식, 기억 시트와 대화 입력, 알림 지난 것으로는 gearCloseRecord 전송',
+      '패널 기어 한 줄(얼굴, 문장, 열린 알림 수), 누르면 알림, 일, 지식, 기억 시트와 대화 입력, 알림 확인했어요는 gearCloseRecord 전송',
     page: 'panel',
     width: 360,
     messages: [
@@ -571,7 +571,7 @@ export const SCENES: Scene[] = [
         },
       },
     ],
-    clicks: ['.gear-row', 'button::-p-text(지난 것으로)'],
+    clicks: ['.gear-row', 'button::-p-text(확인했어요)'],
     expect: {
       visible: ['.gear-sheet'],
       text: { '.gear-row': '테이블 메모 계획이 지난 결정과 부딪혀요' },

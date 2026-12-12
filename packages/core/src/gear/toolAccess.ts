@@ -2,9 +2,17 @@
 export const serverKey = (server: string): string =>
   server.replace(/[^A-Za-z0-9_-]/g, '_');
 
-/** 고른 서버의 도구를 서버 단위로 모두 허용하는 권한 규칙 */
+/**
+ * 고른 서버는 서버 단위로 모두 허용, 나머지 서버는 서버 단위로 차단
+ * 차단한 서버의 도구 설명은 모델에 실리지 않아 토큰 절약
+ */
 export const serverPermissions = (
   sources: readonly string[],
-): { allow: string[] } => ({
-  allow: sources.map((source) => `mcp__${serverKey(source)}`),
-});
+  servers: readonly string[],
+): { allow: string[]; deny: string[] } => {
+  const rule = (server: string) => `mcp__${serverKey(server)}`;
+  return {
+    allow: sources.map(rule),
+    deny: servers.filter((server) => !sources.includes(server)).map(rule),
+  };
+};

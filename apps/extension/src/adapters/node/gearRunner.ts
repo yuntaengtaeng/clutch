@@ -27,7 +27,7 @@ export const createGearRunner = (
   };
   const prepare = async (
     options: Omit<GearRunOptions, 'systemPromptFile' | 'settingsFile'>,
-    permissions?: { allow: string[] },
+    permissions?: { allow: string[]; deny: string[] },
   ): Promise<{ file: string; args: string[] }> => {
     await mkdir(gearDir, { recursive: true });
     const systemPromptFile = path.join(gearDir, 'rules.md');
