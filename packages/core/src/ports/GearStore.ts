@@ -57,13 +57,11 @@ export interface GearRunRequest {
   job: GearJob;
   model: GearModel;
   prompt: string;
-  /** 있으면 내 MCP 서버와 커넥터를 불러 이 allow와 deny로 제한, 없으면 MCP 없이 */
-  permissions?: { allow: string[]; deny: string[] };
+  /** 있으면 내 MCP 서버와 커넥터를 불러 이 allow로 허용, 없으면 MCP 없이 */
+  permissions?: { allow: string[] };
 }
 
 /** 내 claude 인증 그대로, 격리한 claude -p 한 번 */
 export interface GearRunner {
   run: (request: GearRunRequest) => Promise<GearReply>;
-  /** 내 MCP 서버와 커넥터의 도구 이름, 모델 호출 없이 시작 이벤트만 사용 */
-  listTools: () => Promise<string[]>;
 }

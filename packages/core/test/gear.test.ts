@@ -7,7 +7,7 @@ import {
 } from '../src/gear/records';
 import { moodOf } from '../src/gear/mood';
 import { relatedToPlan } from '../src/gear/relatedDecisions';
-import { gearArgs, initTools, parseGearOutput } from '../src/gear/runner';
+import { gearArgs, parseGearOutput } from '../src/gear/runner';
 import { todayUsage, usageText } from '../src/gear/usage';
 import type { DecisionRecord } from '../src/reverse/decisions';
 
@@ -29,30 +29,14 @@ describe('gear runner', () => {
     ]);
   });
 
-  it('권한 파일이 있으면 내 MCP와 커넥터를 불러 그 파일로 제한', () => {
+  it('권한 파일이 있으면 내 MCP와 커넥터를 불러 그 파일로 허용', () => {
     const args = gearArgs({
       model: 'haiku',
       systemPromptFile: '/g/rules.md',
       settingsFile: '/g/settings.json',
-      outputFormat: 'stream-json',
     });
-    expect(args).toContain('--verbose');
     expect(args).toContain('/g/settings.json');
     expect(args).not.toContain('--strict-mcp-config');
-  });
-
-  it('init 이벤트에서 도구 목록', () => {
-    expect(
-      initTools(
-        JSON.stringify({
-          type: 'system',
-          subtype: 'init',
-          tools: ['mcp__a__b'],
-        }),
-      ),
-    ).toEqual(['mcp__a__b']);
-    expect(initTools('{"type":"assistant"}')).toBeUndefined();
-    expect(initTools('not json')).toBeUndefined();
   });
 
   it('json 결과의 글과 토큰, 캐시도 입력에 포함', () => {

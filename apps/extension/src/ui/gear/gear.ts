@@ -24,7 +24,7 @@ import {
 } from '@clutch/core/gear/records';
 import { relatedToPlan } from '@clutch/core/gear/relatedDecisions';
 import type { GearJob } from '@clutch/core/gear/runner';
-import { readOnlyPermissions } from '@clutch/core/gear/toolAccess';
+import { serverPermissions } from '@clutch/core/gear/toolAccess';
 import { todayUsage, usageText } from '@clutch/core/gear/usage';
 import { locateGit } from '@clutch/core/git/gitLocation';
 import type { FileReader } from '@clutch/core/ports/FileReader';
@@ -477,11 +477,7 @@ export const createGear = (deps: GearDeps) => {
     const work = await recentWork();
     const sources = stringList(deps.settings.read('gear.heartbeat.sources'));
     if (sources.length === 0 || work.length === 0) return;
-    const permissions = readOnlyPermissions(
-      await deps.runner.listTools().catch(() => []),
-      sources,
-    );
-    if (permissions.allow.length === 0) return;
+    const permissions = serverPermissions(sources);
     const since = new Date(Date.now() - RECENT_MS).toISOString();
     const decisions = (await deps.decisions.list()).filter(
       (record) => record.at >= since,
