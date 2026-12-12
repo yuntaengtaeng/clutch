@@ -33,22 +33,6 @@ export const stringList = (value: unknown): string[] =>
     ? value.filter((item): item is string => typeof item === 'string')
     : [];
 
-/** ~/.claude.json 유저 서버 중 고른 것만 --mcp-config 모양으로, 없어진 서버는 제외 */
-export const heartbeatServers = (
-  claudeJson: unknown,
-  sources: readonly string[],
-): Record<string, unknown> => {
-  const servers =
-    isRecord(claudeJson) && isRecord(claudeJson.mcpServers)
-      ? claudeJson.mcpServers
-      : {};
-  return Object.fromEntries(
-    sources.flatMap((name) =>
-      servers[name] === undefined ? [] : [[name, servers[name]]],
-    ),
-  );
-};
-
 /** 최근 작업과 관련된 새 소식만, 없으면 "없음" 한 마디 */
 export const heartbeatPrompt = (input: {
   work: string[];
@@ -67,9 +51,9 @@ ${
 ${input.decisions.map((record) => `- ${record.question}: ${record.decision}`).join('\n')}`
 }`;
 
-/** 하트비트 답이 조용히 넘어갈 답인지 여부 */
+/** 하트비트 답이 조용히 넘어갈 답인지 여부, 첫 줄만 사용 (뒤에 찾아본 곳 설명이 붙는 경우) */
 export const isQuietReply = (text: string): boolean =>
-  /^["']?(없음|기록 없음)["']?\.?$/.test(text.trim());
+  /^["']?(없음|기록 없음)["']?\.?$/.test(text.trim().split('\n')[0]!.trim());
 
 /** 맡길 일에서 worktree 이름, 영문 소문자, 숫자, 하이픈만 */
 export const worktreeName = (text: string, now: number): string => {

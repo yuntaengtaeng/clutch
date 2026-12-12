@@ -5,7 +5,6 @@ import {
   dispatchPrompt,
   heartbeatHours,
   heartbeatPrompt,
-  heartbeatServers,
   heartbeatSlot,
   isQuietReply,
   parseDispatch,
@@ -26,6 +25,7 @@ import {
 } from '@clutch/core/gear/records';
 import { relatedToPlan } from '@clutch/core/gear/relatedDecisions';
 import type { GearJob } from '@clutch/core/gear/runner';
+import { readOnlyPermissions } from '@clutch/core/gear/toolAccess';
 import { todayUsage, usageText } from '@clutch/core/gear/usage';
 import { locateGit } from '@clutch/core/git/gitLocation';
 import type { FileReader } from '@clutch/core/ports/FileReader';
@@ -38,7 +38,6 @@ import type {
 import type { DecisionStore } from '@clutch/core/ports/ReverseSource';
 import type { SettingsStore } from '@clutch/core/ports/SettingsStore';
 import type { ShiftSource } from '@clutch/core/ports/ShiftSource';
-import { parseJson } from '@clutch/core/parseJson';
 import { decisionKey } from '@clutch/core/reverse/decisions';
 import { folderName, type SessionStatus } from '@clutch/core/sessions/session';
 import { planText, planTitle } from '@clutch/core/shift/planVersions';
@@ -59,8 +58,6 @@ export interface GearDeps {
   shift: ShiftSource;
   files: Pick<FileReader, 'readText'>;
   sessions: () => GearSession[];
-  /** ~/.claude.json이 있는 홈 폴더 */
-  home: string;
   /** 이 창의 작업 폴더, worktree 정리 대상 */
   workspaceRoots: () => string[];
   mergedWorktrees: (root: string) => Promise<WorktreeEntry[]>;
@@ -139,7 +136,7 @@ export const createGear = (deps: GearDeps) => {
     job: GearJob,
     doing: GearActivity,
     prompt: string,
-    tools: Pick<GearRunRequest, 'mcpServers' | 'allowedTools'> = {},
+    tools: Pick<GearRunRequest, 'permissions'> = {},
   ): Promise<string> => {
     activity = doing;
     deps.onChange();
@@ -364,7 +361,7 @@ export const createGear = (deps: GearDeps) => {
     );
   };
 
-  /** 리버스 근거의 한 줄 요약, 기어가 꺼져 있거나 실패하면 undefined */
+  /** 리버스 근거의 한 줄 요약, 기어가 꺼져 있거나 실패하거나 기록 없음이면 undefined */
   const summarizeReverse = async (
     evidence: string,
     where: string,
@@ -376,7 +373,11 @@ export const createGear = (deps: GearDeps) => {
         'reverse',
         reverseSummaryPrompt(evidence),
       );
-      if (/기록 없음/.test(text)) lastNoRecordAt = Date.now();
+      if (/기록 없음/.test(text)) {
+        lastNoRecordAt = Date.now();
+        deps.onChange();
+        return undefined;
+      }
       await saveRecords(
         upsertRecord(records, {
           id: `knowledge:${where}`,
@@ -512,12 +513,12 @@ export const createGear = (deps: GearDeps) => {
     const work = await recentWork();
     await checkWorktrees(work.cwds);
     const sources = stringList(deps.settings.read('gear.heartbeat.sources'));
-    const servers = heartbeatServers(
-      parseJson(await deps.files.readText(`${deps.home}/.claude.json`)),
+    if (sources.length === 0 || work.lines.length === 0) return;
+    const permissions = readOnlyPermissions(
+      await deps.runner.listTools().catch(() => []),
       sources,
     );
-    const names = Object.keys(servers);
-    if (names.length === 0 || work.lines.length === 0) return;
+    if (permissions.allow.length === 0) return;
     const since = new Date(Date.now() - RECENT_MS).toISOString();
     const decisions = (await deps.decisions.list()).filter(
       (record) => record.at >= since,
@@ -525,11 +526,8 @@ export const createGear = (deps: GearDeps) => {
     const text = await run(
       'heartbeat',
       'heartbeat',
-      heartbeatPrompt({ work: work.lines, decisions, sources: names }),
-      {
-        mcpServers: servers,
-        allowedTools: names.map((name) => `mcp__${name}`),
-      },
+      heartbeatPrompt({ work: work.lines, decisions, sources }),
+      { permissions },
     ).catch(() => undefined);
     if (text === undefined || isQuietReply(text)) return;
     await saveRecords(

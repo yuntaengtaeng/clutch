@@ -37,7 +37,7 @@ pnpm smoke deck-run     # 장면 하나
 | setup-save         | 덱 세팅하기          | 카드를 켜면 "1개 추가", 저장은 고른 키로 `saveDeck` 전송                                                                                                                                                |
 | gear-sheet         | 기어 시트            | 기어 줄에 얼굴, 문장, 열린 알림 수, 누르면 시트(알림, 일, 지식, 기억 칩), 알림 1개, 대화 2줄, 지난 것으로는 `gearCloseRecord` 전송                                                                      |
 | gear-task          | 기어 일 탭           | 맡긴 일 1개, 맡길 일 입력 칸, 터미널 열기는 `gearOpenRecord` 전송                                                                                                                                       |
-| settings-heartbeat | 설정 > 기어 하트비트 | 읽는 곳 후보는 유저 MCP 서버(jira)만, 시각 칩 5개 켜짐, jira 고르기는 `heartbeatSources`가 바뀐 `updateSettings` 전송                                                                                   |
+| settings-heartbeat | 설정 > 기어 하트비트 | 읽는 곳 후보는 유저 MCP 서버(jira)와 커넥터(Slack)만, 프로젝트 서버 제외, 시각 칩 5개 켜짐, Slack 고르기는 `heartbeatSources: ["claude.ai Slack"]` `updateSettings` 전송                                |
 | settings-gear      | 설정 > 기어          | 기어와 알아서 견주기 켬, 대화 Sonnet 고르기는 `gearModels.chat`이 바뀐 `updateSettings` 전송                                                                                                            |
 | claude-link        | 설정 > Claude 연결   | 훅, 시프트 도구, 권한 상태 표시, 권한 켜기는 `setClaudeLink`, 모두 되돌리기는 `resetClaudeLink` 전송                                                                                                    |
 | session-shift-dot  | 시프트 점            | 시프트가 올라온 세션 카드에만 점, 누르면 `openShift` 전송                                                                                                                                               |

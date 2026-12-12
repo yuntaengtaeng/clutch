@@ -136,7 +136,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
   const gearDir = vscode.Uri.joinPath(context.globalStorageUri, 'gear').fsPath;
   const gear = createGear({
     store: createGearFiles(gearDir),
-    runner: createGearRunner(os.claude, gearDir),
+    runner: createGearRunner(os.claude, gearDir, os.processes.kill),
     settings,
     decisions,
     shift: shiftSource,
@@ -147,7 +147,6 @@ export const activate = (context: vscode.ExtensionContext): void => {
         title,
         status,
       })),
-    home: homedir(),
     workspaceRoots: () =>
       (vscode.workspace.workspaceFolders ?? []).map(
         (folder) => folder.uri.fsPath,

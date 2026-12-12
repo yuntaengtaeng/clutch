@@ -618,7 +618,7 @@ export const SCENES: Scene[] = [
   {
     name: 'settings-heartbeat',
     feature:
-      '설정 > 기어 하트비트: 유저 MCP 서버만 읽는 곳 후보, 고르면 heartbeatSources가 바뀐 updateSettings 전송',
+      '설정 > 기어 하트비트: 유저 MCP 서버와 claude.ai 커넥터가 읽는 곳 후보(프로젝트 서버 제외), 커넥터를 고르면 claude.ai 붙인 이름으로 heartbeatSources가 바뀐 updateSettings 전송',
     page: 'panel',
     width: 360,
     messages: [
@@ -628,23 +628,24 @@ export const SCENES: Scene[] = [
         servers: [
           { name: 'jira', source: 'user', status: 'connected' },
           { name: 'Slack', source: 'connector', status: 'connected' },
+          { name: 'shop-db', source: 'project', status: 'connected' },
         ],
       },
     ],
     clicks: [
       '.settings-button',
       '.settings-row::-p-text(기어)',
-      '.heartbeat-sources button::-p-text(jira)',
+      '.heartbeat-sources button::-p-text(Slack)',
     ],
     expect: {
       count: {
-        '.heartbeat-sources button': 1,
+        '.heartbeat-sources button': 2,
         '.heartbeat-hours [aria-pressed=true]': 5,
       },
       posted: [
         {
           type: 'updateSettings',
-          settings: { ...SETTINGS, heartbeatSources: ['jira'] },
+          settings: { ...SETTINGS, heartbeatSources: ['claude.ai Slack'] },
         },
       ],
     },

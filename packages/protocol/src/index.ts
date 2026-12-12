@@ -100,7 +100,7 @@ export interface PanelSettings {
   gearModels: Record<GearJob, GearModel>;
   /** 하트비트 시각(시), 로컬 시간 */
   heartbeatHours: number[];
-  /** 하트비트가 읽는 유저 MCP 서버, 비어 있으면 하트비트 중지 */
+  /** 하트비트가 읽는 유저 MCP 서버와 claude.ai 커넥터(claude.ai 붙인 이름), 비어 있으면 하트비트 중지 */
   heartbeatSources: string[];
 }
 

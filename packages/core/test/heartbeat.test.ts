@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   heartbeatHours,
-  heartbeatServers,
   heartbeatSlot,
   isQuietReply,
   parseDispatch,
@@ -22,16 +21,10 @@ describe('heartbeat', () => {
     expect(heartbeatHours(undefined)).toEqual([9, 11, 14, 16, 18]);
   });
 
-  it('고른 유저 서버만 mcp-config로', () => {
-    const claudeJson = { mcpServers: { jira: { command: 'j' }, other: {} } };
-    expect(heartbeatServers(claudeJson, ['jira', 'gone'])).toEqual({
-      jira: { command: 'j' },
-    });
-  });
-
   it('없음 답은 조용히', () => {
     expect(isQuietReply('없음')).toBe(true);
     expect(isQuietReply('"없음".')).toBe(true);
+    expect(isQuietReply('없음\n\nSlack에서 찾지 못했습니다.')).toBe(true);
     expect(isQuietReply('ZO-1 댓글: 없음 처리')).toBe(false);
   });
 });

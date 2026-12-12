@@ -73,6 +73,13 @@ const toggled = <T,>(items: T[], item: T): T[] =>
     ? items.filter((value) => value !== item)
     : [...items, item];
 
+/** 하트비트가 읽을 수 있는 곳: 유저 MCP 서버는 이름 그대로, claude.ai 커넥터는 claude.ai 붙인 이름 */
+const heartbeatSourceOf = (server: McpCard): string | undefined => {
+  if (server.source === 'user') return server.name;
+  if (server.source === 'connector') return `claude.ai ${server.name}`;
+  return undefined;
+};
+
 const chipRow = css({ display: 'flex', flexWrap: 'wrap', gap: '1' });
 
 /** 보이는 섹션 앞 세 개, 나머지는 개수 */
@@ -157,7 +164,7 @@ export const SettingsView = ({
 }: {
   settings: PanelSettings;
   link: ClaudeLinkState | undefined;
-  /** 하트비트가 읽을 곳 후보, 유저 MCP 서버만 */
+  /** 하트비트가 읽을 곳 후보, 유저 MCP 서버와 claude.ai 커넥터 */
   mcp: McpCard[] | undefined;
   onChange: (settings: PanelSettings) => void;
   onLinkChange: (part: keyof ClaudeLinkState, on: boolean) => void;
@@ -296,26 +303,29 @@ export const SettingsView = ({
             하트비트 읽는 곳
           </span>
           <span className={chipRow}>
-            {(mcp ?? [])
-              .filter((server) => server.source === 'user')
-              .map((server) => (
-                <button
-                  key={server.name}
-                  className={toggleChip}
-                  aria-pressed={settings.heartbeatSources.includes(server.name)}
-                  onClick={() =>
-                    onChange({
-                      ...settings,
-                      heartbeatSources: toggled(
-                        settings.heartbeatSources,
-                        server.name,
-                      ),
-                    })
-                  }
-                >
-                  {server.name}
-                </button>
-              ))}
+            {(mcp ?? []).flatMap((server) => {
+              const source = heartbeatSourceOf(server);
+              return source === undefined
+                ? []
+                : [
+                    <button
+                      key={source}
+                      className={toggleChip}
+                      aria-pressed={settings.heartbeatSources.includes(source)}
+                      onClick={() =>
+                        onChange({
+                          ...settings,
+                          heartbeatSources: toggled(
+                            settings.heartbeatSources,
+                            source,
+                          ),
+                        })
+                      }
+                    >
+                      {server.name}
+                    </button>,
+                  ];
+            })}
           </span>
         </div>
         <div className={cx('heartbeat-hours', row)}>
@@ -344,7 +354,8 @@ export const SettingsView = ({
         </div>
         <span className={css({ color: 'fg.muted' })}>
           읽는 곳을 고르면 하트비트 켬. 최근 7일 작업과 관련된 소식만 알림,
-          없으면 조용히. 머지된 worktree 알림은 읽는 곳 없이도 같은 시각에
+          없으면 조용히. 검색, 조회 도구만 쓰고 보내기, 만들기, 고치기는 막음.
+          머지된 worktree 알림은 읽는 곳 없이도 같은 시각에
         </span>
         {(Object.keys(JOB_NAMES) as GearJob[]).map((job) => (
           <div key={job} className={row}>
