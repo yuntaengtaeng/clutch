@@ -15,7 +15,7 @@ pnpm smoke              # 모든 장면
 pnpm smoke deck-run     # 장면 하나
 ```
 
-- 빌드한 `packages/webview/dist`의 패널(`panel.js`)과 덱 세팅하기(`setup.js`)를 확장과 같은 HTML(`packages/webview/src/shared/lib/html.ts`, CSP 포함)로 Chrome(headless)에 띄웁니다. `acquireVsCodeApi` 대신 넣은 가짜 API가 보낸 메시지를 기록하고, 준비 신호가 오면 장면의 메시지를 보냅니다.
+- 빌드한 `packages/webview/dist`의 패널(`panel.js`), 덱 세팅하기(`setup.js`), 시프트 탭(`shift.js`)을 확장과 같은 HTML(`packages/webview/src/shared/lib/html.ts`, CSP 포함)로 Chrome(headless)에 띄웁니다. `acquireVsCodeApi` 대신 넣은 가짜 API가 보낸 메시지를 기록하고, 준비 신호가 오면 장면의 메시지를 보냅니다.
 - 장면마다 화면 요소, 글자, 보낸 메시지를 확인하고, `.smoke/<장면>.png` 스크린샷을 남깁니다. 실패하면 종료 코드 1입니다.
 - Chrome은 설치된 것을 씁니다. 다른 위치에 있으면 `CHROME_PATH`로 지정합니다.
 - 확장 호스트 쪽(VS Code API 연결)은 확인하지 않습니다. 그쪽 로직은 core 단위 테스트가 맡고, 실제 동작은 아래 `pnpm dev:host`로 봅니다.
@@ -24,17 +24,21 @@ pnpm smoke deck-run     # 장면 하나
 
 장면 정의는 `packages/webview/smoke/scenes.mts`에 있습니다.
 
-| 장면           | 기능            | 정상 결과                                                                                                                                                                                               |
-| -------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| panel-overview | 패널 첫 화면    | 답변 필요 배너, 열린 프로젝트 강조, "폴더 사라짐" 카드, 세션 카드 색 블록(입력 대기 2, 작업 중 1, 쉼 1)과 "shop-app (worktree-pay)", "shop-app 프로젝트" 구분선, 비활성 덱 버튼 1개, MCP 인증 필요 강조 |
-| other-projects | 다른 프로젝트   | 접힌 한 줄에 프로젝트별 상태 점, 펼치면 카드 3개, 카드 클릭은 `openSessionFolder` 전송                                                                                                                  |
-| panel-order    | 패널 순서       | 설정한 순서대로(덱이 맨 위) 그리고 숨긴 MCP는 없음                                                                                                                                                      |
-| settings-order | 설정 > 패널     | 프로젝트를 아래로, MCP 끄기는 바뀐 설정 전체를 `updateSettings`로 전송                                                                                                                                  |
-| deck-run       | 덱 버튼 실행    | 활성 버튼 클릭은 `runDeck` 전송, 비활성 버튼 클릭은 전송 없음                                                                                                                                           |
-| hooks-guide    | hooks 설치 안내 | 세션 자리에 안내, 버튼은 `installHooks` 전송                                                                                                                                                            |
-| mcp-refresh    | MCP 새로고침    | `refreshMcp` 전송                                                                                                                                                                                       |
-| fold-remember  | 그룹 접기 기억  | 접은 그룹은 웹뷰를 다시 열어도 접힌 상태, 인증 필요가 있어 처음엔 펼쳐진 커넥터 그룹 포함                                                                                                               |
-| setup-save     | 덱 세팅하기     | 카드를 켜면 "1개 추가", 저장은 고른 키로 `saveDeck` 전송                                                                                                                                                |
+| 장면              | 기능               | 정상 결과                                                                                                                                                                                               |
+| ----------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| panel-overview    | 패널 첫 화면       | 답변 필요 배너, 열린 프로젝트 강조, "폴더 사라짐" 카드, 세션 카드 색 블록(입력 대기 2, 작업 중 1, 쉼 1)과 "shop-app (worktree-pay)", "shop-app 프로젝트" 구분선, 비활성 덱 버튼 1개, MCP 인증 필요 강조 |
+| other-projects    | 다른 프로젝트      | 접힌 한 줄에 프로젝트별 상태 점, 펼치면 카드 3개, 카드 클릭은 `openSessionFolder` 전송                                                                                                                  |
+| panel-order       | 패널 순서          | 설정한 순서대로(덱이 맨 위) 그리고 숨긴 MCP는 없음                                                                                                                                                      |
+| settings-order    | 설정 > 패널        | 프로젝트를 아래로, MCP 끄기는 바뀐 설정 전체를 `updateSettings`로 전송                                                                                                                                  |
+| deck-run          | 덱 버튼 실행       | 활성 버튼 클릭은 `runDeck` 전송, 비활성 버튼 클릭은 전송 없음                                                                                                                                           |
+| hooks-guide       | hooks 설치 안내    | 세션 자리에 안내, 버튼은 `installHooks` 전송                                                                                                                                                            |
+| mcp-refresh       | MCP 새로고침       | `refreshMcp` 전송                                                                                                                                                                                       |
+| fold-remember     | 그룹 접기 기억     | 접은 그룹은 웹뷰를 다시 열어도 접힌 상태, 인증 필요가 있어 처음엔 펼쳐진 커넥터 그룹 포함                                                                                                               |
+| setup-save        | 덱 세팅하기        | 카드를 켜면 "1개 추가", 저장은 고른 키로 `saveDeck` 전송                                                                                                                                                |
+| claude-link       | 설정 > Claude 연결 | 훅, 시프트 도구, 권한 상태 표시, 권한 켜기는 `setClaudeLink`, 모두 되돌리기는 `resetClaudeLink` 전송                                                                                                    |
+| session-shift-dot | 시프트 점          | 시프트가 올라온 세션 카드에만 점, 누르면 `openShift` 전송                                                                                                                                               |
+| shift-plan        | 시프트 1단 계획    | 판 칩 2개, 브랜치, 판, 시각, "승인 대기", "v1에서 달라진 것", 완료 기준 3개, 결정 2줄, 접힌 체크리스트, 본문 마크다운, 이동 버튼은 `focusSession` 전송                                                  |
+| shift-progress    | 시프트 2단 진행    | 최신 판의 완료 기준과 결정, "도메인 +24 −7", "테스트 +38" 막대                                                                                                                                          |
 
 웹뷰 화면이나 메시지를 바꾸면 해당 장면을 고치거나 새 장면을 추가하고 `pnpm smoke`로 확인합니다. UI 변경을 보고할 때는 `.smoke`의 스크린샷을 함께 봅니다.
 

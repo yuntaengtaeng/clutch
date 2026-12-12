@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   applyPlanEvent,
   planEventFromHook,
+  planText,
+  planTitle,
   type PlanVersion,
 } from '../src/shift/planVersions';
 
@@ -79,5 +81,29 @@ describe('planEventFromHook', () => {
         5,
       ),
     ).toBeUndefined();
+  });
+});
+
+describe('planTitle, planText', () => {
+  it('양식 제목이 없으면 본문 첫 제목 줄', () => {
+    expect(planTitle({ ...v1, markdown: '설명\n## 테이블 메모\n본문' })).toBe(
+      '테이블 메모',
+    );
+    expect(planTitle({ ...v1, plan: { title: '양식 제목' } })).toBe(
+      '양식 제목',
+    );
+  });
+
+  it('비교 글은 양식 칸 다음 본문', () => {
+    expect(
+      planText({
+        ...v1,
+        plan: {
+          title: 'T',
+          criteria: ['c1'],
+          decisions: [{ question: 'q', decision: 'd' }],
+        },
+      }),
+    ).toBe('T\nc1\nq: d\n# A');
   });
 });

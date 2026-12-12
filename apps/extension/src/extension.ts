@@ -6,6 +6,9 @@ import { isProcessAlive } from './adapters/node/isProcessAlive';
 import { runCommand } from './adapters/node/runCommand';
 import { createNodeFileReader } from './adapters/node/NodeFileReader';
 import { createNodeSessionSource } from './adapters/node/NodeSessionSource';
+import { createNodeShiftSource } from './adapters/node/NodeShiftSource';
+import { createGitDiff } from './adapters/node/gitDiff';
+import { shiftRootOf } from './adapters/node/shiftFiles';
 import { createVscodeChoicePrompt } from './adapters/vscode/VscodeChoicePrompt';
 import { createVscodeLayoutGateway } from './adapters/vscode/VscodeLayoutGateway';
 import { createVscodeManualTerminalNames } from './adapters/vscode/VscodeManualTerminalNames';
@@ -50,6 +53,7 @@ import {
   syncHookScript,
 } from './ui/sessions/installClaudeHooks';
 import { createSessionMonitor } from './ui/sessions/sessionMonitor';
+import { createShiftTabs } from './ui/shift/shiftTabs';
 import { COMMANDS } from './ui/commands';
 import { createStatusSummary } from './ui/statusSummary';
 import { PANEL_VIEW_ID, SHOW_CLUTCH_PANEL } from './ui/viewIds';
@@ -97,6 +101,9 @@ export const activate = (context: vscode.ExtensionContext): void => {
   const sessionSource = createNodeSessionSource(
     hookDeps.sessionStateDir.fsPath,
   );
+  const shiftSource = createNodeShiftSource(
+    shiftRootOf(hookDeps.sessionStateDir.fsPath),
+  );
   const summary = createStatusSummary(SHOW_CLUTCH_PANEL);
   const sessions = createSessionMonitor({
     source: sessionSource,
@@ -104,10 +111,20 @@ export const activate = (context: vscode.ExtensionContext): void => {
     files,
     isAlive: isProcessAlive,
     notifyWaiting: () => readPanelSettings(settings).notifyWaiting,
+    hasShift: shiftSource.has,
     onUpdate: (views) => {
       summary.update({ sessions: views.length });
       void sessionsSection.postSessions();
     },
+  });
+
+  const shiftTabs = createShiftTabs({
+    extensionUri: context.extensionUri,
+    source: shiftSource,
+    git: createGitDiff(),
+    files,
+    linked: sessions.current,
+    showTerminal: sessions.show,
   });
 
   const projects = createProjectActions({
@@ -170,6 +187,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
         { forceNewWindow: true },
       ),
     showNextWaiting: sessions.showNextWaiting,
+    openShift: shiftTabs.open,
     hooksInstalled: () => hooksInstalled(claudeSettings),
     installHooks: () =>
       vscode.commands.executeCommand(COMMANDS.installClaudeHooks),
@@ -228,6 +246,16 @@ export const activate = (context: vscode.ExtensionContext): void => {
       workspace,
     }),
     sessions,
+    shiftTabs,
+    shiftSource.onChange(() => {
+      void sessions.refresh();
+      shiftTabs.refreshAll();
+    }),
+    vscode.commands.registerCommand(COMMANDS.shiftOpen, (sessionId?: string) =>
+      sessionId === undefined
+        ? shiftTabs.pickAndOpen()
+        : shiftTabs.open(sessionId),
+    ),
     vscode.commands.registerCommand(
       COMMANDS.nextWaitingSession,
       sessions.showNextWaiting,

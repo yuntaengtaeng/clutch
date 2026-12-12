@@ -59,9 +59,9 @@ export default defineConfig(
           patterns: [
             {
               regex:
-                '^(?!\\.|@clutch/(protocol|core)(/|$)|react(-dom)?(/|$)|styled-system/)',
+                '^(?!\\.|@clutch/(protocol|core)(/|$)|react(-dom)?(/|$)|styled-system/|marked$)',
               message:
-                '웹뷰는 @clutch/protocol, @clutch/core, React, styled-system 말고는 import하지 않음',
+                '웹뷰는 @clutch/protocol, @clutch/core, React, styled-system, marked(마크다운 해석) 말고는 import하지 않음',
             },
           ],
         },

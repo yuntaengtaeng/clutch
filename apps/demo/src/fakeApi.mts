@@ -99,6 +99,9 @@ const panel = (message: FromWebview): void => {
     case 'openSessionFolder':
       toast(`${message.root} 창으로 이동`);
       return;
+    case 'openShift':
+      toast('시프트 탭 열기');
+      return;
     case 'openServer':
       toast(`브라우저에서 localhost:${message.port} 열기`);
       return;

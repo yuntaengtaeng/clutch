@@ -68,6 +68,29 @@ export const applyPlanEvent = (
   }
 };
 
+/** 탭 제목, 양식 제목이 없으면 본문 첫 제목 줄 */
+export const planTitle = ({
+  markdown,
+  plan,
+}: PlanVersion): string | undefined =>
+  plan?.title ?? /^#{1,6}\s+(.+)$/m.exec(markdown ?? '')?.[1]?.trim();
+
+/** 판 비교에 쓰는 글, 본문과 양식 칸을 화면 순서대로 */
+export const planText = ({ markdown, plan }: PlanVersion): string =>
+  [
+    plan?.title,
+    plan?.goal,
+    ...(plan?.criteria ?? []),
+    ...(plan?.decisions ?? []).map(
+      (item) => `${item.question}: ${item.decision}`,
+    ),
+    ...(plan?.checklist ?? []).map((item) => item.text),
+    plan?.markdown,
+    markdown,
+  ]
+    .filter((part) => part !== undefined && part !== '')
+    .join('\n');
+
 /** 계획 모드 도구 사건, 관계없는 hook 입력은 undefined */
 export const planEventFromHook = (
   input: Record<string, unknown>,

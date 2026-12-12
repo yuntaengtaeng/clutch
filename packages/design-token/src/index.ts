@@ -59,6 +59,7 @@ export const tokens = {
   fonts: {
     // VS Code가 웹뷰에 주는 편집기 글꼴
     vscode: { value: 'var(--vscode-font-family)' },
+    mono: { value: 'var(--vscode-editor-font-family)' },
   },
   opacity: {
     disabled: { value: '0.45' },

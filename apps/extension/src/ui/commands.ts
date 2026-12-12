@@ -12,4 +12,5 @@ export const COMMANDS = {
   sessionClose: 'clutch.session.close',
   deckRemove: 'clutch.deck.remove',
   deckSetup: 'clutch.deck.setup',
+  shiftOpen: 'clutch.shift.open',
 } as const;

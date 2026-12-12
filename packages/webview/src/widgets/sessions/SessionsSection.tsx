@@ -8,7 +8,7 @@ import { css, cx } from 'styled-system/css';
 import { placeText, SessionCard } from '../../entities/session/SessionCard';
 import { vscode } from '../../shared/api/host';
 import { ActionButton } from '../../shared/ui/ActionButton';
-import { Section } from '../../shared/ui/Section';
+import { iconButton, Section } from '../../shared/ui/Section';
 import { emptyText, list } from '../../shared/ui/styles';
 import { OtherProjects } from './OtherProjects';
 
@@ -57,6 +57,30 @@ export const SessionsSection = ({
               title={session.title}
               detail={placeText(session.project, session.branch)}
               menu={menuOf(session)}
+              aside={
+                session.hasShift && (
+                  <button
+                    className={cx('shift-dot', iconButton, css({ mr: '2' }))}
+                    title="시프트 열기"
+                    onClick={() =>
+                      vscode.postMessage({
+                        type: 'openShift',
+                        sessionId: session.sessionId,
+                      })
+                    }
+                  >
+                    <span
+                      className={css({
+                        display: 'block',
+                        w: '2',
+                        h: '2',
+                        borderRadius: 'full',
+                        bg: 'accent',
+                      })}
+                    />
+                  </button>
+                )
+              }
               onClick={() =>
                 vscode.postMessage({
                   type: 'showTerminal',

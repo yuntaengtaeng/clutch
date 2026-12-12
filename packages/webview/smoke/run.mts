@@ -47,7 +47,7 @@ const installFakeApi = (sceneMessages: unknown[]): void => {
     setState: (state: unknown) =>
       sessionStorage.setItem('webviewState', JSON.stringify(state)),
     postMessage: (message: { type: string }) => {
-      if (message.type === 'ready' || message.type === 'setupReady') {
+      if (/^(ready|setupReady|shiftReady)$/.test(message.type)) {
         for (const m of sceneMessages) window.postMessage(m, '*');
         return;
       }

@@ -2,6 +2,8 @@ import type { McpSource } from '@clutch/core/mcp/mcpList';
 import type { PanelSectionKey } from '@clutch/core/panel/panelLayout';
 import type { McpStatus } from '@clutch/core/ports/McpStatusSource';
 import type { SessionStatus } from '@clutch/core/sessions/session';
+import type { LineStat } from '@clutch/core/git/diffStat';
+import type { ShiftSnapshot } from '@clutch/core/ports/ShiftSource';
 
 export interface ProjectCard {
   id: string;
@@ -34,6 +36,7 @@ export interface ServerCard {
 }
 
 export interface SessionCard {
+  sessionId: string;
   terminalId: string;
   status: SessionStatus;
   title: string;
@@ -42,6 +45,8 @@ export interface SessionCard {
   branch?: string;
   /** 입력 대기 중 사용자가 그 터미널을 아직 안 본 상태 여부, 배너 대상 */
   needsAnswer: boolean;
+  /** 올라온 시프트 항목이 있으면 카드에 점, 누르면 시프트 탭 */
+  hasShift: boolean;
 }
 
 /** 다른 창에서 실행 중인 세션, 터미널 제목을 알 수 없어 프로젝트와 브랜치만 */
@@ -143,6 +148,7 @@ export type FromWebview =
   /** 다른 창의 세션, 그 폴더가 열린 창으로 이동 */
   | { type: 'openSessionFolder'; root: string }
   | { type: 'nextWaitingSession' }
+  | { type: 'openShift'; sessionId: string }
   | { type: 'openFile'; path: string }
   | { type: 'refreshEnvironment' }
   | { type: 'refreshMcp' }
@@ -177,3 +183,18 @@ export type FromSetup =
   | { type: 'setupReady' }
   | { type: 'saveDeck'; personal: string[]; project: string[] }
   | { type: 'closeSetup' };
+
+/** 세션별 시프트 탭, 올라온 그대로 보여 주는 읽기 전용 화면 */
+export interface ShiftState extends Omit<ShiftSnapshot, 'cwd'> {
+  title: string;
+  project?: string;
+  branch?: string;
+  /** 이 창 터미널에 연결된 세션이면 이동 버튼 */
+  canFocus: boolean;
+  /** 기본 브랜치와 갈라진 곳부터 지금까지, 저장소가 아니면 undefined */
+  progress?: { domain: LineStat; tests: LineStat };
+}
+
+export type ToShift = { type: 'shiftState'; state: ShiftState };
+
+export type FromShift = { type: 'shiftReady' } | { type: 'focusSession' };

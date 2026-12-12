@@ -20,6 +20,7 @@ import { COMMANDS } from '../commands';
 export interface MonitoredSession extends SessionView, GitLocation {
   /** 입력 대기 중 사용자가 그 터미널을 아직 안 본 상태 여부 */
   needsAnswer: boolean;
+  hasShift: boolean;
 }
 
 /** 다른 창에서 실행 중인 세션 */
@@ -35,6 +36,7 @@ export interface SessionMonitorDeps {
   isAlive: (pid: number) => boolean;
   /** 입력 대기 알림 설정 */
   notifyWaiting: () => boolean;
+  hasShift: (sessionId: string) => Promise<boolean>;
   onUpdate: (sessions: MonitoredSession[]) => void;
 }
 
@@ -46,6 +48,7 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
   let others: OtherSession[] = [];
   let places = new Map<string, GitLocation>();
   let seen = new Set<string>();
+  let shifts = new Set<string>();
   let nextWaitingIndex = 0;
   const statusBar = vscode.window.createStatusBarItem(
     vscode.StatusBarAlignment.Left,
@@ -64,6 +67,7 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
       ...session,
       ...places.get(session.sessionId)!,
       needsAnswer: session.status === 'waiting' && !seen.has(session.sessionId),
+      hasShift: shifts.has(session.sessionId),
     }));
 
   const publish = (): void => {
@@ -102,6 +106,14 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
       ...records.filter((record) => linkedIds.has(record.sessionId)),
       ...otherRecords,
     ];
+    const shiftFlags = await Promise.all(
+      sessions.map((view) => deps.hasShift(view.sessionId)),
+    );
+    shifts = new Set(
+      sessions
+        .filter((_view, index) => shiftFlags[index])
+        .map((view) => view.sessionId),
+    );
     // 저장소가 아니면 cwd 폴더를 프로젝트로
     places = new Map(
       await Promise.all(

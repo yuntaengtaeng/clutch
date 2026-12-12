@@ -10,6 +10,7 @@ export interface SessionsSectionDeps {
   others: () => OtherSession[];
   showTerminal: (terminalId: string) => void;
   showNextWaiting: () => void;
+  openShift: (sessionId: string) => void;
   /** 그 폴더가 열린 창으로 이동, 없으면 새 창 */
   openFolder: (path: string) => Thenable<unknown>;
   hooksInstalled: () => Promise<boolean>;
@@ -25,13 +26,24 @@ export const createSessionsSection = (deps: SessionsSectionDeps) => {
       type: 'sessions',
       hooksInstalled: await deps.hooksInstalled(),
       sessions: sessions.map(
-        ({ terminalId, status, title, project, branch, needsAnswer }) => ({
+        ({
+          sessionId,
           terminalId,
           status,
           title,
           project,
           branch,
           needsAnswer,
+          hasShift,
+        }) => ({
+          sessionId,
+          terminalId,
+          status,
+          title,
+          project,
+          branch,
+          needsAnswer,
+          hasShift,
         }),
       ),
       others: others.map(({ sessionId, status, project, branch, root }) => ({
@@ -51,6 +63,7 @@ export const createSessionsSection = (deps: SessionsSectionDeps) => {
         await deps.openFolder(root);
       },
       nextWaitingSession: () => deps.showNextWaiting(),
+      openShift: ({ sessionId }) => deps.openShift(sessionId),
       installHooks: async () => {
         await deps.installHooks();
       },

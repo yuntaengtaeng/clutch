@@ -132,7 +132,9 @@ export const panelState = (openId: string): PanelState => {
 
 export const sessions = (): SessionCard[] => [
   {
+    sessionId: 's-a',
     terminalId: 'a',
+    hasShift: true,
     status: 'waiting',
     title: 'API 타입 정리',
     project: 'api-server',
@@ -140,7 +142,9 @@ export const sessions = (): SessionCard[] => [
     needsAnswer: true,
   },
   {
+    sessionId: 's-b',
     terminalId: 'b',
+    hasShift: false,
     status: 'working',
     title: '결제 화면 구현',
     project: 'shop-app',
@@ -148,7 +152,9 @@ export const sessions = (): SessionCard[] => [
     needsAnswer: false,
   },
   {
+    sessionId: 's-c',
     terminalId: 'c',
+    hasShift: false,
     status: 'done',
     title: '테스트 보강',
     project: 'admin-web',

@@ -1,25 +1,28 @@
 import type {
   FromSetup,
+  FromShift,
   FromWebview,
   OtherSessionCard,
   PanelSettings,
   PanelState,
   SetupState,
+  ShiftState,
   ToSetup,
+  ToShift,
   ToWebview,
 } from '@clutch/protocol';
 
-/** 웹뷰가 보낸 메시지, ready와 setupReady는 제외하고 기록 */
-export type Posted = FromWebview | FromSetup;
+/** 웹뷰가 보낸 메시지, 준비 신호는 제외하고 기록 */
+export type Posted = FromWebview | FromSetup | FromShift;
 
 export interface Scene {
   name: string;
   /** VERIFY.md 기능 지도의 한 줄 */
   feature: string;
-  page: 'panel' | 'setup';
+  page: 'panel' | 'setup' | 'shift';
   width: number;
   /** 웹뷰가 준비되면 확장이 보내는 메시지 */
-  messages: ToWebview[] | ToSetup[];
+  messages: ToWebview[] | ToSetup[] | ToShift[];
   /** 차례로 클릭할 puppeteer 선택자 */
   clicks?: string[];
   /** 클릭 뒤 웹뷰를 다시 열고 확인, 패널을 숨겼다 다시 보인 경우 */
@@ -155,6 +158,59 @@ const SETTINGS: PanelSettings = {
   notifyWaiting: true,
 };
 
+const SHIFT_STATE: ShiftState = {
+  title: '테이블 메모',
+  project: 'shop-app',
+  branch: 'worktree-table-memo',
+  canFocus: true,
+  plans: [
+    {
+      version: 1,
+      at: Date.UTC(2026, 11, 13, 4, 40),
+      status: 'revise',
+      plan: {
+        title: '테이블 메모',
+        goal: 'Dining 테이블에 메모를 쓴다',
+        criteria: ['길게 누르면 시트, 저장하면 아이콘'],
+        decisions: [{ question: '메모 최대 길이', decision: '100자' }],
+      },
+    },
+    {
+      version: 2,
+      at: Date.UTC(2026, 11, 13, 5, 2),
+      status: 'pending',
+      plan: {
+        title: '테이블 메모',
+        goal: 'Dining 테이블에 메모를 쓴다. 메모가 있으면 타일에 아이콘',
+        criteria: [
+          '길게 누르면 시트, 저장하면 아이콘',
+          '저장 실패해도 시트를 닫지 않고 입력 유지',
+          '결제 뒤에도 메모 수정',
+        ],
+        decisions: [
+          {
+            question: '메모 최대 길이',
+            decision: '200자',
+            basis: 'v1 · 13:40',
+          },
+          { question: '다른 기기 변경', decision: '화면 진입, Refresh' },
+        ],
+        checklist: [
+          { text: 'Table 엔티티에 memo', files: ['entities/table.ts'] },
+          { text: '메모 시트', files: ['TableMemoSheet.tsx'] },
+        ],
+      },
+      markdown:
+        '## 구현 순서\n\n1. **엔티티** 먼저\n2. `useUpdateTableMemo` 훅\n\n| 화면 | 파일 |\n|---|---|\n| 시트 | TableMemoSheet.tsx |',
+    },
+  ],
+  reviews: [],
+  progress: {
+    domain: { added: 24, removed: 7, files: 3 },
+    tests: { added: 38, removed: 0, files: 1 },
+  },
+};
+
 export const SCENES: Scene[] = [
   {
     name: 'panel-overview',
@@ -169,7 +225,9 @@ export const SCENES: Scene[] = [
         hooksInstalled: true,
         sessions: [
           {
+            sessionId: 's-a',
             terminalId: 'a',
+            hasShift: true,
             status: 'waiting',
             title: 'API 타입 정리',
             project: 'shop-app',
@@ -177,7 +235,9 @@ export const SCENES: Scene[] = [
             needsAnswer: true,
           },
           {
+            sessionId: 's-c',
             terminalId: 'c',
+            hasShift: false,
             status: 'waiting',
             title: '이미 본 세션',
             project: 'shop-app',
@@ -185,7 +245,9 @@ export const SCENES: Scene[] = [
             needsAnswer: false,
           },
           {
+            sessionId: 's-b',
             terminalId: 'b',
+            hasShift: false,
             status: 'working',
             title: '결제 화면',
             project: 'shop-app',
@@ -193,7 +255,9 @@ export const SCENES: Scene[] = [
             needsAnswer: false,
           },
           {
+            sessionId: 's-d',
             terminalId: 'd',
+            hasShift: false,
             status: 'done',
             title: '메뉴 검색',
             project: 'shop-app',
@@ -441,6 +505,87 @@ export const SCENES: Scene[] = [
           project: ['script:dev'],
         },
       ],
+    },
+  },
+  {
+    name: 'session-shift-dot',
+    feature:
+      '시프트가 올라온 세션 카드에만 점, 누르면 openShift 전송 (탭은 저절로 열리지 않음)',
+    page: 'panel',
+    width: 360,
+    messages: [
+      { type: 'state', state: PANEL_STATE },
+      {
+        type: 'sessions',
+        hooksInstalled: true,
+        others: [],
+        sessions: [
+          {
+            sessionId: 's-a',
+            terminalId: 'a',
+            hasShift: true,
+            status: 'working',
+            title: '테이블 메모',
+            project: 'shop-app',
+            needsAnswer: false,
+          },
+          {
+            sessionId: 's-b',
+            terminalId: 'b',
+            hasShift: false,
+            status: 'done',
+            title: '메뉴 검색',
+            project: 'shop-app',
+            needsAnswer: false,
+          },
+        ],
+      },
+    ],
+    clicks: ['.shift-dot'],
+    expect: {
+      count: { '.shift-dot': 1 },
+      posted: [{ type: 'openShift', sessionId: 's-a' }],
+    },
+  },
+  {
+    name: 'shift-plan',
+    feature:
+      '시프트 1단 계획: 판 칩, 머리(브랜치, 판, 시각, 승인 대기), 앞 판과 단어 비교, 완료 기준 번호, 결정 표, 접힌 체크리스트, 본문 마크다운, 세션으로 이동',
+    page: 'shift',
+    width: 720,
+    messages: [{ type: 'shiftState', state: SHIFT_STATE }],
+    clicks: ['.focus-session button'],
+    expect: {
+      text: {
+        '.shift-title': '1단 계획 · 테이블 메모',
+        '.plan-status': '승인 대기',
+        '.plan-diff summary': 'v1에서 달라진 것',
+        '.plan-markdown h2': '구현 순서',
+      },
+      count: {
+        '.plan-version': 2,
+        '.criterion': 3,
+        '.decision-row': 2,
+        'details:not([open]) li': 2,
+        '.plan-diff ins': 4,
+      },
+      posted: [{ type: 'focusSession' }],
+    },
+  },
+  {
+    name: 'shift-progress',
+    feature:
+      '시프트 2단 진행: 최신 판의 완료 기준과 결정 목록(판정 없음), 도메인과 테스트 변경 막대',
+    page: 'shift',
+    width: 720,
+    messages: [{ type: 'shiftState', state: SHIFT_STATE }],
+    clicks: ['.shift-tab:nth-child(2)'],
+    expect: {
+      text: {
+        '.shift-title': '2단 진행',
+        '.change-stat': '도메인 +24 −7',
+      },
+      count: { '.criterion': 3 },
     },
   },
 ];
