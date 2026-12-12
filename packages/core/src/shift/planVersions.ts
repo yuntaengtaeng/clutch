@@ -1,3 +1,4 @@
+import { isRecord } from '../isRecord';
 import type { ShiftPlan } from './forms';
 
 /** pending: 승인 대기, approved: 승인, revise: 수정 요청 */
@@ -10,12 +11,11 @@ export interface PlanVersion {
   status: PlanStatus;
   markdown?: string;
   plan?: ShiftPlan;
-  planFilePath?: string;
 }
 
 export type PlanEvent =
   /** 계획 모드 종료 요청(ExitPlanMode) */
-  | { kind: 'proposed'; at: number; markdown: string; planFilePath?: string }
+  | { kind: 'proposed'; at: number; markdown: string }
   /** 시프트 도구 shift_plan */
   | { kind: 'shared'; at: number; plan: ShiftPlan }
   | { kind: 'approved' }
@@ -24,7 +24,7 @@ export type PlanEvent =
 const next = (
   latest: PlanVersion | undefined,
   at: number,
-  body: Pick<PlanVersion, 'markdown' | 'plan' | 'planFilePath'>,
+  body: Pick<PlanVersion, 'markdown' | 'plan'>,
 ): PlanVersion => ({
   version: (latest?.version ?? 0) + 1,
   at,
@@ -45,16 +45,9 @@ export const applyPlanEvent = (
     case 'proposed':
       if (pending?.markdown === event.markdown) return undefined;
       if (pending !== undefined && pending.markdown === undefined) {
-        return {
-          ...pending,
-          markdown: event.markdown,
-          planFilePath: event.planFilePath,
-        };
+        return { ...pending, markdown: event.markdown };
       }
-      return next(latest, event.at, {
-        markdown: event.markdown,
-        planFilePath: event.planFilePath,
-      });
+      return next(latest, event.at, { markdown: event.markdown });
     case 'shared':
       if (pending !== undefined && pending.plan === undefined) {
         return { ...pending, plan: event.plan };
@@ -65,7 +58,7 @@ export const applyPlanEvent = (
       return (
         pending && {
           ...pending,
-          status: event.kind === 'approved' ? 'approved' : 'revise',
+          status: event.kind,
         }
       );
     default: {
@@ -81,22 +74,11 @@ export const planEventFromHook = (
   at: number,
 ): PlanEvent | undefined => {
   if (input.tool_name !== 'ExitPlanMode') return undefined;
-  const toolInput =
-    typeof input.tool_input === 'object' && input.tool_input !== null
-      ? (input.tool_input as Record<string, unknown>)
-      : {};
+  const toolInput = isRecord(input.tool_input) ? input.tool_input : {};
   switch (input.hook_event_name) {
     case 'PreToolUse':
       return typeof toolInput.plan === 'string'
-        ? {
-            kind: 'proposed',
-            at,
-            markdown: toolInput.plan,
-            planFilePath:
-              typeof toolInput.planFilePath === 'string'
-                ? toolInput.planFilePath
-                : undefined,
-          }
+        ? { kind: 'proposed', at, markdown: toolInput.plan }
         : undefined;
     case 'PostToolUse':
       return { kind: 'approved' };

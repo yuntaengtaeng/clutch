@@ -35,7 +35,7 @@ export interface SessionMonitorDeps {
   isAlive: (pid: number) => boolean;
   /** 입력 대기 알림 설정 */
   notifyWaiting: () => boolean;
-  onUpdate: (sessions: MonitoredSession[], others: OtherSession[]) => void;
+  onUpdate: (sessions: MonitoredSession[]) => void;
 }
 
 const MOVE = '이동';
@@ -62,10 +62,7 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
   const current = (): MonitoredSession[] =>
     sessions.map((session) => ({
       ...session,
-      ...(places.get(session.sessionId) ?? {
-        project: session.folder,
-        root: '',
-      }),
+      ...places.get(session.sessionId)!,
       needsAnswer: session.status === 'waiting' && !seen.has(session.sessionId),
     }));
 
@@ -74,7 +71,7 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
     statusBar.text = `$(bell) Claude 답변 필요 ${count}`;
     if (count > 0) statusBar.show();
     else statusBar.hide();
-    deps.onUpdate(current(), others);
+    deps.onUpdate(current());
   };
 
   /** 그 터미널을 보여 주고 답변 필요 표시에서 제외 */
@@ -100,27 +97,30 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
     const previous = new Map(sessions.map((item) => [item.sessionId, item]));
     sessions = linkSessions(records, terminals);
     const otherRecords = otherSessions(records, sessions, deps.isAlive);
-    const shown = records.filter(
-      (record) =>
-        otherRecords.includes(record) ||
-        sessions.some((view) => view.sessionId === record.sessionId),
-    );
-    const located = await Promise.all(
-      shown.map(
-        async (record) =>
-          [record.sessionId, await locateGit(record.cwd, deps.files)] as const,
-      ),
-    );
+    const linkedIds = new Set(sessions.map((view) => view.sessionId));
+    const shown = [
+      ...records.filter((record) => linkedIds.has(record.sessionId)),
+      ...otherRecords,
+    ];
+    // 저장소가 아니면 cwd 폴더를 프로젝트로
     places = new Map(
-      located.flatMap(([id, place]) => (place ? [[id, place]] : [])),
+      await Promise.all(
+        shown.map(
+          async ({ sessionId, cwd }) =>
+            [
+              sessionId,
+              (await locateGit(cwd, deps.files)) ?? {
+                project: folderName(cwd),
+                root: cwd,
+              },
+            ] as const,
+        ),
+      ),
     );
     others = otherRecords.map((record) => ({
       sessionId: record.sessionId,
       status: record.status,
-      ...(places.get(record.sessionId) ?? {
-        project: folderName(record.cwd),
-        root: record.cwd,
-      }),
+      ...places.get(record.sessionId)!,
     }));
     seen = updateSeen(seen, sessions, viewedTerminal());
     for (const session of sessions) {

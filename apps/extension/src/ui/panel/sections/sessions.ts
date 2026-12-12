@@ -18,10 +18,9 @@ export interface SessionsSectionDeps {
 
 /** Claude 세션 목록과 hooks 설치 안내 */
 export const createSessionsSection = (deps: SessionsSectionDeps) => {
-  const postSessions = async (
-    sessions: MonitoredSession[],
-    others: OtherSession[],
-  ): Promise<void> => {
+  const postSessions = async (): Promise<void> => {
+    const sessions = deps.current();
+    const others = deps.others();
     await deps.post({
       type: 'sessions',
       hooksInstalled: await deps.hooksInstalled(),
@@ -56,7 +55,7 @@ export const createSessionsSection = (deps: SessionsSectionDeps) => {
         await deps.installHooks();
       },
     },
-    onReady: () => postSessions(deps.current(), deps.others()),
+    onReady: postSessions,
   } satisfies PanelSection;
 
   return { ...section, postSessions };

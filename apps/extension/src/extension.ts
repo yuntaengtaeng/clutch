@@ -104,9 +104,9 @@ export const activate = (context: vscode.ExtensionContext): void => {
     files,
     isAlive: isProcessAlive,
     notifyWaiting: () => readPanelSettings(settings).notifyWaiting,
-    onUpdate: (views, others) => {
+    onUpdate: (views) => {
       summary.update({ sessions: views.length });
-      void sessionsSection.postSessions(views, others);
+      void sessionsSection.postSessions();
     },
   });
 
@@ -177,8 +177,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
   const claudeLinkSection = createClaudeLinkSection({
     post: panel.post,
     link: claudeLink,
-    onChange: () =>
-      sessionsSection.postSessions(sessions.current(), sessions.others()),
+    onChange: () => sessionsSection.postSessions(),
   });
   const settingsSection = createSettingsSection({
     post: panel.post,
@@ -235,7 +234,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     ),
     vscode.commands.registerCommand(COMMANDS.installClaudeHooks, async () => {
       await installClaudeHooks(hookDeps);
-      await sessionsSection.postSessions(sessions.current(), sessions.others());
+      await sessionsSection.postSessions();
       await claudeLinkSection.postLink();
     }),
     vscode.commands.registerCommand(
@@ -290,8 +289,8 @@ export const activate = (context: vscode.ExtensionContext): void => {
   // 익스텐션을 업데이트하면 설치된 hook도 새 스크립트로 실행되도록 사본 교체
   void (async () => {
     if (await hooksInstalled(claudeSettings)) await syncHookScript(hookDeps);
-    await claudeLink.syncIfRegistered();
   })();
+  void claudeLink.syncIfRegistered();
   setupPage.openIfFirstRun();
   void sessionSource.pruneStale();
   void sessions.refresh();

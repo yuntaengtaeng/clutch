@@ -17,7 +17,7 @@ describe('applyPlanEvent', () => {
   it('첫 계획은 1판', () => {
     expect(
       applyPlanEvent(undefined, { kind: 'proposed', at: 1, markdown: '# A' }),
-    ).toEqual({ ...v1, planFilePath: undefined });
+    ).toEqual(v1);
   });
 
   it('같은 본문이 다시 오면 그대로', () => {
@@ -60,12 +60,7 @@ describe('planEventFromHook', () => {
         },
         5,
       ),
-    ).toEqual({
-      kind: 'proposed',
-      at: 5,
-      markdown: '# A',
-      planFilePath: '/p.md',
-    });
+    ).toEqual({ kind: 'proposed', at: 5, markdown: '# A' });
     expect(
       planEventFromHook(
         { hook_event_name: 'PostToolUse', tool_name: 'ExitPlanMode' },

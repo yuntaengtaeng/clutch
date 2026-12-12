@@ -139,8 +139,11 @@ export const sessionOfAncestors = (
     return found.length === 0 ? Infinity : Math.min(...found);
   };
   return records
-    .filter((record) => distance(record) !== Infinity)
-    .sort((a, b) => distance(a) - distance(b) || b.updatedAt - a.updatedAt)[0];
+    .map((record) => ({ record, near: distance(record) }))
+    .filter(({ near }) => near !== Infinity)
+    .sort(
+      (a, b) => a.near - b.near || b.record.updatedAt - a.record.updatedAt,
+    )[0]?.record;
 };
 
 /** 터미널마다 가장 최근 세션 하나, 입력 대기가 맨 위 */

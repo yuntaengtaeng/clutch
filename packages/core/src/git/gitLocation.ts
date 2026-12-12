@@ -1,5 +1,6 @@
 import type { FileReader } from '../ports/FileReader';
 import { toPosixPath } from '../paths';
+import { folderName } from '../sessions/session';
 
 export interface GitLocation {
   /** 저장소 폴더 이름, worktree면 원래 저장소의 이름 */
@@ -9,9 +10,6 @@ export interface GitLocation {
   /** 분리된 HEAD면 커밋 앞 7자리 */
   branch?: string;
 }
-
-const baseName = (path: string): string =>
-  path.split('/').filter(Boolean).pop() ?? path;
 
 const branchOf = (head: string | undefined): string | undefined => {
   if (head === undefined) return undefined;
@@ -30,7 +28,7 @@ export const locateGit = async (
   while (dir !== '') {
     const head = await files.readText(`${dir}/.git/HEAD`);
     if (head !== undefined) {
-      return { project: baseName(dir), root: dir, branch: branchOf(head) };
+      return { project: folderName(dir), root: dir, branch: branchOf(head) };
     }
     const link = /^gitdir:\s*(.+)$/m.exec(
       (await files.readText(`${dir}/.git`)) ?? '',
@@ -41,7 +39,7 @@ export const locateGit = async (
       const main = /^(.*)\/\.git\/worktrees\/[^/]+$/.exec(gitDir);
       const root = main ? main[1]! : dir;
       return {
-        project: baseName(root),
+        project: folderName(root),
         root,
         branch: branchOf(await files.readText(`${gitDir}/HEAD`)),
       };

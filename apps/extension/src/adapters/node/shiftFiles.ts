@@ -61,6 +61,19 @@ export const readPlans = async (dir: string): Promise<PlanVersion[]> => {
   return plans.filter(isPlanVersion).sort((a, b) => a.version - b.version);
 };
 
+/** 파일 이름의 판 번호가 가장 큰 판 하나만 읽음, 훅이 도구 호출마다 쓰는 경로 */
+export const readLatestPlan = async (
+  dir: string,
+): Promise<PlanVersion | undefined> => {
+  const latest = (await listNames(dir))
+    .map((name) => PLAN_FILE.exec(name))
+    .filter((match) => match !== null)
+    .sort((a, b) => Number(b[1]) - Number(a[1]))[0];
+  if (latest === undefined) return undefined;
+  const value = await readJson(path.join(dir, latest[0]));
+  return isPlanVersion(value) ? value : undefined;
+};
+
 export const writePlan = (dir: string, plan: PlanVersion): Promise<void> =>
   writeJsonAtomic(path.join(dir, `plan.v${plan.version}.json`), plan);
 
@@ -87,7 +100,10 @@ export const writeReview = async (
   dir: string,
   review: ShiftReview,
 ): Promise<number> => {
-  const rounds = (await readReviews(dir)).map((item) => item.round);
+  const rounds = (await listNames(dir)).flatMap((name) => {
+    const match = REVIEW_FILE.exec(name);
+    return match ? [Number(match[1])] : [];
+  });
   const round = review.round ?? Math.max(0, ...rounds) + 1;
   await writeJsonAtomic(path.join(dir, `review.r${round}.json`), {
     ...review,

@@ -21,7 +21,9 @@ export interface InstallHooksDeps {
 const APPLY = '적용';
 const BACKUP_SUFFIX = '.clutch-backup';
 
-const readText = async (uri: vscode.Uri): Promise<string | undefined> => {
+export const readText = async (
+  uri: vscode.Uri,
+): Promise<string | undefined> => {
   try {
     return new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
   } catch {
@@ -36,17 +38,23 @@ const writeText = async (uri: vscode.Uri, text: string): Promise<void> => {
 /** 셸 종류(Git Bash, PowerShell, sh)와 관계없이 동작하는 따옴표 안의 슬래시 경로 */
 const quotedPath = (uri: vscode.Uri): string => `"${toPosixPath(uri.fsPath)}"`;
 
-/** 설정의 hook 명령이 가리키는 저장 폴더 사본을 지금 버전의 스크립트로 교체 */
-export const syncHookScript = async (
-  deps: Pick<InstallHooksDeps, 'bundledHook' | 'storage'>,
+/** 익스텐션 폴더(버전마다 바뀜)의 스크립트를 저장 폴더에 복사, Claude 설정은 이 사본 경로 사용 */
+export const syncScript = async (
+  storage: vscode.Uri,
+  bundled: vscode.Uri,
+  name: string,
 ): Promise<vscode.Uri> => {
-  const hookScript = vscode.Uri.joinPath(deps.storage, HOOK_SCRIPT_NAME);
-  await vscode.workspace.fs.createDirectory(deps.storage);
-  await vscode.workspace.fs.copy(deps.bundledHook, hookScript, {
-    overwrite: true,
-  });
-  return hookScript;
+  const script = vscode.Uri.joinPath(storage, name);
+  await vscode.workspace.fs.createDirectory(storage);
+  await vscode.workspace.fs.copy(bundled, script, { overwrite: true });
+  return script;
 };
+
+/** 설정의 hook 명령이 가리키는 저장 폴더 사본을 지금 버전의 스크립트로 교체 */
+export const syncHookScript = (
+  deps: Pick<InstallHooksDeps, 'bundledHook' | 'storage'>,
+): Promise<vscode.Uri> =>
+  syncScript(deps.storage, deps.bundledHook, HOOK_SCRIPT_NAME);
 
 export const hooksInstalled = async (
   claudeSettings: vscode.Uri,

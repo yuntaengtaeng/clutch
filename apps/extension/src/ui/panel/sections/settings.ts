@@ -21,10 +21,20 @@ export const createSettingsSection = (deps: SettingsSectionDeps) => {
 
   const section = {
     handlers: {
+      // 바뀐 키만 저장, 쓸 때마다 설정 변경 이벤트로 패널을 다시 그려서
       updateSettings: async ({ settings }) => {
-        await deps.settings.write('panel.order', settings.order);
-        await deps.settings.write('panel.hidden', settings.hidden);
-        await deps.settings.write('notify.waiting', settings.notifyWaiting);
+        const before = readPanelSettings(deps.settings);
+        const same = (a: unknown, b: unknown) =>
+          JSON.stringify(a) === JSON.stringify(b);
+        if (!same(before.order, settings.order)) {
+          await deps.settings.write('panel.order', settings.order);
+        }
+        if (!same(before.hidden, settings.hidden)) {
+          await deps.settings.write('panel.hidden', settings.hidden);
+        }
+        if (before.notifyWaiting !== settings.notifyWaiting) {
+          await deps.settings.write('notify.waiting', settings.notifyWaiting);
+        }
       },
     },
     onReady: postSettings,

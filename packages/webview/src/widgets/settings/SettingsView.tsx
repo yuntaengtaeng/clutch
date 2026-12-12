@@ -1,12 +1,12 @@
+import type { PanelSectionKey } from '@clutch/core/panel/panelLayout';
 import type { ClaudeLinkState, PanelSettings } from '@clutch/protocol';
 import { type ReactNode, useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
+import { ActionButton } from '../../shared/ui/ActionButton';
 import { iconButton } from '../../shared/ui/Section';
 import { ellipsis, rowBox } from '../../shared/ui/styles';
 import { Toggle } from '../../shared/ui/Toggle';
-
-type PanelSectionKey = PanelSettings['order'][number];
 
 const SECTION_NAMES: Record<PanelSectionKey, string> = {
   projects: '프로젝트',
@@ -46,9 +46,7 @@ const LINK_ROWS: {
 
 const linkSummary = (link: ClaudeLinkState | undefined): string => {
   if (link === undefined) return '';
-  const on = LINK_ROWS.filter(
-    (row) => row.part !== 'allowTools' && link[row.part],
-  ).map((row) => (row.part === 'hooks' ? '훅' : '시프트 도구'));
+  const on = [link.hooks && '훅', link.mcp && '시프트 도구'].filter(Boolean);
   return on.length === 0 ? '연결 안 됨' : `${on.join(', ')} 연결됨`;
 };
 
@@ -94,6 +92,36 @@ const NavRow = ({
   </button>
 );
 
+/** 제목과 설명, 오른쪽 끝 켬/끔 스위치 */
+const ToggleRow = ({
+  title,
+  detail,
+  checked,
+  label = title,
+  onChange,
+}: {
+  title: string;
+  detail: string;
+  checked: boolean;
+  label?: string;
+  onChange: (checked: boolean) => void;
+}) => (
+  <div className={row}>
+    <span
+      className={css({
+        display: 'flex',
+        flexDirection: 'column',
+        flex: '1',
+        minW: '0',
+      })}
+    >
+      <span className={css({ fontWeight: 'semibold' })}>{title}</span>
+      <span className={css({ color: 'fg.muted' })}>{detail}</span>
+    </span>
+    <Toggle checked={checked} label={label} onChange={onChange} />
+  </div>
+);
+
 /** 패널 안 설정 화면, 바꾸면 바로 저장 */
 export const SettingsView = ({
   settings,
@@ -135,42 +163,17 @@ export const SettingsView = ({
     claude: (
       <>
         {LINK_ROWS.map((item) => (
-          <div key={item.part} className={row}>
-            <span
-              className={css({
-                display: 'flex',
-                flexDirection: 'column',
-                flex: '1',
-                minW: '0',
-              })}
-            >
-              <span className={css({ fontWeight: 'semibold' })}>
-                {item.title}
-              </span>
-              <span className={css({ color: 'fg.muted' })}>{item.detail}</span>
-            </span>
-            <Toggle
-              checked={link?.[item.part] ?? false}
-              label={item.title}
-              onChange={(on) => onLinkChange(item.part, on)}
-            />
-          </div>
+          <ToggleRow
+            key={item.part}
+            title={item.title}
+            detail={item.detail}
+            checked={link?.[item.part] ?? false}
+            onChange={(on) => onLinkChange(item.part, on)}
+          />
         ))}
-        <button
-          className={css({
-            alignSelf: 'flex-start',
-            mt: '2',
-            py: '1',
-            px: '3',
-            border: 'base',
-            borderRadius: 'md',
-            bg: 'transparent',
-            _hover: { borderColor: 'accent', color: 'accent' },
-          })}
-          onClick={onLinkReset}
-        >
-          모두 되돌리기
-        </button>
+        <span className={css({ mt: '2' })}>
+          <ActionButton label="모두 되돌리기" onClick={onLinkReset} />
+        </span>
       </>
     ),
     panel: settings.order.map((key, index) => {
@@ -218,25 +221,13 @@ export const SettingsView = ({
       );
     }),
     notify: (
-      <div className={row}>
-        <span
-          className={css({
-            display: 'flex',
-            flexDirection: 'column',
-            flex: '1',
-          })}
-        >
-          <span className={css({ fontWeight: 'semibold' })}>입력 대기</span>
-          <span className={css({ color: 'fg.muted' })}>
-            세션이 답을 기다리면 알림
-          </span>
-        </span>
-        <Toggle
-          checked={settings.notifyWaiting}
-          label="입력 대기 알림"
-          onChange={(notifyWaiting) => onChange({ ...settings, notifyWaiting })}
-        />
-      </div>
+      <ToggleRow
+        title="입력 대기"
+        detail="세션이 답을 기다리면 알림"
+        label="입력 대기 알림"
+        checked={settings.notifyWaiting}
+        onChange={(notifyWaiting) => onChange({ ...settings, notifyWaiting })}
+      />
     ),
   };
 

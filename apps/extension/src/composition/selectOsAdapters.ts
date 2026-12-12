@@ -43,6 +43,10 @@ export interface OsAdapters {
 const androidSdkRoot = (defaultRoot: string): string =>
   process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT ?? defaultRoot;
 
+const MAC_CLAUDE = ['claude'] as const;
+/** npm으로 설치한 claude는 claude.cmd, 네이티브 설치는 claude.exe라 cmd로 둘 다 처리 */
+const WINDOWS_CLAUDE = ['cmd', '/c', 'claude'] as const;
+
 export const selectOsAdapters = (): OsAdapters => {
   switch (process.platform) {
     case 'darwin':
@@ -62,8 +66,8 @@ export const selectOsAdapters = (): OsAdapters => {
           createBrewCaskInventory(),
           createNpmInventory(['npm']),
         ],
-        mcpStatus: createClaudeMcpList(['claude']),
-        claude: ['claude'],
+        mcpStatus: createClaudeMcpList(MAC_CLAUDE),
+        claude: MAC_CLAUDE,
       };
     case 'win32':
       return {
@@ -83,9 +87,8 @@ export const selectOsAdapters = (): OsAdapters => {
           // npm은 npm.cmd라 cmd를 거쳐 실행
           createNpmInventory(['cmd', '/c', 'npm']),
         ],
-        // npm으로 설치한 claude는 claude.cmd, 네이티브 설치는 claude.exe라 cmd로 둘 다 처리
-        mcpStatus: createClaudeMcpList(['cmd', '/c', 'claude']),
-        claude: ['cmd', '/c', 'claude'],
+        mcpStatus: createClaudeMcpList(WINDOWS_CLAUDE),
+        claude: WINDOWS_CLAUDE,
       };
     default:
       throw new Error(`Clutch는 ${process.platform}을 지원하지 않음`);

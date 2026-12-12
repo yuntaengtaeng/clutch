@@ -1,10 +1,11 @@
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 
 import { readSessionRecord } from '../adapters/node/NodeSessionSource';
 import {
-  readPlans,
+  readLatestPlan,
   shiftRootOf,
+  writeJsonAtomic,
   writePlan,
   writeSessionInfo,
 } from '../adapters/node/shiftFiles';
@@ -56,7 +57,7 @@ const recordPlan = async (
   const event = planEventFromHook(await withPlanText(input), Date.now());
   if (event === undefined) return;
   const dir = path.join(shiftRootOf(stateDir), sessionId);
-  const changed = applyPlanEvent((await readPlans(dir)).at(-1), event);
+  const changed = applyPlanEvent(await readLatestPlan(dir), event);
   if (changed === undefined) return;
   if (typeof input.cwd === 'string') {
     await writeSessionInfo(dir, { sessionId, cwd: input.cwd });
@@ -87,10 +88,7 @@ const main = async (): Promise<void> => {
     updatedAt: Date.now(),
     pids: previous?.pids ?? (await ancestorPids(process.pid)),
   };
-  await mkdir(stateDir, { recursive: true });
-  const temp = `${file}.${process.pid}.tmp`;
-  await writeFile(temp, JSON.stringify(record));
-  await rename(temp, file);
+  await writeJsonAtomic(file, record);
 };
 
 const run = async (): Promise<void> => {

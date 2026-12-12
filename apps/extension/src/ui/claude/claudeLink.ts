@@ -1,4 +1,4 @@
-import * as vscode from 'vscode';
+import type * as vscode from 'vscode';
 
 import {
   hasAllowRule,
@@ -9,12 +9,16 @@ import {
 } from '@clutch/core/claude/claudeLink';
 import { parseJson } from '@clutch/core/parseJson';
 import { toPosixPath } from '@clutch/core/paths';
-import { removeClutchHooks } from '@clutch/core/sessions/hookConfig';
+import {
+  hasClutchHooks,
+  removeClutchHooks,
+} from '@clutch/core/sessions/hookConfig';
 import type { ClaudeLinkState } from '@clutch/protocol';
 import {
   editClaudeSettings,
-  hooksInstalled,
   installClaudeHooks,
+  readText,
+  syncScript,
   type InstallHooksDeps,
 } from '../sessions/installClaudeHooks';
 
@@ -26,33 +30,28 @@ export interface ClaudeLinkDeps extends InstallHooksDeps {
   runClaude: (args: string[]) => Promise<string>;
 }
 
-const readJson = async (uri: vscode.Uri): Promise<unknown> => {
-  try {
-    return parseJson(
-      new TextDecoder().decode(await vscode.workspace.fs.readFile(uri)),
-    );
-  } catch {
-    return undefined;
-  }
-};
+const readJson = async (uri: vscode.Uri): Promise<unknown> =>
+  parseJson((await readText(uri)) ?? '');
 
 /** 훅, 시프트 도구, 권한을 하나씩 켜고 끄는 Claude 연결 */
 export const createClaudeLink = (deps: ClaudeLinkDeps) => {
-  /** 익스텐션이 바뀌어도 등록한 경로가 그대로 이도록 저장 폴더에 사본 */
-  const syncMcpScript = async (): Promise<vscode.Uri> => {
-    const script = vscode.Uri.joinPath(deps.storage, MCP_SCRIPT_NAME);
-    await vscode.workspace.fs.createDirectory(deps.storage);
-    await vscode.workspace.fs.copy(deps.bundledMcp, script, {
-      overwrite: true,
-    });
-    return script;
-  };
+  const syncMcpScript = () =>
+    syncScript(deps.storage, deps.bundledMcp, MCP_SCRIPT_NAME);
 
-  const state = async (): Promise<ClaudeLinkState> => ({
-    hooks: await hooksInstalled(deps.claudeSettings),
-    mcp: hasClutchMcp(await readJson(deps.claudeJson)),
-    allowTools: hasAllowRule(await readJson(deps.claudeSettings)),
-  });
+  const mcpRegistered = async (): Promise<boolean> =>
+    hasClutchMcp(await readJson(deps.claudeJson));
+
+  const state = async (): Promise<ClaudeLinkState> => {
+    const [settings, mcp] = await Promise.all([
+      readJson(deps.claudeSettings),
+      mcpRegistered(),
+    ]);
+    return {
+      hooks: hasClutchHooks(settings),
+      mcp,
+      allowTools: hasAllowRule(settings),
+    };
+  };
 
   const setMcp = async (on: boolean): Promise<void> => {
     if (on) {
@@ -121,12 +120,12 @@ export const createClaudeLink = (deps: ClaudeLinkDeps) => {
         done: 'Claude 설정에서 Clutch 항목을 모두 뺐습니다.',
       },
     );
-    if ((await state()).mcp) await setMcp(false);
+    if (await mcpRegistered()) await setMcp(false);
   };
 
   /** 이미 등록한 서버가 지금 버전의 스크립트로 실행되도록 사본 교체 */
   const syncIfRegistered = async (): Promise<void> => {
-    if ((await state()).mcp) await syncMcpScript();
+    if (await mcpRegistered()) await syncMcpScript();
   };
 
   return { state, set, reset, syncIfRegistered };
