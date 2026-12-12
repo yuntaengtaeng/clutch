@@ -34,6 +34,6 @@ jobs:
       - run: pnpm demo
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist-demo
+          path: apps/demo/dist
       - id: deployment
         uses: actions/deploy-pages@v5

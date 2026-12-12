@@ -1,0 +1,252 @@
+import { homedir } from 'node:os';
+
+import * as vscode from 'vscode';
+
+import { createNodeFileReader } from './adapters/node/NodeFileReader';
+import { createNodeSessionSource } from './adapters/node/NodeSessionSource';
+import { createVscodeChoicePrompt } from './adapters/vscode/VscodeChoicePrompt';
+import { createVscodeLayoutGateway } from './adapters/vscode/VscodeLayoutGateway';
+import { createVscodeManualTerminalNames } from './adapters/vscode/VscodeManualTerminalNames';
+import { createVscodeProjectDeckStore } from './adapters/vscode/VscodeProjectDeckStore';
+import { createVscodeProjectStore } from './adapters/vscode/VscodeProjectStore';
+import {
+  createVscodeSettingsStore,
+  SETTINGS_SECTION,
+} from './adapters/vscode/VscodeSettingsStore';
+import { createVscodeTerminalGateway } from './adapters/vscode/VscodeTerminalGateway';
+import { createVscodeWorkspaceGateway } from './adapters/vscode/VscodeWorkspaceGateway';
+import { selectOsAdapters } from './composition/selectOsAdapters';
+import { createDeckStores } from '@clutch/core/deck/deckStores';
+import { loadDeckContext } from '@clutch/core/deck/runDeckButton';
+import { createGitMode } from '@clutch/core/git/gitMode';
+import { HOOK_SCRIPT_NAME } from '@clutch/core/sessions/hookConfig';
+import { startTerminalNaming } from '@clutch/core/terminals/terminalNaming';
+import type {
+  DeckMenuContext,
+  ProjectMenuContext,
+  SessionMenuContext,
+} from '@clutch/protocol';
+import { createDeckSetupPage } from './ui/panel/deckSetupPage';
+import { createPanelProvider } from './ui/panel/PanelProvider';
+import { createProjectActions } from './ui/panel/projectActions';
+import { createEnvironmentSection } from './ui/panel/sections/environment';
+import { createMcpSection } from './ui/panel/sections/mcp';
+import { createOpenFileSection } from './ui/panel/sections/openFile';
+import { createProjectsDeckSection } from './ui/panel/sections/projectsDeck';
+import { createServersSection } from './ui/panel/sections/servers';
+import { createSessionsSection } from './ui/panel/sections/sessions';
+import {
+  hooksInstalled,
+  installClaudeHooks,
+  syncHookScript,
+} from './ui/sessions/installClaudeHooks';
+import { createSessionMonitor } from './ui/sessions/sessionMonitor';
+import { COMMANDS } from './ui/commands';
+import { createStatusSummary } from './ui/statusSummary';
+import { PANEL_VIEW_ID, SHOW_CLUTCH_PANEL } from './ui/viewIds';
+import {
+  closeSessionTerminal,
+  renameTerminalByPrompt,
+} from './ui/terminalActions';
+
+const DECK_SETUP_DONE_KEY = 'clutch.deckSetupDone';
+
+export const activate = (context: vscode.ExtensionContext): void => {
+  const os = selectOsAdapters();
+  const settings = createVscodeSettingsStore();
+  const files = createNodeFileReader();
+  const workspace = createVscodeWorkspaceGateway();
+  const terminals = createVscodeTerminalGateway();
+  const manualTerminalNames = createVscodeManualTerminalNames(
+    context.workspaceState,
+  );
+
+  const claudeSettings = vscode.Uri.file(`${homedir()}/.claude/settings.json`);
+  const hookDeps = {
+    claudeSettings,
+    bundledHook: vscode.Uri.joinPath(
+      context.extensionUri,
+      'dist',
+      HOOK_SCRIPT_NAME,
+    ),
+    storage: context.globalStorageUri,
+    sessionStateDir: vscode.Uri.joinPath(context.globalStorageUri, 'sessions'),
+  };
+  const sessionSource = createNodeSessionSource(
+    hookDeps.sessionStateDir.fsPath,
+  );
+  const summary = createStatusSummary(SHOW_CLUTCH_PANEL);
+  const sessions = createSessionMonitor({
+    source: sessionSource,
+    terminals,
+    onUpdate: (views) => {
+      summary.update({ sessions: views.length });
+      void sessionsSection.postSessions(views);
+    },
+  });
+
+  const projects = createProjectActions({
+    store: createVscodeProjectStore(context.globalState),
+    settings,
+    files,
+    workspace,
+    onChange: () => void projectsDeck.refresh(),
+  });
+  const panel = createPanelProvider(context.extensionUri);
+  const deck = {
+    workspace,
+    terminals,
+    apps: os.apps,
+    shell: os.shell,
+    devices: {
+      catalogs: os.devices,
+      prompt: createVscodeChoicePrompt(),
+      files,
+      settings,
+    },
+  };
+  const loadContext = () => loadDeckContext({ workspace, files });
+  const refreshDecks = () => {
+    void projectsDeck.refresh();
+    void setupPage.refresh();
+  };
+  const projectDecks = createVscodeProjectDeckStore(context.globalState);
+  const stores = createDeckStores({ settings, projectDecks, workspace });
+  const projectsDeck = createProjectsDeckSection({
+    post: panel.post,
+    settings,
+    files,
+    projects,
+    deck,
+    loadContext,
+    stores,
+    gitModeActive: () => gitMode.isActive(),
+  });
+  const setupPage = createDeckSetupPage({
+    extensionUri: context.extensionUri,
+    stores,
+    loadContext,
+    settings,
+    firstRunDone: {
+      read: () => context.globalState.get(DECK_SETUP_DONE_KEY, false),
+      mark: () => context.globalState.update(DECK_SETUP_DONE_KEY, true),
+    },
+    showPanel: () => vscode.commands.executeCommand(SHOW_CLUTCH_PANEL),
+  });
+  const sessionsSection = createSessionsSection({
+    post: panel.post,
+    current: sessions.current,
+    showTerminal: sessions.show,
+    showNextWaiting: sessions.showNextWaiting,
+    hooksInstalled: () => hooksInstalled(claudeSettings),
+    installHooks: () =>
+      vscode.commands.executeCommand(COMMANDS.installClaudeHooks),
+  });
+  panel.register([
+    projectsDeck,
+    sessionsSection,
+    createServersSection({
+      post: panel.post,
+      settings,
+      servers: { scanner: os.scanner, processes: os.processes },
+      projects: projects.load,
+      workspace,
+      onCount: (servers) => summary.update({ servers }),
+    }),
+    createMcpSection({
+      post: panel.post,
+      mcp: { files, home: homedir(), cli: os.mcpStatus },
+      workspace,
+      onCount: (mcp) => summary.update({ mcp }),
+    }),
+    createEnvironmentSection({
+      post: panel.post,
+      env: { inventories: os.packages, files, home: homedir() },
+    }),
+    createOpenFileSection(workspace),
+  ]);
+
+  const gitMode = createGitMode(
+    createVscodeLayoutGateway(SHOW_CLUTCH_PANEL),
+    () => void projectsDeck.refresh(),
+  );
+
+  const projectCommand =
+    (action: (id: string) => Promise<void>) => (menu: ProjectMenuContext) =>
+      action(menu.projectId);
+
+  context.subscriptions.push(
+    summary,
+    terminals,
+    startTerminalNaming({
+      terminals,
+      settings,
+      manual: manualTerminalNames,
+      workspace,
+    }),
+    sessions,
+    vscode.commands.registerCommand(
+      COMMANDS.nextWaitingSession,
+      sessions.showNextWaiting,
+    ),
+    vscode.commands.registerCommand(COMMANDS.installClaudeHooks, async () => {
+      await installClaudeHooks(hookDeps);
+      await sessionsSection.postSessions(sessions.current());
+    }),
+    vscode.commands.registerCommand(
+      COMMANDS.sessionClose,
+      (menu: SessionMenuContext) =>
+        closeSessionTerminal(terminals, menu.terminalId, menu.title),
+    ),
+    vscode.commands.registerCommand(COMMANDS.toggleGitMode, gitMode.toggle),
+    vscode.commands.registerCommand(
+      COMMANDS.deckRemove,
+      (menu: DeckMenuContext) => projectsDeck.removeButton(menu),
+    ),
+    vscode.commands.registerCommand(COMMANDS.deckSetup, () =>
+      setupPage.open({ firstRun: false }),
+    ),
+    vscode.workspace.onDidGrantWorkspaceTrust(
+      () => void projectsDeck.refresh(),
+    ),
+    vscode.commands.registerCommand(COMMANDS.renameTerminal, () =>
+      renameTerminalByPrompt({ terminals, manual: manualTerminalNames }),
+    ),
+    vscode.window.registerWebviewViewProvider(PANEL_VIEW_ID, panel.provider),
+    vscode.commands.registerCommand(COMMANDS.addProject, projects.add),
+    vscode.commands.registerCommand(
+      COMMANDS.projectRename,
+      projectCommand(projects.rename),
+    ),
+    vscode.commands.registerCommand(
+      COMMANDS.projectChangeCategory,
+      projectCommand(projects.changeCategory),
+    ),
+    vscode.commands.registerCommand(
+      COMMANDS.projectRelink,
+      projectCommand(projects.relink),
+    ),
+    vscode.commands.registerCommand(
+      COMMANDS.projectRemove,
+      projectCommand(projects.remove),
+    ),
+    // 사이드바와 세팅 탭이 서로의 덱 변경을 반영
+    projectDecks.onDidChange(refreshDecks),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (!event.affectsConfiguration(SETTINGS_SECTION)) return;
+      refreshDecks();
+    }),
+    vscode.window.onDidChangeWindowState((state) => {
+      if (state.focused) void projectsDeck.refresh();
+    }),
+  );
+
+  // 익스텐션을 업데이트하면 설치된 hook도 새 스크립트로 실행되도록 사본 교체
+  void (async () => {
+    if (await hooksInstalled(claudeSettings)) await syncHookScript(hookDeps);
+  })();
+  setupPage.openIfFirstRun();
+  void sessionSource.pruneStale();
+  void sessions.refresh();
+  void vscode.commands.executeCommand(SHOW_CLUTCH_PANEL);
+};

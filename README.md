@@ -114,21 +114,24 @@ iOS 실행은 macOS에서만 동작하고, Windows에서는 버튼이 비활성�
 pnpm dev:host    # 빌드 후 확장 개발 호스트 실행
 pnpm watch       # 변경 시 다시 빌드
 pnpm check       # typecheck, lint, test, build, prettier
-pnpm demo        # 데모 페이지를 dist-demo에 빌드
+pnpm demo        # 데모 페이지를 apps/demo/dist에 빌드
 pnpm demo:gif    # 데모를 녹화해 docs/demo.gif 갱신
 ```
 
-폴더 구조는 헥사고날 방식입니다.
+pnpm 워크스페이스입니다. 확장 호스트는 헥사고날 방식입니다.
 
-| 폴더               | 역할                                                                                                                 |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `src/core`         | 순수 로직과 포트(인터페이스). `vscode`와 OS 명령을 직접 쓰지 않음                                                    |
-| `src/adapters`     | 포트 구현. 폴더 이름은 말을 거는 외부 시스템(`macos`, `windows`, `androidSdk`, `npm`, `node`, `vscode`, `claudeCli`) |
-| `src/composition`  | OS별 어댑터 선택. `process.platform` 분기는 여기 한 곳                                                               |
-| `src/ui/panel`     | 웹뷰 패널. `sections/`의 섹션이 맡은 메시지와 생명주기를 처리하고 `extension.ts`에서 등록                            |
-| `src/ui/webview`   | 웹뷰 화면. 섹션별 렌더 모듈                                                                                          |
-| `src/hook`         | Claude Code hook 스크립트. 세션 상태 기록을 남김                                                                     |
-| `src/extension.ts` | 조립 지점                                                                                                            |
+| 폴더                                                   | 역할                                                                                                                 |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `packages/core`                                        | 순수 로직과 포트(인터페이스). `vscode`와 OS 명령을 직접 쓰지 않음                                                    |
+| `packages/protocol`                                    | 확장과 웹뷰가 주고받는 메시지 타입                                                                                   |
+| `packages/webview`                                     | 웹뷰 화면과 smoke                                                                                                    |
+| `apps/extension/src/adapters`                          | 포트 구현. 폴더 이름은 말을 거는 외부 시스템(`macos`, `windows`, `androidSdk`, `npm`, `node`, `vscode`, `claudeCli`) |
+| `apps/extension/src/composition`                       | OS별 어댑터 선택. `process.platform` 분기는 여기 한 곳                                                               |
+| `apps/extension/src/ui`                                | 명령과 웹뷰 패널. `panel/sections/`의 섹션이 맡은 메시지와 생명주기를 처리하고 `extension.ts`에서 등록               |
+| `apps/extension/src/hook`                              | Claude Code hook 스크립트. 세션 상태 기록을 남김                                                                     |
+| `apps/extension/src/extension.ts`                      | 조립 지점                                                                                                            |
+| `apps/demo`                                            | 브라우저 데모 페이지와 README GIF                                                                                    |
+| `packages/typescript-config`, `packages/eslint-config` | 공용 tsconfig와 lint 규칙                                                                                            |
 
 경계 규칙은 ESLint(`import-x/no-restricted-paths`, `no-cycle`)로 검사합니다.
 

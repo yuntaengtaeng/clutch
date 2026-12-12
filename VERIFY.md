@@ -15,14 +15,14 @@ pnpm smoke              # 모든 장면
 pnpm smoke deck-run     # 장면 하나
 ```
 
-- 빌드한 `dist/webview`의 패널(`panel.js`)과 덱 세팅하기(`setup.js`)를 확장과 같은 HTML(`src/ui/panel/webviewHtml.ts`, CSP 포함)로 Chrome(headless)에 띄웁니다. `acquireVsCodeApi` 대신 넣은 가짜 API가 보낸 메시지를 기록하고, 준비 신호가 오면 장면의 메시지를 보냅니다.
+- 빌드한 `packages/webview/dist`의 패널(`panel.js`)과 덱 세팅하기(`setup.js`)를 확장과 같은 HTML(`packages/webview/src/html.ts`, CSP 포함)로 Chrome(headless)에 띄웁니다. `acquireVsCodeApi` 대신 넣은 가짜 API가 보낸 메시지를 기록하고, 준비 신호가 오면 장면의 메시지를 보냅니다.
 - 장면마다 화면 요소, 글자, 보낸 메시지를 확인하고, `.smoke/<장면>.png` 스크린샷을 남깁니다. 실패하면 종료 코드 1입니다.
 - Chrome은 설치된 것을 씁니다. 다른 위치에 있으면 `CHROME_PATH`로 지정합니다.
 - 확장 호스트 쪽(VS Code API 연결)은 확인하지 않습니다. 그쪽 로직은 core 단위 테스트가 맡고, 실제 동작은 아래 `pnpm dev:host`로 봅니다.
 
 ### 기능 지도
 
-장면 정의는 `scripts/smoke/scenes.mts`에 있습니다.
+장면 정의는 `packages/webview/smoke/scenes.mts`에 있습니다.
 
 | 장면           | 기능            | 정상 결과                                                                                                                  |
 | -------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -38,11 +38,11 @@ pnpm smoke deck-run     # 장면 하나
 ## 데모 페이지
 
 ```
-pnpm demo        # dist-demo에 빌드, main에 push하면 GitHub Pages로 배포
+pnpm demo        # apps/demo/dist에 빌드, main에 push하면 GitHub Pages로 배포
 pnpm demo:gif    # 데모를 녹화해 docs/demo.gif 갱신, 프레임 원본은 .smoke/demo
 ```
 
-smoke와 같은 방식(빌드한 웹뷰 + 가짜 API)이고, 가짜 API(`scripts/demo/fakeApi.mts`)가 메시지에 반응해 화면을 바꾸고 실제 확장이 할 일을 안내 문구로 보여 줍니다. 웹뷰 메시지를 추가하면 여기서도 처리하지 않으면 컴파일 오류가 납니다.
+smoke와 같은 방식(빌드한 웹뷰 + 가짜 API)이고, 가짜 API(`apps/demo/src/fakeApi.mts`)가 메시지에 반응해 화면을 바꾸고 실제 확장이 할 일을 안내 문구로 보여 줍니다. 웹뷰 메시지를 추가하면 여기서도 처리하지 않으면 컴파일 오류가 납니다.
 
 ## 실제 VS Code
 

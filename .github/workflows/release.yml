@@ -21,10 +21,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: 태그와 package.json 버전 일치 확인
-        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+        run: test "v$(node -p "require('./apps/extension/package.json').version")" = "$GITHUB_REF_NAME"
       - run: pnpm check
       - run: pnpm package
       - name: Release에 vsix 첨부
-        run: gh release create "$GITHUB_REF_NAME" clutch.vsix --title "$GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" apps/extension/clutch.vsix --title "$GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

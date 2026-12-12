@@ -1,0 +1,32 @@
+{
+  "name": "@clutch/webview",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./html": "./src/html.ts",
+    "./smoke/*": "./smoke/*",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p . && tsc -p smoke",
+    "lint": "eslint . --max-warnings 0 && stylelint \"src/**/*.css\"",
+    "lint:fix": "eslint . --fix && stylelint \"src/**/*.css\" --fix",
+    "smoke": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON smoke/run.mts"
+  },
+  "dependencies": {
+    "@clutch/core": "workspace:*",
+    "@clutch/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@clutch/eslint-config": "workspace:*",
+    "@clutch/typescript-config": "workspace:*",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "@types/node": "catalog:",
+    "@vscode/codicons": "catalog:",
+    "esbuild": "catalog:",
+    "puppeteer-core": "catalog:",
+    "stylelint": "catalog:"
+  }
+}

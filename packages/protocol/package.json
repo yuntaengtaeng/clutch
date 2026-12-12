@@ -1,0 +1,22 @@
+{
+  "name": "@clutch/protocol",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix"
+  },
+  "dependencies": {
+    "@clutch/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@clutch/eslint-config": "workspace:*",
+    "@clutch/typescript-config": "workspace:*",
+    "eslint": "catalog:",
+    "typescript": "catalog:"
+  }
+}

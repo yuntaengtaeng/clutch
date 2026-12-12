@@ -1,0 +1,4 @@
+{
+  "extends": "@clutch/typescript-config/node.json",
+  "include": ["."]
+}
