@@ -90,6 +90,22 @@ export const sameFile = (a: string, b: string): boolean => {
   return x === y || x.endsWith(`/${y}`) || y.endsWith(`/${x}`);
 };
 
+/** 이 심볼에 걸린 결정만, 최근 것부터. 파일에만 걸린 결정은 파일 맨 위 CodeLens 몫 */
+export const symbolDecisions = (
+  records: DecisionRecord[],
+  target: { repo: string; file: string; symbol?: string },
+): DecisionRecord[] =>
+  target.symbol === undefined
+    ? []
+    : records
+        .filter(
+          (record) =>
+            record.repo === target.repo &&
+            (record.symbols?.includes(target.symbol!) ?? false) &&
+            (record.files?.some((file) => sameFile(file, target.file)) ?? true),
+        )
+        .sort((a, b) => b.at.localeCompare(a.at));
+
 /** 이 파일이나 심볼에 걸린 결정, 최근 것부터 */
 export const relevantDecisions = (
   records: DecisionRecord[],

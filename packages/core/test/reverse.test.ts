@@ -7,6 +7,7 @@ import {
   relevantDecisions,
   sameFile,
   serializeDecisions,
+  symbolDecisions,
   type DecisionRecord,
 } from '../src/reverse/decisions';
 import {
@@ -211,5 +212,44 @@ describe('리버스 다시 쓰기', () => {
       ),
     ).toEqual([['abc', pr]]);
     expect(parseCacheEntries(undefined, isPullRequest)).toEqual([]);
+  });
+});
+
+describe('symbolDecisions', () => {
+  const base = {
+    at: '2026-12-13T00:00:00.000Z',
+    author: 'a',
+    repo: 'clutch',
+    question: 'q',
+    decision: 'd',
+    source: 's',
+  };
+  const onSymbol = {
+    ...base,
+    files: ['packages/core/src/gear/prompts.ts'],
+    symbols: ['GEAR_RULES'],
+  };
+  const fileOnly = { ...base, files: ['prompts.ts'] };
+  const target = { repo: 'clutch', file: 'packages/core/src/gear/prompts.ts' };
+  it('그 심볼 위에서만 보임', () => {
+    expect(
+      symbolDecisions([onSymbol, fileOnly], {
+        ...target,
+        symbol: 'GEAR_RULES',
+      }),
+    ).toEqual([onSymbol]);
+    expect(
+      symbolDecisions([onSymbol, fileOnly], { ...target, symbol: 'section' }),
+    ).toEqual([]);
+    expect(symbolDecisions([onSymbol], target)).toEqual([]);
+  });
+  it('같은 이름이라도 다른 파일이면 제외', () => {
+    expect(
+      symbolDecisions([onSymbol], {
+        ...target,
+        file: 'other.ts',
+        symbol: 'GEAR_RULES',
+      }),
+    ).toEqual([]);
   });
 });

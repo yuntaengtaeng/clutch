@@ -14,6 +14,7 @@ import {
   mergeDecisions,
   parseDecisions,
   relevantDecisions,
+  symbolDecisions,
   serializeDecisions,
   type DecisionRecord,
 } from '@clutch/core/reverse/decisions';
@@ -232,7 +233,7 @@ export const createReverse = (deps: ReverseDeps) => {
       const decisions =
         records.length === 0
           ? []
-          : relevantDecisions(records, {
+          : symbolDecisions(records, {
               repo: await repoOf(uri.fsPath),
               file: vscode.workspace.asRelativePath(uri, false),
               symbol,
