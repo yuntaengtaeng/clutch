@@ -26,7 +26,9 @@ const appendLine = (file: string, value: unknown): Promise<void> =>
 const isChatEntry = (value: unknown): value is ChatEntry =>
   isRecord(value) &&
   typeof value.at === 'number' &&
-  (value.role === 'user' || value.role === 'gear') &&
+  (value.role === 'user' ||
+    value.role === 'gear' ||
+    (value.role === 'event' && isRecord(value.event))) &&
   typeof value.text === 'string';
 
 const isChecks = (value: unknown): value is Record<string, PlanCheck> =>

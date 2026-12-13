@@ -1,3 +1,4 @@
+import type { ChatEventTarget } from '@clutch/core/gear/chatEvents';
 import {
   locationLabel,
   locationName,
@@ -12,6 +13,7 @@ import type { ReactNode } from 'react';
 import { css, cx } from 'styled-system/css';
 
 import { vscode } from '../../shared/api/host';
+import { ellipsis } from '../../shared/ui/styles';
 import { GearFace } from './GearFace';
 import {
   actionBox,
@@ -94,6 +96,69 @@ const MyBubble = ({ entry }: { entry: ChatEntry }) => (
   </div>
 );
 
+type RecordView = Extract<ChatEventTarget, { kind: 'view' }>['view'];
+
+const EVENT_ICONS: Record<RecordView | 'reverse' | 'shift', string> = {
+  reverse: 'git-commit',
+  shift: 'checklist',
+  task: 'git-branch',
+  knowledge: 'book',
+  notice: 'bell',
+};
+
+/** 대화 사이 가운데 활동 줄, 누르면 그 자리로 */
+const EventLine = ({
+  entry,
+  onOpenView,
+}: {
+  entry: ChatEntry & Required<Pick<ChatEntry, 'event'>>;
+  onOpenView: (view: RecordView) => void;
+}) => {
+  const { target } = entry.event;
+  const kind = target.kind === 'view' ? target.view : target.kind;
+  const open = () => {
+    if (target.kind === 'view') onOpenView(target.view);
+    else if (target.kind === 'shift')
+      vscode.postMessage({ type: 'openShift', sessionId: target.sessionId });
+    else
+      vscode.postMessage({
+        type: 'openReverse',
+        uri: target.uri,
+        line: target.line,
+        ...(target.symbol !== undefined && { symbol: target.symbol }),
+      });
+  };
+  return (
+    <button
+      className={cx(
+        'gear-event',
+        css({
+          alignSelf: 'center',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '1',
+          maxW: 'full',
+          py: '0',
+          px: '2',
+          borderWidth: 'none',
+          borderRadius: 'full',
+          bg: 'transparent',
+          color: 'fg.muted',
+          fontSize: 'sm',
+          cursor: 'pointer',
+          _hover: { color: 'fg', bg: 'surface.hover' },
+        }),
+      )}
+      data-kind={kind}
+      title={entry.text}
+      onClick={open}
+    >
+      <span className={`codicon codicon-${EVENT_ICONS[kind]}`} />
+      <span className={css(ellipsis)}>{entry.text}</span>
+    </button>
+  );
+};
+
 const PROPOSAL_TEXT = {
   knowledge: {
     ask: '지식에 기록할까요?',
@@ -174,8 +239,15 @@ const ProposalCard = ({
   );
 };
 
-/** 열린 알림과 대화를 시간 순으로 */
-export const ChatView = ({ gear }: { gear: GearCard }) => {
+/** 열린 알림과 대화, 활동 줄을 시간 순으로 */
+export const ChatView = ({
+  gear,
+  onOpenView,
+}: {
+  gear: GearCard;
+  /** 활동 줄이 가리키는 기록 화면 */
+  onOpenView: (view: RecordView) => void;
+}) => {
   const notices = gear.records.filter(isOpenNotice);
   const items: ({ at: number } & (
     { record: GearRecord } | { entry: GearCard['chat'][number] }
@@ -199,6 +271,12 @@ export const ChatView = ({ gear }: { gear: GearCard }) => {
           >
             <RecordBody record={item.record} />
           </GearBubble>
+        ) : item.entry.event !== undefined ? (
+          <EventLine
+            key={`${item.at}:event`}
+            entry={{ ...item.entry, event: item.entry.event }}
+            onOpenView={onOpenView}
+          />
         ) : item.entry.role === 'user' ? (
           <MyBubble key={`${item.at}:user`} entry={item.entry} />
         ) : item.entry.proposal !== undefined ? (

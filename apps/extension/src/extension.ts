@@ -184,6 +184,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     knownDecisions: gear.decisions,
     gearEnabled: gear.enabled,
     onDecisionsChange: () => void gear.loadDecisions(),
+    onAsked: gear.noteReverse,
   });
 
   const projects = createProjectActions({
@@ -261,6 +262,8 @@ export const activate = (context: vscode.ExtensionContext): void => {
     gear,
     openShift: shiftTabs.open,
     openTask: taskTerminals.open,
+    openReverse: (uri, line, symbol) =>
+      vscode.commands.executeCommand(COMMANDS.reverseAsk, uri, line, symbol),
     showPanel: () => vscode.commands.executeCommand(SHOW_CLUTCH_PANEL),
     panelVisible: panel.visible,
   });

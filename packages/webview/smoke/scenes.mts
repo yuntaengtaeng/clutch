@@ -361,6 +361,63 @@ const gearCard = (patch: Partial<GearCard>): GearCard => ({
   ...patch,
 });
 
+/** 활동 줄 장면의 대화, 다섯 종류와 리버스 요약 말 */
+const EVENT_CHAT: GearCard['chat'] = [
+  {
+    at: 1,
+    role: 'event',
+    text: '다녀오신 사이 · bash 세션이 일을 마쳤어요',
+    event: {
+      key: 'notice:catchUp:1',
+      target: { kind: 'view', view: 'notice' },
+    },
+  },
+  {
+    at: 2,
+    role: 'event',
+    text: 'R 리버스 · payment.ts › retryPay',
+    event: {
+      key: 'reverse:file:///shop-app/src/payment/payment.ts:12',
+      target: {
+        kind: 'reverse',
+        uri: 'file:///shop-app/src/payment/payment.ts',
+        line: 11,
+        symbol: 'retryPay',
+      },
+    },
+  },
+  {
+    at: 3,
+    role: 'gear',
+    text: 'PG 서버가 초당 한 번만 받아 1500ms로 늘렸어요',
+  },
+  {
+    at: 4,
+    role: 'event',
+    text: '맡긴 일 · fix-order-cancel',
+    event: { key: 'task:task:4', target: { kind: 'view', view: 'task' } },
+  },
+  {
+    at: 5,
+    role: 'event',
+    text: '계획 검토 · 테이블 메모 v2',
+    event: {
+      key: 'planCheck:s-a:2',
+      target: { kind: 'shift', sessionId: 's-a' },
+    },
+  },
+  { at: 6, role: 'gear', text: '부딪히는 곳은 안 보여요' },
+  {
+    at: 7,
+    role: 'event',
+    text: '계획 승인 · 테이블 메모 계획 v2, 결정 2개를 지식에 남겼어요',
+    event: {
+      key: 'planApproved:테이블 메모 계획 v2:2026-12-13T05:00:00.000Z',
+      target: { kind: 'view', view: 'knowledge' },
+    },
+  },
+];
+
 export const SCENES: Scene[] = [
   {
     name: 'panel-overview',
@@ -950,6 +1007,63 @@ export const SCENES: Scene[] = [
         '.gear-decision:nth-child(3)': '가져온 기록',
       },
       posted: [{ type: 'openFile', path: 'src/payment/payment.ts' }],
+    },
+  },
+  {
+    name: 'gear-events',
+    feature:
+      '대화 속 활동 줄 다섯 종류(리버스, 맡긴 일, 계획 검토, 계획 승인, 다녀오신 사이)가 말풍선과 구분된 가운데 줄로, 리버스 줄은 openReverse(주소, 0부터 줄, 심볼), 계획 검토 줄은 openShift 전송',
+    page: 'panel',
+    width: 360,
+    messages: [{ type: 'gear', gear: gearCard({ chat: EVENT_CHAT }) }],
+    clicks: [
+      '.gear-row',
+      '.gear-event[data-kind=reverse]',
+      '.gear-event[data-kind=shift]',
+    ],
+    expect: {
+      count: { '.gear-event': 5, '.gear-chat': 2 },
+      text: {
+        '.gear-event[data-kind=reverse]': 'R 리버스 · payment.ts › retryPay',
+        '.gear-event[data-kind=task]': '맡긴 일 · fix-order-cancel',
+        '.gear-event[data-kind=shift]': '계획 검토 · 테이블 메모 v2',
+        '.gear-event[data-kind=knowledge]':
+          '계획 승인 · 테이블 메모 계획 v2, 결정 2개를 지식에 남겼어요',
+        '.gear-event[data-kind=notice]':
+          '다녀오신 사이 · bash 세션이 일을 마쳤어요',
+      },
+      posted: [
+        {
+          type: 'openReverse',
+          uri: 'file:///shop-app/src/payment/payment.ts',
+          line: 11,
+          symbol: 'retryPay',
+        },
+        { type: 'openShift', sessionId: 's-a' },
+      ],
+    },
+  },
+  {
+    name: 'gear-event-views',
+    feature:
+      '기록 화면을 가리키는 활동 줄: 맡긴 일은 일 칩, 계획 승인은 지식 칩, 다녀오신 사이는 알림 칩을 연 기록 화면으로, 보낸 메시지 없음',
+    page: 'panel',
+    width: 360,
+    messages: [{ type: 'gear', gear: gearCard({ chat: EVENT_CHAT }) }],
+    clicks: [
+      '.gear-row',
+      '.gear-event[data-kind=task]',
+      '[role=tab][aria-selected=true]::-p-text(일)',
+      "[aria-label='대화로']",
+      '.gear-event[data-kind=knowledge]',
+      '[role=tab][aria-selected=true]::-p-text(지식)',
+      "[aria-label='대화로']",
+      '.gear-event[data-kind=notice]',
+    ],
+    expect: {
+      visible: ['[role=tab][aria-selected=true]::-p-text(알림)'],
+      count: { '.gear-event': 0 },
+      posted: [],
     },
   },
   {

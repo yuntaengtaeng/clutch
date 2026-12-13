@@ -1,3 +1,8 @@
+import {
+  planApprovedEvents,
+  repeatsLastEvent,
+  type ChatEventLine,
+} from '@clutch/core/gear/chatEvents';
 import type { GearLocation } from '@clutch/core/gear/chatReply';
 import { mergeRecords, type GearRecord } from '@clutch/core/gear/records';
 import type { GearActivity } from '@clutch/core/gear/mood';
@@ -77,6 +82,8 @@ export const createGearState = (deps: GearDeps) => {
 
   const settings = () => readPanelSettings(deps.settings);
   const activity = (): GearActivity | undefined => data.running.at(-1);
+  /** 처음 읽기 완료 여부, 처음 읽은 결정 기록은 사건에서 제외 */
+  let decisionsRead = false;
 
   const load = async (): Promise<void> => {
     let entries: UsageEntry[];
@@ -92,13 +99,47 @@ export const createGearState = (deps: GearDeps) => {
     data.usage = entries.filter(
       (entry) => new Date(entry.at).toDateString() === today,
     );
+    decisionsRead = true;
     deps.onChange();
+  };
+
+  const addChat = async (entry: ChatEntry): Promise<void> => {
+    data.chat = [...data.chat, entry];
+    await deps.store.chat.append(entry);
+    deps.onChange();
+  };
+
+  /**
+   * 대화에 활동 줄 하나, 기어가 꺼져 있거나 직전 활동과 같은 사건이면 생략
+   * shared는 여러 창이 함께 보는 사건, 파일을 다시 읽어 같은 사건이 있으면 생략
+   */
+  const addEvent = async (
+    line: ChatEventLine,
+    shared = false,
+  ): Promise<boolean> => {
+    if (!settings().gearEnabled) return false;
+    if (shared) {
+      data.chat = await deps.store.chat.list();
+      if (data.chat.some((entry) => entry.event?.key === line.event.key)) {
+        deps.onChange();
+        return false;
+      }
+    }
+    if (repeatsLastEvent(data.chat, line.event.key)) return false;
+    await addChat({ at: Date.now(), role: 'event', ...line });
+    return true;
   };
 
   /** 리버스 가져오기나 승인된 계획처럼 다른 곳에서 결정 기록이 바뀐 경우 */
   const loadDecisions = async (): Promise<void> => {
-    data.decisions = await deps.decisions.list();
+    const next = await deps.decisions.list();
+    const before = data.decisions;
+    data.decisions = next;
     deps.onChange();
+    if (!decisionsRead) return;
+    for (const line of planApprovedEvents(before, next)) {
+      await addEvent(line, true);
+    }
   };
 
   /** 다른 창이 그 사이 쓴 기록과 병합해 저장 */
@@ -156,6 +197,8 @@ export const createGearState = (deps: GearDeps) => {
     activity,
     load,
     loadDecisions,
+    addChat,
+    addEvent,
     saveRecords,
     run,
     runReply,

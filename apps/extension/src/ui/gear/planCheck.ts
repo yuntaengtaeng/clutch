@@ -1,3 +1,8 @@
+import {
+  opinionLine,
+  planCheckEvent,
+  QUIET_OPINION,
+} from '@clutch/core/gear/chatEvents';
 import { nextCheck, planName } from '@clutch/core/gear/planCheck';
 import { comparePrompt, isQuietReply } from '@clutch/core/gear/prompts';
 import { closeConflicts, upsertRecord } from '@clutch/core/gear/records';
@@ -15,6 +20,8 @@ export const createPlanCheck = ({
   settings,
   saveRecords,
   run,
+  addChat,
+  addEvent,
 }: GearState) => {
   let checking = false;
   let recheck = false;
@@ -39,11 +46,18 @@ export const createPlanCheck = ({
     await deps.shift.saveNote(sessionId, {
       ...note,
       opinion: {
-        text: quiet ? '부딪히는 곳은 안 보여요' : text,
+        text: quiet ? QUIET_OPINION : text,
         model: settings().gearModels.compare,
         at: Date.now(),
       },
     });
+    if (await addEvent(planCheckEvent(sessionId, title, version), true)) {
+      await addChat({
+        at: Date.now(),
+        role: 'gear',
+        text: quiet ? QUIET_OPINION : opinionLine(text),
+      });
+    }
     if (quiet) return;
     await saveRecords(
       upsertRecord(data.records, {

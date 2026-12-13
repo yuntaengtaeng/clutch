@@ -29,13 +29,8 @@ export const createChat = ({
   activity,
   loadDecisions,
   runReply,
+  addChat,
 }: GearState) => {
-  const addChat = async (entry: ChatEntry): Promise<void> => {
-    data.chat = [...data.chat, entry];
-    await deps.store.chat.append(entry);
-    deps.onChange();
-  };
-
   /** 첨부 위치의 주변 코드와 걸린 결정 */
   const attachmentOf = async (
     location: GearLocation,

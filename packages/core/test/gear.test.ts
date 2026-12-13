@@ -17,7 +17,16 @@ import {
   proposalState,
   settledLine,
 } from '../src/gear/chatReply';
+import {
+  noticeEvent,
+  planApprovedEvents,
+  planCheckEvent,
+  repeatsLastEvent,
+  reverseEvent,
+  taskEvent,
+} from '../src/gear/chatEvents';
 import { moodOf } from '../src/gear/mood';
+import { chatPrompt } from '../src/gear/prompts';
 import { relatedToPlan } from '../src/gear/relatedDecisions';
 import { gearArgs, parseGearOutput } from '../src/gear/runner';
 import { todayUsage, usageText } from '../src/gear/usage';
@@ -345,5 +354,129 @@ describe('relatedToPlan', () => {
         files: ['order.ts'],
       }),
     ).toHaveLength(1);
+  });
+});
+
+describe('gear chat events', () => {
+  const planDecision = (question: string, at: string): DecisionRecord => ({
+    at,
+    author: 'me',
+    repo: 'shop',
+    question,
+    decision: '예',
+    source: '테이블 메모 계획 v2',
+  });
+
+  it('활동 줄 문구와 누르면 갈 곳', () => {
+    const uri = 'file:///shop/src/pay.ts';
+    expect(
+      reverseEvent({ file: 'src/pay.ts', symbol: 'retryPay', line: 12 }, uri),
+    ).toEqual({
+      text: 'R 리버스 · pay.ts › retryPay',
+      event: {
+        key: `reverse:${uri}:12`,
+        target: { kind: 'reverse', uri, line: 11, symbol: 'retryPay' },
+      },
+    });
+    expect(reverseEvent({ file: 'src/pay.ts', line: 3 }, uri).text).toBe(
+      'R 리버스 · pay.ts 3행',
+    );
+    expect(
+      taskEvent({
+        id: 'task:1',
+        kind: 'task',
+        at: 1,
+        title: '버그',
+        terminalName: 'fix-bug',
+        state: 'open',
+      }).text,
+    ).toBe('맡긴 일 · fix-bug');
+    expect(planCheckEvent('s-a', '테이블 메모', 2)).toEqual({
+      text: '계획 검토 · 테이블 메모 v2',
+      event: {
+        key: 'planCheck:s-a:2',
+        target: { kind: 'shift', sessionId: 's-a' },
+      },
+    });
+  });
+
+  it('닫힌 알림은 요지 한 줄, 계획 충돌과 일은 제외', () => {
+    const notice = (patch: Partial<GearRecord>): GearRecord => ({
+      id: 'n',
+      kind: 'notice',
+      at: 1,
+      title: '다녀오신 사이 2가지 있었어요',
+      state: 'open',
+      ...patch,
+    });
+    expect(
+      noticeEvent(
+        notice({
+          topic: 'catchUp',
+          detail:
+            'bash 세션이 일을 마쳤어요\n로그인 시프트에 새 항목이 올라왔어요',
+        }),
+      )?.text,
+    ).toBe('다녀오신 사이 · bash 세션이 일을 마쳤어요 외 1가지');
+    expect(
+      noticeEvent(notice({ topic: 'heartbeat', title: 'PR 리뷰 요청 2건' }))
+        ?.text,
+    ).toBe('소식 · PR 리뷰 요청 2건');
+    expect(noticeEvent(notice({ topic: 'conflict' }))).toBeUndefined();
+    expect(noticeEvent(notice({ kind: 'task' }))).toBeUndefined();
+  });
+
+  it('직전 활동과 같은 사건이면 생략, 사이에 말이 있어도', () => {
+    const line = taskEvent({
+      id: 'task:1',
+      kind: 'task',
+      at: 1,
+      title: '버그',
+      state: 'open',
+    });
+    const chat = [
+      { at: 1, role: 'event' as const, ...line },
+      { at: 2, role: 'gear' as const, text: '요약' },
+    ];
+    expect(repeatsLastEvent(chat, line.event.key)).toBe(true);
+    expect(repeatsLastEvent(chat, 'task:task:2')).toBe(false);
+    expect(repeatsLastEvent([], line.event.key)).toBe(false);
+  });
+
+  it('대화 맥락에 활동은 [활동] 한 줄', () => {
+    const prompt = chatPrompt({
+      memory: '',
+      notices: [],
+      history: [
+        { role: 'event', text: 'R 리버스 · pay.ts › retryPay' },
+        { role: 'gear', text: '재시도 간격 근거' },
+        { role: 'user', text: '왜?' },
+      ],
+      message: '고마워',
+    });
+    expect(prompt).toContain(
+      '[활동] R 리버스 · pay.ts › retryPay\n기어: 재시도 간격 근거\n사용자: 왜?',
+    );
+  });
+
+  it('새로 늘어난 계획 결정만 판마다 한 줄, 내 기록과 가져온 기록 제외', () => {
+    const old = planDecision('타일 아이콘', '2026-12-01T00:00:00.000Z');
+    const at = '2026-12-13T05:00:00.000Z';
+    const added = [
+      planDecision('메모 길이', at),
+      planDecision('저장 시점', at),
+    ];
+    const mine = { ...planDecision('간격', at), source: '내 기록' };
+    const imported = { ...planDecision('색', at), imported: true };
+    expect(planApprovedEvents([old], [old, ...added, mine, imported])).toEqual([
+      {
+        text: '계획 승인 · 테이블 메모 계획 v2, 결정 2개를 지식에 남겼어요',
+        event: {
+          key: `planApproved:테이블 메모 계획 v2:${at}`,
+          target: { kind: 'view', view: 'knowledge' },
+        },
+      },
+    ]);
+    expect(planApprovedEvents([old, ...added], [old, ...added])).toEqual([]);
   });
 });

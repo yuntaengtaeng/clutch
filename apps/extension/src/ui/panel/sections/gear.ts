@@ -10,6 +10,12 @@ export const createGearSection = (deps: {
   openShift: (sessionId: string) => Promise<void> | void;
   /** 맡긴 일의 claude -w 터미널 */
   openTask: (record: GearRecord) => Promise<void>;
+  /** 문서 주소와 줄(0부터)의 리버스 */
+  openReverse: (
+    uri: string,
+    line: number,
+    symbol?: string,
+  ) => Thenable<unknown>;
   showPanel: () => Thenable<unknown>;
   panelVisible: () => boolean;
 }) => {
@@ -37,6 +43,9 @@ export const createGearSection = (deps: {
       },
       gearDispatch: ({ text }) => deps.gear.dispatch(text),
       gearCloseRecord: ({ id }) => deps.gear.closeRecords([id]),
+      openReverse: async ({ uri, line, symbol }) => {
+        await deps.openReverse(uri, line, symbol);
+      },
       gearSeen: () => deps.gear.closeSeen(),
       gearAddMemory: ({ text }) => deps.gear.addMemory(text),
       gearRemoveMemory: ({ index }) => deps.gear.removeMemory(index),

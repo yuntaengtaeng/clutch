@@ -211,6 +211,8 @@ export type FromWebview =
   /** 알림이 가리키는 세션의 시프트 탭이나 터미널로 */
   | { type: 'gearOpenRecord'; id: string }
   | { type: 'gearCloseRecord'; id: string }
+  /** 대화의 리버스 활동 줄, 그 줄로 리버스 다시 열기 (line은 0부터) */
+  | { type: 'openReverse'; uri: string; line: number; symbol?: string }
   /** 시트를 열어 본 뒤 닫음, 어떤 알림을 닫을지는 확장이 결정 */
   | { type: 'gearSeen' }
   | { type: 'gearAddMemory'; text: string }

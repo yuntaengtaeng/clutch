@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
+import type { GearLocation } from '@clutch/core/gear/chatReply';
 import { projectNameOf } from '@clutch/core/git/gitLocation';
 import type { FileReader } from '@clutch/core/ports/FileReader';
 import type {
@@ -38,6 +39,13 @@ export interface ReverseDeps {
   gearEnabled: () => boolean;
   /** 가져오기로 결정 기록이 바뀐 뒤 */
   onDecisionsChange: () => void;
+  /** 리버스를 연 뒤, 기어 대화에 활동 줄로 */
+  onAsked: (input: {
+    uri: string;
+    location: GearLocation;
+    summary?: string;
+    empty: boolean;
+  }) => Promise<void>;
 }
 
 const DECISION_FILTERS = { '결정 기록': ['jsonl'] };
@@ -116,39 +124,45 @@ export const createReverse = (deps: ReverseDeps) => {
         : new vscode.Position(line ?? 0, 0);
     const name = symbol ?? symbolAt(document, position);
     try {
-      const { markdown, label, empty } = await vscode.window.withProgress(
-        { location: vscode.ProgressLocation.Window, title: 'R 리버스 찾는 중' },
-        async () => {
-          const [history, records, repo] = await Promise.all([
-            deps.source.lineHistory(uri.fsPath, position.line + 1, name),
-            deps.decisions.list(),
-            repoOf(uri.fsPath),
-          ]);
-          const decisions = relevantDecisions(records, {
-            repo,
-            file: history.relativePath,
-            symbol: name,
-          });
-          const found = { ...history, decisions };
-          const evidence = historyMarkdown(found);
-          const empty = isEmptyHistory(found);
-          const summary = empty ? undefined : await deps.summarize(evidence);
-          return {
-            empty,
-            markdown:
-              summary === undefined
-                ? evidence
-                : `**기어 요약** ${summary}\n\n---\n\n${evidence}`,
-            label: [
-              'R 리버스',
-              decisions.length > 0 && `결정 ${decisions.length}`,
-              history.pr !== undefined && `PR #${history.pr.number}`,
-            ]
-              .filter(Boolean)
-              .join(' · '),
-          };
-        },
-      );
+      const { markdown, label, empty, summary, file } =
+        await vscode.window.withProgress(
+          {
+            location: vscode.ProgressLocation.Window,
+            title: 'R 리버스 찾는 중',
+          },
+          async () => {
+            const [history, records, repo] = await Promise.all([
+              deps.source.lineHistory(uri.fsPath, position.line + 1, name),
+              deps.decisions.list(),
+              repoOf(uri.fsPath),
+            ]);
+            const decisions = relevantDecisions(records, {
+              repo,
+              file: history.relativePath,
+              symbol: name,
+            });
+            const found = { ...history, decisions };
+            const evidence = historyMarkdown(found);
+            const empty = isEmptyHistory(found);
+            const summary = empty ? undefined : await deps.summarize(evidence);
+            return {
+              empty,
+              summary,
+              file: history.relativePath,
+              markdown:
+                summary === undefined
+                  ? evidence
+                  : `**기어 요약** ${summary}\n\n---\n\n${evidence}`,
+              label: [
+                'R 리버스',
+                decisions.length > 0 && `결정 ${decisions.length}`,
+                history.pr !== undefined && `PR #${history.pr.number}`,
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            };
+          },
+        );
       closeAt(uri, position.line);
       const recordLink = empty && deps.gearEnabled();
       const body = new vscode.MarkdownString(
@@ -173,6 +187,16 @@ export const createReverse = (deps: ReverseDeps) => {
       thread.label = label;
       thread.collapsibleState = vscode.CommentThreadCollapsibleState.Expanded;
       threads.add(thread);
+      await deps.onAsked({
+        uri: uri.toString(),
+        location: {
+          file,
+          line: position.line + 1,
+          ...(name !== undefined && { symbol: name }),
+        },
+        ...(summary !== undefined && { summary }),
+        empty,
+      });
     } catch {
       void vscode.window.showWarningMessage(NOT_REPO);
     }

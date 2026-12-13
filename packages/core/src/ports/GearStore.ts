@@ -1,3 +1,4 @@
+import type { ChatEvent } from '../gear/chatEvents';
 import type { GearLocation, GearProposal } from '../gear/chatReply';
 import type { ChatTurn } from '../gear/prompts';
 import type { GearRecord } from '../gear/records';
@@ -14,6 +15,8 @@ export interface ChatEntry extends ChatTurn {
   proposal?: GearProposal;
   /** 제안에 답한 뒤의 기어 말이면 그 제안 말의 at */
   settles?: { at: number; accepted: boolean };
+  /** 활동 줄(role event)의 사건 */
+  event?: ChatEvent;
 }
 
 /** 기어가 판마다 남기는 것: 관련 결정과 견준 의견 (shift/<세션>/gear.vN.json) */

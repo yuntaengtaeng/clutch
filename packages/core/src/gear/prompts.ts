@@ -22,10 +22,21 @@ export const GEAR_RULES = `너는 Clutch의 기어다. VS Code 패널 옆에서 
 - 주어진 기록에 근거가 없으면 짐작하지 말고 "${NO_RECORD_REPLY}"이라고 말한다.
 - 짧게, 한국어 존댓말로 답한다.`;
 
+/** event: 리버스, 맡긴 일처럼 대화 사이에 남는 Clutch 사건 */
 export interface ChatTurn {
-  role: 'user' | 'gear';
+  role: 'user' | 'gear' | 'event';
   text: string;
 }
+
+const TURN_PREFIX: Record<ChatTurn['role'], string> = {
+  user: '사용자: ',
+  gear: '기어: ',
+  event: '[활동] ',
+};
+
+/** 지난 대화 한 줄 */
+const turnLine = (turn: ChatTurn): string =>
+  `${TURN_PREFIX[turn.role]}${turn.text}`;
 
 const section = (title: string, body: string): string =>
   body.trim() === '' ? '' : `## ${title}\n${body.trim()}\n\n`;
@@ -81,14 +92,7 @@ export const chatPrompt = (input: {
   `${CHAT_RULES}\n\n` +
   section('기억', input.memory) +
   section('열린 알림', input.notices.map((line) => `- ${line}`).join('\n')) +
-  section(
-    '지난 대화',
-    input.history
-      .map(
-        (turn) => `${turn.role === 'user' ? '사용자' : '기어'}: ${turn.text}`,
-      )
-      .join('\n'),
-  ) +
+  section('지난 대화', input.history.map(turnLine).join('\n')) +
   (input.attachment === undefined ? '' : attachmentSection(input.attachment)) +
   `## 사용자\n${input.message}`;
 

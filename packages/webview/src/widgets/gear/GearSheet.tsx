@@ -296,7 +296,7 @@ export const GearSheet = ({
             overflowY: 'auto',
           })}
         >
-          {view === 'chat' && <ChatView gear={gear} />}
+          {view === 'chat' && <ChatView gear={gear} onOpenView={setView} />}
           {view === 'memory' && <MemoryView gear={gear} />}
           {view === 'knowledge' && <DecisionsView gear={gear} />}
           {(view === 'notice' || view === 'task') && (

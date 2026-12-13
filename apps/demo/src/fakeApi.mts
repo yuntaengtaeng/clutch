@@ -6,6 +6,7 @@ import {
 } from '@clutch/core/gear/chatReply';
 import { gearModels } from '@clutch/core/gear/gearSettings';
 import { heartbeatHours } from '@clutch/core/gear/heartbeat';
+import { noticeEvent } from '@clutch/core/gear/chatEvents';
 import {
   closesWhenSeen,
   isOpenNotice,
@@ -79,9 +80,53 @@ let gear: GearCard = {
         '결제 리팩터 세션이 답을 기다리고 있어요\n로그인 버그 시프트에 새 항목이 올라왔어요',
       state: 'open',
     },
+    {
+      id: 'task:1',
+      kind: 'task',
+      at: Date.now() - 120_000,
+      title: '주문 취소 버그',
+      detail: '주문 취소 후 목록이 갱신되지 않는 버그를 고쳐 줘',
+      terminalName: 'fix-order-cancel',
+      state: 'open',
+    },
   ],
   memory: ['커밋 메시지는 한국어로'],
-  chat: [],
+  chat: [
+    {
+      at: Date.now() - 600_000,
+      role: 'event',
+      text: '계획 승인 · 테이블 메모 계획 v2, 결정 2개를 지식에 남겼어요',
+      event: {
+        key: 'planApproved:테이블 메모 계획 v2',
+        target: { kind: 'view', view: 'knowledge' },
+      },
+    },
+    {
+      at: Date.now() - 300_000,
+      role: 'event',
+      text: 'R 리버스 · payment.ts › retryPay',
+      event: {
+        key: 'reverse:payment.ts:12',
+        target: {
+          kind: 'reverse',
+          uri: 'file:///shop-app/src/payment/payment.ts',
+          line: 11,
+          symbol: 'retryPay',
+        },
+      },
+    },
+    {
+      at: Date.now() - 299_000,
+      role: 'gear',
+      text: 'PG 서버가 초당 한 번만 받아서 재시도 간격을 1500ms로 늘렸어요 (PR #42)',
+    },
+    {
+      at: Date.now() - 120_000,
+      role: 'event',
+      text: '맡긴 일 · fix-order-cancel',
+      event: { key: 'task:1', target: { kind: 'view', view: 'task' } },
+    },
+  ],
   location: { file: 'src/payment/payment.ts', symbol: 'retryPay', line: 12 },
   decisions: gearDecisions(),
   usageToday: '아직 없음',
@@ -301,18 +346,33 @@ const panel = (message: FromWebview): void => {
     case 'gearOpenRecord':
       toast('알림이 가리키는 세션의 시프트 탭 열기');
       return;
+    case 'openReverse':
+      toast(`에디터에서 ${message.line + 1}행 리버스 다시 열기`);
+      return;
     case 'gearCloseRecord':
     case 'gearSeen': {
       const closes = (record: GearRecord): boolean =>
         message.type === 'gearSeen'
           ? isOpenNotice(record) && closesWhenSeen(record)
           : record.id === message.id;
+      const closed = gear.records.filter(
+        (record) => isOpenNotice(record) && closes(record),
+      );
       gear = {
         ...gear,
         openCount: 0,
         records: gear.records.map((record) =>
           closes(record) ? { ...record, state: 'closed' } : record,
         ),
+        chat: [
+          ...gear.chat,
+          ...closed.flatMap((record) => {
+            const line = noticeEvent(record);
+            return line === undefined
+              ? []
+              : [{ at: Date.now(), role: 'event' as const, ...line }];
+          }),
+        ],
       };
       sendGear();
       return;
