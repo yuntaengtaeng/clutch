@@ -45,6 +45,9 @@ pnpm smoke deck-run     # 장면 하나
 | gear-proposal-saved | 제안 답한 뒤       | 받은 카드는 "✓ 지식에 남겼어요"로 버튼 없음, 거절한 카드는 "기록하지 않았어요", 이어지는 기어 정해진 말                                                                                                 |
 | gear-events         | 대화 속 활동 줄    | 리버스, 맡긴 일, 계획 검토, 계획 승인, 다녀오신 사이 활동 줄 5개가 가운데 줄로, 리버스 줄은 `openReverse`(주소, 0부터 줄, 심볼), 계획 검토 줄은 `openShift` 전송                                        |
 | gear-event-views    | 활동 줄 기록 화면  | 맡긴 일은 일 칩, 계획 승인은 지식 칩, 다녀오신 사이는 알림 칩을 연 기록 화면으로, 보낸 메시지 없음                                                                                                      |
+| gear-groups         | 말 묶음과 시각     | "어제", "오늘" 날짜 구분선, 연달아 온 말은 한 묶음(기어 얼굴 2개), 묶음마다 시각 4개, 첫 시각 "오후 3:10", 생각 중 튀는 점                                                                              |
+| gear-input-lines    | 여러 줄 입력       | Shift+Enter로 세 줄, 입력창이 늘어나고 모서리가 덜 둥근 상태(`data-multiline=true`), 보낸 메시지 없음                                                                                                   |
+| gear-enter-send     | Enter 보내기       | Enter는 `gearSend`(줄바꿈 포함 "한 줄\n두 줄"), 보낸 뒤 입력창은 한 줄로                                                                                                                                |
 | gear-knowledge      | 기어 지식 탭       | 결정 기록 3개 새것부터, 출처 배지(내 기록, 계획 결정, 가져온 기록), 파일 › 심볼, 날짜, 누르면 `openFile` 전송                                                                                           |
 | settings-heartbeat  | 설정 > 기어 소식   | 챙겨 볼 곳 후보는 유저 MCP 서버(jira)와 커넥터(Slack)만, 프로젝트 서버 제외, 시각 칩 5개 켜짐, Slack 고르기는 `heartbeatSources: ["claude.ai Slack"]` `updateSettings` 전송                             |
 | settings-gear       | 설정 > 기어        | 기어와 새 계획 바로 검토 켬, 대화 Sonnet 고르기는 `gearModels.chat`이 바뀐 `updateSettings` 전송                                                                                                        |

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
-import puppeteer, { type Browser } from 'puppeteer-core';
+import puppeteer, { type Browser, type KeyInput } from 'puppeteer-core';
 
 import { findChrome } from './chrome.mts';
 import { webviewHtml } from '../src/shared/lib/html.ts';
@@ -72,6 +72,14 @@ const runScene = async (browser: Browser, scene: Scene): Promise<string[]> => {
   );
 
   for (const step of scene.clicks ?? []) {
+    if (typeof step !== 'string' && 'press' in step) {
+      // 포커스된 요소에 키 입력, 'Shift+Enter'처럼 + 앞은 누르고 있는 키
+      const [key, ...held] = step.press.split('+').reverse() as KeyInput[];
+      for (const modifier of held) await page.keyboard.down(modifier);
+      if (key !== undefined) await page.keyboard.press(key);
+      for (const modifier of held) await page.keyboard.up(modifier);
+      continue;
+    }
     const selector = typeof step === 'string' ? step : step.type;
     const target = await page.$(selector);
     if (target === null) failures.push(`클릭할 요소 없음: ${selector}`);

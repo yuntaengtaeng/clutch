@@ -24,8 +24,8 @@ export interface Scene {
   width: number;
   /** 웹뷰가 준비되면 확장이 보내는 메시지 */
   messages: ToWebview[] | ToSetup[] | ToShift[];
-  /** 차례로 클릭할 puppeteer 선택자, type이면 그 요소에 글자 입력 */
-  clicks?: (string | { type: string; text: string })[];
+  /** 차례로 클릭할 puppeteer 선택자, type이면 그 요소에 글자 입력, press면 포커스된 요소에 키 입력('Shift+Enter') */
+  clicks?: (string | { type: string; text: string } | { press: string })[];
   /** 클릭 뒤 차례로 끌어 놓을 [잡을 요소, 놓을 요소] */
   drags?: [string, string][];
   /** 클릭 뒤 웹뷰를 다시 열고 확인, 패널을 숨겼다 다시 보인 경우 */
@@ -360,6 +360,38 @@ const gearCard = (patch: Partial<GearCard>): GearCard => ({
   usageToday: '아직 없음',
   ...patch,
 });
+
+/** 며칠 전 그 시각(로컬), 날짜 구분선 장면용 */
+const daysAgo = (days: number, hours: number, minutes: number): number => {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  date.setHours(hours, minutes, 0, 0);
+  return date.getTime();
+};
+
+/** 어제와 오늘에 걸친 대화, 이어진 말과 활동 줄로 끊긴 묶음 */
+const GROUPED_CHAT: GearCard['chat'] = [
+  { at: daysAgo(1, 15, 10), role: 'user', text: '결제 재시도 간격 왜 이래?' },
+  {
+    at: daysAgo(1, 15, 11),
+    role: 'gear',
+    text: 'PG 서버가 초당 한 번만 받아서 1500ms로 늘렸어요',
+  },
+  {
+    at: daysAgo(1, 15, 12),
+    role: 'gear',
+    text: '근거는 PR #42에 있어요. 리뷰에서 Mina님이 서버 제한을 짚었고, 그 뒤로 실패율이 내려갔어요',
+  },
+  { at: daysAgo(0, 9, 30), role: 'user', text: '주문 취소 버그 봐 줘' },
+  { at: daysAgo(0, 9, 31), role: 'user', text: '목록이 안 바뀌어' },
+  {
+    at: daysAgo(0, 9, 32),
+    role: 'event',
+    text: '맡긴 일 · fix-order-cancel',
+    event: { key: 'task:task:9', target: { kind: 'view', view: 'task' } },
+  },
+  { at: daysAgo(0, 9, 33), role: 'gear', text: '새 worktree에서 맡겼어요' },
+];
 
 /** 활동 줄 장면의 대화, 다섯 종류와 리버스 요약 말 */
 const EVENT_CHAT: GearCard['chat'] = [
@@ -836,7 +868,7 @@ export const SCENES: Scene[] = [
       visible: [
         '.gear-sheet',
         "[aria-label='기록'][aria-pressed='false']",
-        "input[aria-label='기어에게 말하기']:focus",
+        "textarea[aria-label='기어에게 말하기']:focus",
         ".gear-attach[aria-pressed='true']",
       ],
       text: { '.gear-attach': 'cancelOrder.ts › cancelOrder' },
@@ -1064,6 +1096,71 @@ export const SCENES: Scene[] = [
       visible: ['[role=tab][aria-selected=true]::-p-text(알림)'],
       count: { '.gear-event': 0 },
       posted: [],
+    },
+  },
+  {
+    name: 'gear-groups',
+    feature:
+      '연달아 온 말은 한 묶음(기어는 첫 말에만 얼굴), 묶음 마지막 말 옆 시각, 날짜가 바뀌는 곳에 "어제", "오늘" 구분선, 활동 줄은 묶음을 끊음, 생각 중이면 튀는 점 세 개',
+    page: 'panel',
+    width: 360,
+    messages: [
+      {
+        type: 'gear',
+        gear: gearCard({ chat: GROUPED_CHAT, busy: true, mood: 'thinking' }),
+      },
+    ],
+    clicks: ['.gear-row'],
+    expect: {
+      visible: ['.gear-typing'],
+      count: {
+        '.gear-day': 2,
+        '.gear-day::-p-text(오늘)': 1,
+        '.gear-chat': 6,
+        '.gear-chat svg': 2,
+        '.gear-time': 4,
+      },
+      text: { '.gear-day': '어제', '.gear-time': '오후 3:10' },
+    },
+  },
+  {
+    name: 'gear-input-lines',
+    feature:
+      'Shift+Enter는 줄바꿈이라 보내지 않고 입력창이 늘어나며 모서리가 덜 둥글게',
+    page: 'panel',
+    width: 360,
+    messages: [{ type: 'gear', gear: gearCard({}) }],
+    clicks: [
+      '.gear-row',
+      { type: "[aria-label='기어에게 말하기']", text: '첫 줄' },
+      { press: 'Shift+Enter' },
+      { type: "[aria-label='기어에게 말하기']", text: '둘째 줄' },
+      { press: 'Shift+Enter' },
+      { type: "[aria-label='기어에게 말하기']", text: '셋째 줄' },
+    ],
+    expect: {
+      visible: ['form[data-multiline=true]'],
+      posted: [],
+    },
+  },
+  {
+    name: 'gear-enter-send',
+    feature: 'Enter는 보내기, Shift+Enter로 넣은 줄바꿈은 그대로 gearSend',
+    page: 'panel',
+    width: 360,
+    messages: [{ type: 'gear', gear: gearCard({}) }],
+    clicks: [
+      '.gear-row',
+      { type: "[aria-label='기어에게 말하기']", text: '한 줄' },
+      { press: 'Shift+Enter' },
+      { type: "[aria-label='기어에게 말하기']", text: '두 줄' },
+      { press: 'Enter' },
+    ],
+    expect: {
+      visible: ['form[data-multiline=false]'],
+      posted: [
+        { type: 'gearSend', text: '한 줄\n두 줄', location: PAY_LOCATION },
+      ],
     },
   },
   {

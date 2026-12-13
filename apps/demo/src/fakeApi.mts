@@ -93,7 +93,7 @@ let gear: GearCard = {
   memory: ['커밋 메시지는 한국어로'],
   chat: [
     {
-      at: Date.now() - 600_000,
+      at: Date.now() - 86_400_000,
       role: 'event',
       text: '계획 승인 · 테이블 메모 계획 v2, 결정 2개를 지식에 남겼어요',
       event: {

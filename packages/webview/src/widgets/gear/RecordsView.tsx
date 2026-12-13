@@ -33,16 +33,12 @@ export const primaryButton = css({
 
 export const muted = css({ m: '0', color: 'fg.muted', whiteSpace: 'pre-wrap' });
 
-/** 알림 카드 아래 버튼 상자 */
-export const actionBox = css({
+/** 카드 아래 가로로 나란한 버튼 */
+export const actionRow = css({
   display: 'flex',
-  flexDirection: 'column',
-  gap: '1',
+  flexWrap: 'wrap',
+  gap: '2',
   mt: '2',
-  p: '2',
-  border: 'base',
-  borderRadius: 'md',
-  bg: 'sheet',
 });
 
 const openLabel = (record: GearRecord): string | undefined => {
@@ -60,7 +56,7 @@ const RecordActions = ({ record }: { record: GearRecord }) => {
   const open = openLabel(record);
   if (open === undefined && record.state === 'closed') return null;
   return (
-    <div className={actionBox}>
+    <div className={actionRow}>
       {open !== undefined && (
         <button
           className={primaryButton}

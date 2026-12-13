@@ -286,23 +286,26 @@ export const GearSheet = ({
             </div>
           </div>
         )}
-        <div
-          className={css({
-            flex: '1',
-            minH: '0',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '3',
-            overflowY: 'auto',
-          })}
-        >
-          {view === 'chat' && <ChatView gear={gear} onOpenView={setView} />}
-          {view === 'memory' && <MemoryView gear={gear} />}
-          {view === 'knowledge' && <DecisionsView gear={gear} />}
-          {(view === 'notice' || view === 'task') && (
-            <RecordsView gear={gear} kind={view} />
-          )}
-        </div>
+        {view === 'chat' ? (
+          <ChatView gear={gear} onOpenView={setView} />
+        ) : (
+          <div
+            className={css({
+              flex: '1',
+              minH: '0',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '3',
+              overflowY: 'auto',
+            })}
+          >
+            {view === 'memory' && <MemoryView gear={gear} />}
+            {view === 'knowledge' && <DecisionsView gear={gear} />}
+            {(view === 'notice' || view === 'task') && (
+              <RecordsView gear={gear} kind={view} />
+            )}
+          </div>
+        )}
         <BottomInput gear={gear} view={view} focusInput={focusInput} />
       </div>
     </>

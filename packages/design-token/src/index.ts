@@ -47,6 +47,10 @@ export const tokens = {
     status: { value: '64px' },
     deckMin: { value: '112px' },
     page: { value: '720px' },
+    // 대화 말풍선 최대 폭
+    bubble: { value: '80%' },
+    // 늘어나는 입력창의 최대 높이, 다섯 줄
+    inputMax: { value: '5lh' },
   },
   radii: {
     sm: { value: '4px' },
@@ -94,6 +98,14 @@ export const tokens = {
     wiggle: { value: 'gear-wiggle 1.6s ease-in-out infinite' },
     sheetIn: { value: 'gear-sheet-in 0.16s ease-out' },
     spin: { value: 'clutch-spin 1s linear infinite' },
+    typing: { value: 'gear-typing 1.2s ease-in-out infinite' },
+    bubbleIn: { value: 'gear-bubble-in 0.16s ease-out' },
+    none: { value: 'none' },
+  },
+  durations: {
+    // 생각 중 점이 차례로 튀는 간격
+    step: { value: '0.16s' },
+    step2: { value: '0.32s' },
   },
 };
 
@@ -117,8 +129,17 @@ export const clutchPreset = definePreset({
       'clutch-spin': {
         to: { transform: 'rotate(360deg)' },
       },
+      // 시트 몸통은 불투명하게, 올라오기만
       'gear-sheet-in': {
-        from: { transform: 'translateY(16px)', opacity: '0' },
+        from: { transform: 'translateY(16px)' },
+        to: { transform: 'translateY(0)' },
+      },
+      'gear-typing': {
+        '0%, 60%, 100%': { transform: 'translateY(0)' },
+        '30%': { transform: 'translateY(-4px)' },
+      },
+      'gear-bubble-in': {
+        from: { transform: 'translateY(4px)', opacity: '0' },
         to: { transform: 'translateY(0)', opacity: '1' },
       },
     },
