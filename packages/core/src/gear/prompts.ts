@@ -13,7 +13,7 @@ const QUIET_LINE = new RegExp(
 
 /** 조용히 넘어갈 답인지 여부, 첫 줄만 사용 (뒤에 찾아본 곳 설명이 붙는 경우) */
 export const isQuietReply = (text: string): boolean =>
-  QUIET_LINE.test(text.trim().split('\n')[0]!.trim());
+  QUIET_LINE.test(text.trim().split('\n')[0]!.replace(/[*_]/g, '').trim());
 
 /** 기어 런너 지시문, 모든 일에 공통 */
 export const GEAR_RULES = `너는 Clutch의 기어다. VS Code 패널 옆에서 사용자의 지난 일을 기억하고 챙기는 조력자다.

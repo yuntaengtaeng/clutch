@@ -1,4 +1,8 @@
-import { heartbeatPrompt, heartbeatSlot } from '@clutch/core/gear/heartbeat';
+import {
+  heartbeatPrompt,
+  heartbeatSince,
+  heartbeatSlot,
+} from '@clutch/core/gear/heartbeat';
 import { planName } from '@clutch/core/gear/planCheck';
 import { isQuietReply } from '@clutch/core/gear/prompts';
 import { upsertRecord } from '@clutch/core/gear/records';
@@ -7,7 +11,8 @@ import { folderName } from '@clutch/core/sessions/session';
 
 import type { GearState } from './gearState';
 
-const RECENT_MS = 7 * 24 * 60 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
+const RECENT_MS = 7 * DAY_MS;
 
 /** 정한 시각마다 고른 곳의 소식 챙기기 */
 export const createHeartbeat = ({
@@ -18,7 +23,7 @@ export const createHeartbeat = ({
   saveRecords,
   run,
 }: GearState) => {
-  /** 최근 7일 계획이 올라온 세션의 제목과 폴더 */
+  /** 최근 7일 계획이 올라온 세션의 계획 이름과 폴더 */
   const recentWork = async (): Promise<string[]> => {
     const since = Date.now() - RECENT_MS;
     const snapshots = await Promise.all(
@@ -29,15 +34,12 @@ export const createHeartbeat = ({
     const recent = snapshots.filter(
       (snapshot) => (snapshot.plans.at(-1)?.at ?? 0) >= since,
     );
-    return [
-      ...recent.map((snapshot) => {
-        const latest = snapshot.plans.at(-1)!;
-        const where =
-          snapshot.cwd === undefined ? '' : ` (${folderName(snapshot.cwd)})`;
-        return `${planName(latest)}${where}`;
-      }),
-      ...deps.sessions().map((session) => session.title),
-    ];
+    return recent.map((snapshot) => {
+      const latest = snapshot.plans.at(-1)!;
+      const where =
+        snapshot.cwd === undefined ? '' : ` (${folderName(snapshot.cwd)})`;
+      return `${planName(latest)}${where}`;
+    });
   };
 
   /** 정한 시각마다 한 번, 여러 창 중 먼저 잡은 창만 실행 */
@@ -49,21 +51,31 @@ export const createHeartbeat = ({
     } = settings();
     if (!gearEnabled || activity() !== undefined) return;
     const slot = heartbeatSlot(Date.now(), heartbeatHours);
-    if (slot === undefined || (await deps.store.heartbeat.read()) === slot)
-      return;
+    if (slot === undefined || sources.length === 0) return;
+    const previous = await deps.store.heartbeat.read();
+    if (previous === slot) return;
     await deps.store.heartbeat.write(slot);
+    const now = Date.now();
+    const sinceAt = heartbeatSince(now, previous);
     const work = await recentWork();
-    if (sources.length === 0 || work.length === 0) return;
     const servers = await deps.mcpServers();
     if (servers === undefined) return;
     const permissions = serverPermissions(sources, servers);
-    const since = new Date(Date.now() - RECENT_MS).toISOString();
+    const since = new Date(now - RECENT_MS).toISOString();
     const decisions = (await deps.decisions.list()).filter(
       (record) => record.at >= since,
     );
+    const reported = data.records
+      .filter(
+        (record) =>
+          record.topic === 'heartbeat' && record.at >= sinceAt - DAY_MS,
+      )
+      .flatMap((record) => (record.detail ?? record.title).split('\n'))
+      .map((line) => line.replace(/^[-*]\s*/, '').trim())
+      .filter((line) => line !== '');
     const text = await run(
       'heartbeat',
-      heartbeatPrompt({ work: work, decisions, sources }),
+      heartbeatPrompt({ since: sinceAt, work, decisions, sources, reported }),
       { permissions },
     ).catch(() => undefined);
     if (text === undefined || isQuietReply(text)) return;

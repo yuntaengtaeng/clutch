@@ -376,8 +376,9 @@ export const SettingsView = ({
           </span>
         </div>
         <span className={css({ color: 'fg.muted' })}>
-          챙겨 볼 곳을 고르면 정한 시각마다 최근 7일 작업과 관련된 소식만 알림,
-          없으면 조용히. 고른 곳의 도구는 모두 허용
+          챙겨 볼 곳을 고르면 정한 시각마다 지난 회차 이후 나에게 온 것과 최근
+          작업 관련 소식 중 챙길 것만 알림, 없으면 조용히. 고른 곳의 도구는 모두
+          허용
         </span>
         {(Object.keys(JOB_NAMES) as GearJob[]).map((job) => (
           <div key={job} className={cx(row, css({ flexWrap: 'wrap' }))}>
