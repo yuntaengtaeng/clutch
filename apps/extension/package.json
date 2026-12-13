@@ -126,6 +126,11 @@
         "command": "clutch.reverse.import",
         "title": "결정 기록 가져오기",
         "category": "Clutch"
+      },
+      {
+        "command": "clutch.gear.recordAt",
+        "title": "기어에게 기록",
+        "category": "Clutch"
       }
     ],
     "keybindings": [
@@ -208,6 +213,10 @@
         },
         {
           "command": "clutch.reverse.close",
+          "when": "false"
+        },
+        {
+          "command": "clutch.gear.recordAt",
           "when": "false"
         }
       ]

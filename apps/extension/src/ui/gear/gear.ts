@@ -43,20 +43,25 @@ export const createGear = (deps: GearDeps) => {
   const timer = setInterval(() => void heartbeat(), HEARTBEAT_TICK_MS);
 
   data.location = currentEditorLocation();
+  const editorLocation = watchEditorLocation((location) => {
+    if (JSON.stringify(location) === JSON.stringify(data.location)) return;
+    data.location = location;
+    deps.onChange();
+  });
   const subscription = vscode.Disposable.from(
     vscode.window.onDidChangeWindowState(
       (state) => void onWindowState(state.focused),
     ),
-    watchEditorLocation((location) => {
-      if (JSON.stringify(location) === JSON.stringify(data.location)) return;
-      data.location = location;
-      deps.onChange();
-    }),
+    editorLocation.disposable,
   );
 
   return {
     load: state.load,
     loadDecisions: state.loadDecisions,
+    /** 메모리에 둔 결정 기록, 바뀔 때마다 loadDecisions로 다시 읽기 */
+    decisions: () => data.decisions,
+    /** 첨부 칩 위치를 커서 대신 이 위치로 */
+    pinLocation: editorLocation.pin,
     card: createCard(state),
     ...chat,
     ...planCheck,

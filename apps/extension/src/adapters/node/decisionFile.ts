@@ -7,9 +7,13 @@ import {
 } from '@clutch/core/reverse/decisions';
 import { appendText, readText, writeTextAtomic } from './jsonFiles';
 
-/** 세션 상태 폴더(globalStorage/sessions) 옆의 리버스 결정 기록 */
+/** 세션 상태 폴더(globalStorage/sessions) 옆의 리버스 폴더 */
+export const reverseDirOf = (sessionStateDir: string): string =>
+  path.join(sessionStateDir, '..', 'reverse');
+
+/** 리버스 폴더의 결정 기록 */
 export const decisionFileOf = (sessionStateDir: string): string =>
-  path.join(sessionStateDir, '..', 'reverse', 'decisions.jsonl');
+  path.join(reverseDirOf(sessionStateDir), 'decisions.jsonl');
 
 export const createDecisionFile = (file: string): DecisionStore => ({
   list: async () => parseDecisions(await readText(file)),

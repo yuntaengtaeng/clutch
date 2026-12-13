@@ -36,7 +36,9 @@ import {
 /** 데모 페이지(index.html)와 주고받는 알림 */
 export type DemoNotice =
   | { demo: 'toast'; text: string }
-  | { demo: 'deckSaved'; personal: string[]; project: string[] };
+  | { demo: 'deckSaved'; personal: string[]; project: string[] }
+  /** 에디터 hover의 기어에게 기록 누르기 흉내 */
+  | { demo: 'recordAt' };
 
 const notify = (notice: DemoNotice): void => parent.postMessage(notice, '*');
 const toast = (text: string): void => notify({ demo: 'toast', text });
@@ -366,6 +368,18 @@ const isSetup = location.pathname.endsWith('setup.html');
 
 // 세팅 탭에서 저장한 덱을 사이드바에 반영, 데모 페이지가 전달
 window.addEventListener('message', (event: MessageEvent<DemoNotice>) => {
+  if (!isSetup && event.data.demo === 'recordAt') {
+    gear = {
+      ...gear,
+      location: {
+        file: 'src/order/cancelOrder.ts',
+        symbol: 'cancelOrder',
+        line: 41,
+      },
+    };
+    sendGear();
+    send({ type: 'gearOpenChat' });
+  }
   if (!isSetup && event.data.demo === 'deckSaved') {
     deck.personal = event.data.personal;
     deck.project = event.data.project;

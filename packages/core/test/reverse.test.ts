@@ -10,12 +10,21 @@ import {
   type DecisionRecord,
 } from '../src/reverse/decisions';
 import {
+  decisionsHoverMarkdown,
+  escapeMarkdown,
   historyMarkdown,
   isEmptyHistory,
+  isPullRequest,
   issueKeys,
   parseBlame,
   prNumberOf,
 } from '../src/reverse/lineHistory';
+import {
+  cachedValue,
+  evidenceKey,
+  parseCacheEntries,
+  putCacheEntry,
+} from '../src/reverse/reverseCache';
 
 const record: DecisionRecord = {
   at: '2026-11-02T00:00:00.000Z',
@@ -129,5 +138,78 @@ describe('lineHistory', () => {
     expect(historyMarkdown({ ...history, decisions: [record] })).not.toContain(
       '기록 없음',
     );
+  });
+});
+
+describe('hover 결정 기록', () => {
+  it('마크다운 문법과 링크가 될 글자는 이스케이프, 줄바꿈은 공백', () => {
+    expect(escapeMarkdown('[x](command:evil) *굵게*\n다음 줄')).toBe(
+      '\\[x\\]\\(command:evil\\) \\*굵게\\* 다음 줄',
+    );
+  });
+
+  it('머리, 질문과 결정, 출처 배지, 날짜', () => {
+    expect(
+      decisionsHoverMarkdown([
+        { ...record, source: '내 기록' },
+        { ...record, question: '<b>', imported: true },
+      ]),
+    ).toBe(
+      [
+        '결정 기록 2',
+        '**취소**: 멱등 · 내 기록 · 2026-11-02',
+        '**\\<b\\>**: 멱등 · 가져온 기록 · 2026-11-02',
+      ].join('\n\n'),
+    );
+  });
+
+  it('많으면 최근 몇 개와 외 N개, 없으면 undefined', () => {
+    const markdown = decisionsHoverMarkdown(Array(5).fill(record), 3);
+    expect(markdown?.split('\n\n')).toEqual([
+      '결정 기록 5',
+      '**취소**: 멱등 · 계획 결정 · 2026-11-02',
+      '**취소**: 멱등 · 계획 결정 · 2026-11-02',
+      '**취소**: 멱등 · 계획 결정 · 2026-11-02',
+      '외 2개',
+    ]);
+    expect(decisionsHoverMarkdown([])).toBeUndefined();
+  });
+});
+
+describe('리버스 다시 쓰기', () => {
+  it('근거 키는 같은 근거면 같고 한 글자만 달라도 다름', () => {
+    const key = evidenceKey('`abc1234` **결제 재시도**');
+    expect(key).toMatch(/^[0-9a-f]{16}$/);
+    expect(evidenceKey('`abc1234` **결제 재시도**')).toBe(key);
+    expect(evidenceKey('`abc1234` **결제 재시도.**')).not.toBe(key);
+    expect(evidenceKey('')).toBe('cbf29ce484222325');
+  });
+
+  it('같은 키는 새 값으로 맨 뒤에, 넘치면 오래된 것부터 정리', () => {
+    let entries = putCacheEntry([], 'a', 1, 2);
+    entries = putCacheEntry(entries, 'b', 2, 2);
+    entries = putCacheEntry(entries, 'a', 3, 2);
+    expect(entries).toEqual([
+      ['b', 2],
+      ['a', 3],
+    ]);
+    entries = putCacheEntry(entries, 'c', 4, 2);
+    expect(entries).toEqual([
+      ['a', 3],
+      ['c', 4],
+    ]);
+    expect(cachedValue(entries, 'c')).toBe(4);
+    expect(cachedValue(entries, 'b')).toBeUndefined();
+  });
+
+  it('파일 읽기, 모양이 다른 항목 제외', () => {
+    const pr = { number: 412, title: '결제 재시도', url: 'https://x/412' };
+    expect(
+      parseCacheEntries(
+        [['abc', pr], ['def', { number: '1' }], 'broken', ['ghi']],
+        isPullRequest,
+      ),
+    ).toEqual([['abc', pr]]);
+    expect(parseCacheEntries(undefined, isPullRequest)).toEqual([]);
   });
 });

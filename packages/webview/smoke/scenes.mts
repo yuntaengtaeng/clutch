@@ -757,6 +757,36 @@ export const SCENES: Scene[] = [
     },
   },
   {
+    name: 'gear-open-chat',
+    feature:
+      'hover나 리버스 기록 없음의 기어에게 기록: 확장이 보낸 gearOpenChat으로 시트가 대화 화면으로 열리고 입력창 포커스, 첨부 칩은 누른 줄의 위치로 켬',
+    page: 'panel',
+    width: 360,
+    messages: [
+      {
+        type: 'gear',
+        gear: gearCard({
+          location: {
+            file: 'src/order/cancelOrder.ts',
+            symbol: 'cancelOrder',
+            line: 41,
+          },
+        }),
+      },
+      { type: 'gearOpenChat' },
+    ],
+    expect: {
+      visible: [
+        '.gear-sheet',
+        "[aria-label='기록'][aria-pressed='false']",
+        "input[aria-label='기어에게 말하기']:focus",
+        ".gear-attach[aria-pressed='true']",
+      ],
+      text: { '.gear-attach': 'cancelOrder.ts › cancelOrder' },
+      posted: [],
+    },
+  },
+  {
     name: 'gear-proposal',
     feature:
       '남겨 달라는 말에 기어 답이 확인 카드: 지식은 "지식에 기록할까요?"와 위치 줄, 기억은 "기억해 둘까요?", 기록은 gearAcceptProposal 전송',

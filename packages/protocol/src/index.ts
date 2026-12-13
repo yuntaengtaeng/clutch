@@ -175,7 +175,9 @@ export type ToWebview =
   | { type: 'environment'; groups: EnvGroupCard[] | undefined }
   | { type: 'settings'; settings: PanelSettings }
   | { type: 'claudeLink'; link: ClaudeLinkState }
-  | { type: 'gear'; gear: GearCard };
+  | { type: 'gear'; gear: GearCard }
+  /** 기어 시트를 대화 화면으로 열고 입력창에 포커스, 첨부 칩은 켠 상태 */
+  | { type: 'gearOpenChat' };
 
 export type FromWebview =
   | { type: 'ready' }

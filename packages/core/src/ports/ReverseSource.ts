@@ -11,6 +11,12 @@ export interface ReverseSource {
   ) => Promise<Omit<LineHistory, 'decisions'> & { relativePath: string }>;
 }
 
+/** 다시 쓰는 리버스 결과 (reverse 폴더), 시간 만료 없이 개수만 제한 */
+export interface ReverseCache<T> {
+  get: (key: string) => Promise<T | undefined>;
+  put: (key: string, value: T) => Promise<void>;
+}
+
 /** 내 결정과 가져온 결정 (reverse/decisions.jsonl) */
 export interface DecisionStore {
   list: () => Promise<DecisionRecord[]>;

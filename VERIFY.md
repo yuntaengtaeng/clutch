@@ -40,6 +40,7 @@ pnpm smoke deck-run     # 장면 하나
 | gear-task           | 기어 일 탭         | 맡긴 일 1개, 맡길 일 입력 칸, 터미널 열기는 `gearOpenRecord` 전송                                                                                                                                       |
 | gear-attach         | 기어 첨부 칩       | 입력창 위 "payment.ts › retryPay" 칩, 켠 채 보내면 `gearSend`에 `location`, 보낸 말풍선 아래 첨부 표시                                                                                                  |
 | gear-attach-off     | 첨부 칩 끄기       | 칩을 누르면 흐리게, 줄 긋기, "안 보냄", 보내면 `location` 없는 `gearSend`                                                                                                                               |
+| gear-open-chat      | 기어에게 기록      | 확장이 보낸 `gearOpenChat`으로 시트가 대화 화면으로 열리고 입력창 포커스, 첨부 칩은 켬 상태로 "cancelOrder.ts › cancelOrder", 보낸 메시지 없음                                                          |
 | gear-proposal       | 기어 제안 카드     | 지식 카드("지식에 기록할까요?", 위치 줄, 제목과 결정)와 기억 카드("기억해 둘까요?"), 기록은 `gearAcceptProposal` 전송                                                                                   |
 | gear-proposal-saved | 제안 답한 뒤       | 받은 카드는 "✓ 지식에 남겼어요"로 버튼 없음, 거절한 카드는 "기록하지 않았어요", 이어지는 기어 정해진 말                                                                                                 |
 | gear-knowledge      | 기어 지식 탭       | 결정 기록 3개 새것부터, 출처 배지(내 기록, 계획 결정, 가져온 기록), 파일 › 심볼, 날짜, 누르면 `openFile` 전송                                                                                           |

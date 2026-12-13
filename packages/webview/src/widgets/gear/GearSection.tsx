@@ -1,5 +1,4 @@
 import type { GearCard } from '@clutch/protocol';
-import { useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
 import { vscode } from '../../shared/api/host';
@@ -8,13 +7,25 @@ import { ellipsis } from '../../shared/ui/styles';
 import { GearFace } from './GearFace';
 import { countPill, GearSheet } from './GearSheet';
 
-/** 기어 한 줄, 누르면 시트 */
-export const GearSection = ({ gear }: { gear: GearCard }) => {
-  const [open, setOpen] = useState(false);
+/** row: 기어 줄을 누름, request: 확장이 대화 화면으로 엶 */
+export type GearSheetOpen = false | 'row' | 'request';
+
+/** 기어 한 줄, 누르면 시트. 확장이 열면 대화 화면과 입력창 포커스부터, sheetKey가 바뀌면 시트를 새로 그림 */
+export const GearSection = ({
+  gear,
+  open,
+  sheetKey,
+  onOpenChange,
+}: {
+  gear: GearCard;
+  open: GearSheetOpen;
+  sheetKey: number;
+  onOpenChange: (open: GearSheetOpen) => void;
+}) => {
   if (!gear.enabled) return null;
   const alert = gear.openCount > 0;
   const close = () => {
-    setOpen(false);
+    onOpenChange(false);
     vscode.postMessage({ type: 'gearSeen' });
   };
   return (
@@ -40,15 +51,22 @@ export const GearSection = ({ gear }: { gear: GearCard }) => {
           }),
         )}
         data-alert={alert}
-        aria-expanded={open}
+        aria-expanded={open !== false}
         title={gear.moodLabel}
-        onClick={() => setOpen(true)}
+        onClick={() => onOpenChange('row')}
       >
         <GearFace mood={gear.mood} size={32} busy={gear.busy} />
         <span className={css(ellipsis, { flex: '1' })}>{gear.line}</span>
         {alert && <span className={countPill}>{gear.openCount}</span>}
       </button>
-      {open && <GearSheet gear={gear} onClose={close} />}
+      {open !== false && (
+        <GearSheet
+          key={sheetKey}
+          gear={gear}
+          focusInput={open === 'request'}
+          onClose={close}
+        />
+      )}
     </Section>
   );
 };

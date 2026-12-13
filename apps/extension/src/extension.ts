@@ -1,4 +1,5 @@
 import { homedir } from 'node:os';
+import path from 'node:path';
 
 import * as vscode from 'vscode';
 
@@ -12,7 +13,9 @@ import { shiftRootOf } from './adapters/node/shiftFiles';
 import {
   createDecisionFile,
   decisionFileOf,
+  reverseDirOf,
 } from './adapters/node/decisionFile';
+import { createReverseCacheFile } from './adapters/node/reverseCacheFile';
 import { createReverseGit } from './adapters/node/reverseGit';
 import { createGearFiles } from './adapters/node/gearFiles';
 import { createGearRunner } from './adapters/node/gearRunner';
@@ -32,6 +35,7 @@ import { createDeckStores } from '@clutch/core/deck/deckStores';
 import { loadDeckContext } from '@clutch/core/deck/runDeckButton';
 import { createGitMode } from '@clutch/core/git/gitMode';
 import { MCP_SCRIPT_NAME } from '@clutch/core/claude/claudeLink';
+import { isPullRequest } from '@clutch/core/reverse/lineHistory';
 import { HOOK_SCRIPT_NAME } from '@clutch/core/sessions/hookConfig';
 import { startTerminalNaming } from '@clutch/core/terminals/terminalNaming';
 import type {
@@ -64,7 +68,7 @@ import { createSessionMonitor } from './ui/sessions/sessionMonitor';
 import { createShiftTabs } from './ui/shift/shiftTabs';
 import { createReverse } from './ui/reverse/reverse';
 import { createGear } from './ui/gear/gear';
-import { resolveWorkspaceFile } from './ui/gear/editorLocation';
+import { locationAt, resolveWorkspaceFile } from './ui/gear/editorLocation';
 import { createTaskTerminals } from './ui/gear/taskTerminals';
 import { COMMANDS } from './ui/commands';
 import { createStatusSummary } from './ui/statusSummary';
@@ -133,12 +137,17 @@ export const activate = (context: vscode.ExtensionContext): void => {
   const decisions = createDecisionFile(
     decisionFileOf(hookDeps.sessionStateDir.fsPath),
   );
+  const reverseDir = reverseDirOf(hookDeps.sessionStateDir.fsPath);
   const gearDir = vscode.Uri.joinPath(context.globalStorageUri, 'gear').fsPath;
   const gear = createGear({
     store: createGearFiles(gearDir),
     runner: createGearRunner(os.claude, gearDir, os.processes.kill),
     settings,
     decisions,
+    reverseSummaries: createReverseCacheFile(
+      path.join(reverseDir, 'summaries.json'),
+      (value): value is string => typeof value === 'string',
+    ),
     shift: shiftSource,
     files,
     sessions: sessions.current,
@@ -165,11 +174,15 @@ export const activate = (context: vscode.ExtensionContext): void => {
   });
 
   const reverse = createReverse({
-    source: createReverseGit(),
+    source: createReverseGit(
+      createReverseCacheFile(path.join(reverseDir, 'prs.json'), isPullRequest),
+    ),
     decisions,
     files,
     settings,
     summarize: gear.summarizeReverse,
+    knownDecisions: gear.decisions,
+    gearEnabled: gear.enabled,
     onDecisionsChange: () => void gear.loadDecisions(),
   });
 
@@ -248,6 +261,8 @@ export const activate = (context: vscode.ExtensionContext): void => {
     gear,
     openShift: shiftTabs.open,
     openTask: taskTerminals.open,
+    showPanel: () => vscode.commands.executeCommand(SHOW_CLUTCH_PANEL),
+    panelVisible: panel.visible,
   });
   const settingsSection = createSettingsSection({
     post: panel.post,
@@ -329,6 +344,20 @@ export const activate = (context: vscode.ExtensionContext): void => {
         closeSessionTerminal(terminals, menu.terminalId, menu.title),
     ),
     vscode.commands.registerCommand(COMMANDS.toggleGitMode, gitMode.toggle),
+    // hover와 리버스 기록 없음의 링크, 문서 주소와 줄(0부터)
+    vscode.commands.registerCommand(
+      COMMANDS.gearRecordAt,
+      async (target: string, line: number, symbol?: string) => {
+        if (!gear.enabled()) return;
+        const document = await vscode.workspace.openTextDocument(
+          vscode.Uri.parse(target),
+        );
+        gear.pinLocation(
+          locationAt(document, new vscode.Position(line, 0), symbol),
+        );
+        await gearSection.openChat();
+      },
+    ),
     vscode.commands.registerCommand(
       COMMANDS.deckRemove,
       (menu: DeckMenuContext) => projectsDeck.removeButton(menu),

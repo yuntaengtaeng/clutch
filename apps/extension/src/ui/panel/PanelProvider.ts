@@ -140,5 +140,8 @@ export const createPanelProvider = (extensionUri: vscode.Uri) => {
     },
   };
 
-  return { provider, post, register };
+  /** 웹뷰가 살아 있어 바로 메시지를 받을 수 있는지, 숨기면 웹뷰를 버리고 다시 보일 때 새로 만듦 */
+  const visible = (): boolean => view?.visible ?? false;
+
+  return { provider, post, register, visible };
 };

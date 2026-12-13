@@ -17,4 +17,5 @@ export const COMMANDS = {
   reverseClose: 'clutch.reverse.close',
   reverseExport: 'clutch.reverse.export',
   reverseImport: 'clutch.reverse.import',
+  gearRecordAt: 'clutch.gear.recordAt',
 } as const;

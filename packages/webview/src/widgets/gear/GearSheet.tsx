@@ -78,7 +78,13 @@ const AttachChip = ({
 );
 
 /** 기어에게 말하기, 첨부 칩이 켜져 있으면 위치도 함께 */
-const ChatInput = ({ gear }: { gear: GearCard }) => {
+const ChatInput = ({
+  gear,
+  autoFocus,
+}: {
+  gear: GearCard;
+  autoFocus: boolean;
+}) => {
   const [attach, setAttach] = useState(true);
   const { location } = gear;
   return (
@@ -95,6 +101,7 @@ const ChatInput = ({ gear }: { gear: GearCard }) => {
       <PillInput
         placeholder="기어에게 말하기"
         disabled={gear.busy}
+        autoFocus={autoFocus}
         onSubmit={(text) =>
           vscode.postMessage({
             type: 'gearSend',
@@ -107,7 +114,15 @@ const ChatInput = ({ gear }: { gear: GearCard }) => {
   );
 };
 
-const BottomInput = ({ gear, view }: { gear: GearCard; view: View }) => {
+const BottomInput = ({
+  gear,
+  view,
+  focusInput,
+}: {
+  gear: GearCard;
+  view: View;
+  focusInput: boolean;
+}) => {
   if (view === 'task')
     return (
       <PillInput
@@ -123,15 +138,18 @@ const BottomInput = ({ gear, view }: { gear: GearCard; view: View }) => {
         onSubmit={(text) => vscode.postMessage({ type: 'gearAddMemory', text })}
       />
     );
-  return <ChatInput gear={gear} />;
+  return <ChatInput gear={gear} autoFocus={focusInput} />;
 };
 
 /** 패널 위로 올라오는 기어 시트, 바깥이나 Esc로 닫기 */
 export const GearSheet = ({
   gear,
+  focusInput = false,
   onClose,
 }: {
   gear: GearCard;
+  /** 대화 입력창에 바로 포커스 */
+  focusInput?: boolean;
   onClose: () => void;
 }) => {
   const [view, setView] = useState<View>('chat');
@@ -285,7 +303,7 @@ export const GearSheet = ({
             <RecordsView gear={gear} kind={view} />
           )}
         </div>
-        <BottomInput gear={gear} view={view} />
+        <BottomInput gear={gear} view={view} focusInput={focusInput} />
       </div>
     </>
   );

@@ -1,11 +1,14 @@
 import path from 'node:path';
 
 import { isTestFile, TEST_PATHSPECS } from '@clutch/core/git/diffStat';
-import { isRecord } from '@clutch/core/isRecord';
 import { parseJson } from '@clutch/core/parseJson';
 import { toPosixPath } from '@clutch/core/paths';
-import type { ReverseSource } from '@clutch/core/ports/ReverseSource';
+import type {
+  ReverseCache,
+  ReverseSource,
+} from '@clutch/core/ports/ReverseSource';
 import {
+  isPullRequest,
   issueKeys,
   parseBlame,
   prNumberOf,
@@ -18,18 +21,16 @@ import { runCommand } from './runCommand';
 /** 팀이 정한 건너뛸 커밋(포맷, 대규모 리팩터링) 목록 */
 const IGNORE_REVS = '.git-blame-ignore-revs';
 const MAX_TESTS = 5;
-const isPullRequest = (value: unknown): value is PullRequest =>
-  isRecord(value) &&
-  typeof value.number === 'number' &&
-  typeof value.title === 'string' &&
-  typeof value.url === 'string';
 
-/** gh가 없거나 로그인 전이면 undefined */
+/** 찾은 PR은 커밋마다 저장해 재사용, 못 찾은 결과는 나중에 PR이 생길 수 있어 저장 제외. gh가 없거나 로그인 전이면 undefined */
 const findPr = async (
   root: string,
   sha: string,
   subject: string,
+  saved: ReverseCache<PullRequest>,
 ): Promise<PullRequest | undefined> => {
+  const cached = await saved.get(sha);
+  if (cached !== undefined) return cached;
   const number = prNumberOf(subject);
   const args =
     number === undefined
@@ -41,8 +42,10 @@ const findPr = async (
         cwd: root,
       }),
     );
-    const pr = Array.isArray(value) ? value[0] : value;
-    return isPullRequest(pr) ? pr : undefined;
+    const pr: unknown = Array.isArray(value) ? value[0] : value;
+    if (!isPullRequest(pr)) return undefined;
+    await saved.put(sha, pr);
+    return pr;
   } catch {
     return undefined;
   }
@@ -69,7 +72,9 @@ const findTests = async (root: string, symbol: string): Promise<TestHit[]> => {
   }
 };
 
-export const createReverseGit = (): ReverseSource => ({
+export const createReverseGit = (
+  prs: ReverseCache<PullRequest>,
+): ReverseSource => ({
   lineHistory: async (filePath, line, symbol) => {
     const root = (
       await runCommand('git', ['rev-parse', '--show-toplevel'], {
@@ -104,7 +109,9 @@ export const createReverseGit = (): ReverseSource => ({
         : runCommand('git', ['show', '-s', '--format=%b', blame.sha], {
             cwd: root,
           }).catch(() => undefined),
-      blame === undefined ? undefined : findPr(root, blame.sha, blame.summary),
+      blame === undefined
+        ? undefined
+        : findPr(root, blame.sha, blame.summary, prs),
       symbol === undefined ? [] : findTests(root, symbol),
     ]);
     return {

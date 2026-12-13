@@ -15,8 +15,10 @@ import {
   parseDecisions,
   relevantDecisions,
   serializeDecisions,
+  type DecisionRecord,
 } from '@clutch/core/reverse/decisions';
 import {
+  decisionsHoverMarkdown,
   historyMarkdown,
   isEmptyHistory,
 } from '@clutch/core/reverse/lineHistory';
@@ -29,6 +31,10 @@ export interface ReverseDeps {
   settings: Pick<SettingsStore, 'read'>;
   /** 기어의 한 줄 요약, 기어가 꺼져 있으면 undefined */
   summarize: (evidence: string) => Promise<string | undefined>;
+  /** 메모리에 둔 결정 기록, hover마다 파일을 읽지 않도록 */
+  knownDecisions: () => DecisionRecord[];
+  /** 기어에게 기록 링크는 기어가 켜져 있을 때만 */
+  gearEnabled: () => boolean;
   /** 가져오기로 결정 기록이 바뀐 뒤 */
   onDecisionsChange: () => void;
 }
@@ -44,6 +50,24 @@ export const symbolAt = (
   const range = document.getWordRangeAtPosition(position);
   return range === undefined ? undefined : document.getText(range);
 };
+
+/** 문서 주소, 줄(0부터), 심볼을 넘기는 명령 링크 */
+const commandLink = (
+  label: string,
+  command: string,
+  uri: vscode.Uri,
+  line: number,
+  symbol?: string,
+): string => {
+  const args = [
+    uri.toString(),
+    line,
+    ...(symbol === undefined ? [] : [symbol]),
+  ];
+  return `[${label}](command:${command}?${encodeURIComponent(JSON.stringify(args))})`;
+};
+
+const RECORD_LABEL = '기어에게 기록';
 
 const flatten = (symbols: vscode.DocumentSymbol[]): vscode.DocumentSymbol[] =>
   symbols.flatMap((symbol) => [symbol, ...flatten(symbol.children)]);
@@ -91,7 +115,7 @@ export const createReverse = (deps: ReverseDeps) => {
         : new vscode.Position(line ?? 0, 0);
     const name = symbol ?? symbolAt(document, position);
     try {
-      const { markdown, label } = await vscode.window.withProgress(
+      const { markdown, label, empty } = await vscode.window.withProgress(
         { location: vscode.ProgressLocation.Window, title: 'R 리버스 찾는 중' },
         async () => {
           const [history, records, repo] = await Promise.all([
@@ -106,10 +130,10 @@ export const createReverse = (deps: ReverseDeps) => {
           });
           const found = { ...history, decisions };
           const evidence = historyMarkdown(found);
-          const summary = isEmptyHistory(found)
-            ? undefined
-            : await deps.summarize(evidence);
+          const empty = isEmptyHistory(found);
+          const summary = empty ? undefined : await deps.summarize(evidence);
           return {
+            empty,
             markdown:
               summary === undefined
                 ? evidence
@@ -125,12 +149,20 @@ export const createReverse = (deps: ReverseDeps) => {
         },
       );
       closeAt(uri, position.line);
+      const recordLink = empty && deps.gearEnabled();
+      const body = new vscode.MarkdownString(
+        recordLink
+          ? `${markdown}\n\n${commandLink(RECORD_LABEL, COMMANDS.gearRecordAt, uri, position.line, name)}`
+          : markdown,
+      );
+      if (recordLink)
+        body.isTrusted = { enabledCommands: [COMMANDS.gearRecordAt] };
       const thread = controller.createCommentThread(
         uri,
         new vscode.Range(position.line, 0, position.line, 0),
         [
           {
-            body: new vscode.MarkdownString(markdown),
+            body,
             mode: vscode.CommentMode.Preview,
             author: { name: 'R 리버스' },
           },
@@ -190,18 +222,47 @@ export const createReverse = (deps: ReverseDeps) => {
     },
   };
 
-  /** 아무 줄이나 hover 맨 아래 "R 리버스" 링크 */
+  /** 그 자리에 걸린 결정 기록과 맨 아래 리버스, 기어에게 기록 링크, 모델 호출 제외 */
   const hoverProvider: vscode.HoverProvider = {
-    provideHover: (document, position) => {
-      if (document.uri.scheme !== 'file') return undefined;
-      const args = encodeURIComponent(
-        JSON.stringify([document.uri.toString(), position.line]),
+    provideHover: async (document, position) => {
+      const { uri } = document;
+      if (uri.scheme !== 'file') return undefined;
+      const symbol = symbolAt(document, position);
+      const records = deps.knownDecisions();
+      const decisions =
+        records.length === 0
+          ? []
+          : relevantDecisions(records, {
+              repo: await repoOf(uri.fsPath),
+              file: vscode.workspace.asRelativePath(uri, false),
+              symbol,
+            });
+      const gearOn = deps.gearEnabled();
+      const links = new vscode.MarkdownString(
+        [
+          commandLink('R 리버스', COMMANDS.reverseAsk, uri, position.line),
+          ...(gearOn
+            ? [
+                commandLink(
+                  RECORD_LABEL,
+                  COMMANDS.gearRecordAt,
+                  uri,
+                  position.line,
+                  symbol,
+                ),
+              ]
+            : []),
+        ].join(' · '),
       );
-      const link = new vscode.MarkdownString(
-        `[R 리버스](command:${COMMANDS.reverseAsk}?${args})`,
+      links.isTrusted = {
+        enabledCommands: gearOn
+          ? [COMMANDS.reverseAsk, COMMANDS.gearRecordAt]
+          : [COMMANDS.reverseAsk],
+      };
+      const above = decisionsHoverMarkdown(decisions);
+      return new vscode.Hover(
+        above === undefined ? links : [new vscode.MarkdownString(above), links],
       );
-      link.isTrusted = { enabledCommands: [COMMANDS.reverseAsk] };
-      return new vscode.Hover(link);
     },
   };
 

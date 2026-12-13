@@ -18,7 +18,10 @@ import { useHostMessages, vscode } from '../../shared/api/host';
 import { iconButton } from '../../shared/ui/Section';
 import { DeckSection } from '../../widgets/deck/DeckSection';
 import { EnvironmentSection } from '../../widgets/environment/EnvironmentSection';
-import { GearSection } from '../../widgets/gear/GearSection';
+import {
+  GearSection,
+  type GearSheetOpen,
+} from '../../widgets/gear/GearSection';
 import { McpSection } from '../../widgets/mcp/McpSection';
 import { PanelHeader } from '../../widgets/panel-header/PanelHeader';
 import { ProjectsSection } from '../../widgets/projects/ProjectsSection';
@@ -47,6 +50,8 @@ export const PanelPage = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [link, setLink] = useState<ClaudeLinkState>();
   const [gear, setGear] = useState<GearCard>();
+  const [gearSheet, setGearSheet] = useState<GearSheetOpen>(false);
+  const [gearSheetKey, setGearSheetKey] = useState(0);
 
   useHostMessages<ToWebview>((message) => {
     switch (message.type) {
@@ -78,6 +83,11 @@ export const PanelPage = () => {
       case 'gear':
         setGear(message.gear);
         return;
+      case 'gearOpenChat':
+        setSettingsOpen(false);
+        setGearSheet('request');
+        setGearSheetKey((key) => key + 1);
+        return;
       default: {
         // 메시지 종류를 추가하고 처리를 빠뜨리면 컴파일 오류
         const unhandled: never = message;
@@ -93,7 +103,14 @@ export const PanelPage = () => {
 
   const sections: Record<PanelSettings['order'][number], ReactNode> = {
     projects: state !== undefined && <ProjectsSection state={state} />,
-    gear: gear !== undefined && <GearSection gear={gear} />,
+    gear: gear !== undefined && (
+      <GearSection
+        gear={gear}
+        open={gearSheet}
+        sheetKey={gearSheetKey}
+        onOpenChange={setGearSheet}
+      />
+    ),
     sessions: sessions !== undefined && (
       <SessionsSection
         sessions={sessions.list}

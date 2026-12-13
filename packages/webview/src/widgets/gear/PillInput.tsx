@@ -5,10 +5,12 @@ import { css, cx } from 'styled-system/css';
 export const PillInput = ({
   placeholder,
   disabled = false,
+  autoFocus = false,
   onSubmit,
 }: {
   placeholder: string;
   disabled?: boolean;
+  autoFocus?: boolean;
   onSubmit: (text: string) => void;
 }) => {
   const [text, setText] = useState('');
@@ -47,6 +49,7 @@ export const PillInput = ({
         value={text}
         placeholder={placeholder}
         aria-label={placeholder}
+        autoFocus={autoFocus}
         onChange={(event) => setText(event.target.value)}
       />
       <button

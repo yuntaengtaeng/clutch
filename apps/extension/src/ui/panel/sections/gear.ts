@@ -10,8 +10,19 @@ export const createGearSection = (deps: {
   openShift: (sessionId: string) => Promise<void> | void;
   /** 맡긴 일의 claude -w 터미널 */
   openTask: (record: GearRecord) => Promise<void>;
+  showPanel: () => Thenable<unknown>;
+  panelVisible: () => boolean;
 }) => {
   const postGear = () => deps.post({ type: 'gear', gear: deps.gear.card() });
+  let openChatOnReady = false;
+
+  /** 패널을 보이고 기어 시트를 대화 화면으로, 웹뷰를 새로 만들면 준비 신호 뒤에 */
+  const openChat = async (): Promise<void> => {
+    const visible = deps.panelVisible();
+    await deps.showPanel();
+    if (visible) await deps.post({ type: 'gearOpenChat' });
+    else openChatOnReady = true;
+  };
   const section = {
     handlers: {
       gearSend: ({ text, location }) => deps.gear.send(text, location),
@@ -30,7 +41,12 @@ export const createGearSection = (deps: {
       gearAddMemory: ({ text }) => deps.gear.addMemory(text),
       gearRemoveMemory: ({ index }) => deps.gear.removeMemory(index),
     },
-    onReady: postGear,
+    onReady: async () => {
+      await postGear();
+      if (!openChatOnReady) return;
+      openChatOnReady = false;
+      await deps.post({ type: 'gearOpenChat' });
+    },
   } satisfies PanelSection;
-  return { ...section, postGear };
+  return { ...section, postGear, openChat };
 };

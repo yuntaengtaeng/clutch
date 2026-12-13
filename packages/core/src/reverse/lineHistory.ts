@@ -1,3 +1,5 @@
+import { decisionOrigin } from '../gear/chatReply';
+import { isRecord } from '../isRecord';
 import type { DecisionRecord } from './decisions';
 
 export interface BlameLine {
@@ -47,6 +49,12 @@ export interface PullRequest {
   title: string;
   url: string;
 }
+
+export const isPullRequest = (value: unknown): value is PullRequest =>
+  isRecord(value) &&
+  typeof value.number === 'number' &&
+  typeof value.title === 'string' &&
+  typeof value.url === 'string';
 
 export interface TestHit {
   file: string;
@@ -113,4 +121,32 @@ export const historyMarkdown = (history: LineHistory): string => {
     );
   }
   return lines.join('\n');
+};
+
+const MARKDOWN_SPECIAL = /[\\`*_{}[\]()#+.!|<>~&-]/g;
+
+/** 사용자 글이 마크다운 문법이나 링크로 해석되지 않도록, 줄바꿈은 공백 */
+export const escapeMarkdown = (text: string): string =>
+  text.replace(/\s*\n\s*/g, ' ').replace(MARKDOWN_SPECIAL, '\\$&');
+
+const HOVER_DECISIONS = 3;
+
+/** hover 위쪽의 결정 기록, 최근 것부터 max개와 나머지 수, 없으면 undefined */
+export const decisionsHoverMarkdown = (
+  records: DecisionRecord[],
+  max = HOVER_DECISIONS,
+): string | undefined => {
+  if (records.length === 0) return undefined;
+  const rest = records.length - max;
+  return [
+    `결정 기록 ${records.length}`,
+    ...records
+      .slice(0, max)
+      .map(
+        (record) =>
+          `**${escapeMarkdown(record.question)}**: ${escapeMarkdown(record.decision)}` +
+          ` · ${decisionOrigin(record)} · ${dateText(record.at)}`,
+      ),
+    ...(rest > 0 ? [`외 ${rest}개`] : []),
+  ].join('\n\n');
 };

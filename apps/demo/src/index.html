@@ -52,8 +52,20 @@
         gap: 8px;
       }
       figcaption {
+        display: flex;
+        align-items: center;
+        gap: 8px;
         color: #8a8a8a;
         font-size: 12px;
+      }
+      figcaption button {
+        padding: 4px 8px;
+        border: 1px solid #2a2a2a;
+        border-radius: 999px;
+        background: #121212;
+        color: #fff;
+        font-size: 12px;
+        cursor: pointer;
       }
       iframe {
         height: 760px;
@@ -109,7 +121,10 @@
     </header>
     <main>
       <figure class="panel">
-        <figcaption>사이드바 패널</figcaption>
+        <figcaption>
+          사이드바 패널
+          <button id="record-at" type="button">hover의 기어에게 기록</button>
+        </figcaption>
         <iframe id="panel" src="panel.html" title="Clutch 패널"></iframe>
       </figure>
       <figure class="setup">
@@ -122,6 +137,9 @@
       const toast = document.getElementById('toast');
       const panel = document.getElementById('panel');
       let hide;
+      document.getElementById('record-at').addEventListener('click', () => {
+        panel.contentWindow.postMessage({ demo: 'recordAt' }, '*');
+      });
       window.addEventListener('message', (event) => {
         if (event.data?.demo === 'toast') {
           toast.textContent = event.data.text;

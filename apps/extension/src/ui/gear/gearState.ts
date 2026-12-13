@@ -10,7 +10,10 @@ import type {
   GearRunRequest,
   GearStore,
 } from '@clutch/core/ports/GearStore';
-import type { DecisionStore } from '@clutch/core/ports/ReverseSource';
+import type {
+  DecisionStore,
+  ReverseCache,
+} from '@clutch/core/ports/ReverseSource';
 import type { DecisionRecord } from '@clutch/core/reverse/decisions';
 import type { SettingsStore } from '@clutch/core/ports/SettingsStore';
 import type { ShiftSource } from '@clutch/core/ports/ShiftSource';
@@ -26,6 +29,8 @@ export interface GearDeps {
   runner: GearRunner;
   settings: SettingsStore;
   decisions: DecisionStore;
+  /** 리버스 근거 키마다 기어 요약 답, 기록 없음 답 포함 */
+  reverseSummaries: ReverseCache<string>;
   shift: ShiftSource;
   files: Pick<FileReader, 'readText'>;
   sessions: () => readonly GearSession[];
