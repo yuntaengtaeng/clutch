@@ -7,6 +7,16 @@ import {
   upsertRecord,
   type GearRecord,
 } from '../src/gear/records';
+import {
+  codeAround,
+  decisionFromProposal,
+  decisionOrigin,
+  locationLabel,
+  locationName,
+  parseChatReply,
+  proposalState,
+  settledLine,
+} from '../src/gear/chatReply';
 import { moodOf } from '../src/gear/mood';
 import { relatedToPlan } from '../src/gear/relatedDecisions';
 import { gearArgs, parseGearOutput } from '../src/gear/runner';
@@ -63,6 +73,126 @@ describe('gear runner', () => {
       isError: false,
     });
     expect(parseGearOutput('Error: not logged in').isError).toBe(true);
+  });
+
+  it('구조화된 답은 --json-schema로 받고 structured_output에서 읽음', () => {
+    const args = gearArgs({
+      model: 'haiku',
+      systemPromptFile: '/g/rules.md',
+      jsonSchema: '{"type":"object"}',
+    });
+    expect(args.slice(-2)).toEqual(['--json-schema', '{"type":"object"}']);
+    const reply = parseGearOutput(
+      JSON.stringify({
+        subtype: 'success',
+        is_error: false,
+        result: '{"reply":"네"}',
+        structured_output: { reply: '네' },
+      }),
+    );
+    expect(reply.structured).toEqual({ reply: '네' });
+  });
+});
+
+describe('gear chat reply', () => {
+  const location = { file: 'src/pay/payment.ts', symbol: 'retryPay', line: 12 };
+  const knowledge = {
+    kind: 'knowledge' as const,
+    title: '재시도 간격',
+    text: '1500ms, 서버가 초당 한 번만 받음',
+  };
+
+  it('답과 제안 해석, 모양이 다르면 undefined', () => {
+    expect(parseChatReply({ reply: ' 네 ' }, false)).toEqual({ reply: '네' });
+    expect(
+      parseChatReply({ reply: '정리했어요', proposal: knowledge }, true),
+    ).toEqual({ reply: '정리했어요', proposal: knowledge });
+    expect(parseChatReply({ text: '네' }, false)).toBeUndefined();
+    expect(parseChatReply(undefined, false)).toBeUndefined();
+  });
+
+  it('위치 없는 지식 제안과 빈 제안은 제외, 기억은 위치 없이도', () => {
+    expect(parseChatReply({ reply: '네', proposal: knowledge }, false)).toEqual(
+      { reply: '네' },
+    );
+    expect(
+      parseChatReply(
+        { reply: '네', proposal: { kind: 'memory', title: '', text: 'x' } },
+        false,
+      ),
+    ).toEqual({ reply: '네' });
+    expect(
+      parseChatReply(
+        {
+          reply: '네',
+          proposal: { kind: 'memory', title: '커밋', text: '한국어로' },
+        },
+        false,
+      )?.proposal?.kind,
+    ).toBe('memory');
+  });
+
+  it('위치 글자, 심볼이 없으면 줄', () => {
+    expect(locationLabel(location)).toBe('payment.ts › retryPay');
+    expect(locationLabel({ file: 'src\\pay\\payment.ts', line: 12 })).toBe(
+      'payment.ts 12행',
+    );
+    expect(locationName(location)).toBe('retryPay');
+    expect(locationName({ file: 'src/pay/payment.ts', line: 3 })).toBe(
+      'payment.ts',
+    );
+  });
+
+  it('커서 주변 코드, 파일 끝에서 잘림', () => {
+    const text = ['a', 'b', 'c', 'd', 'e'].join('\r\n');
+    expect(codeAround(text, 2, 1)).toBe('1  a\n2> b\n3  c');
+    expect(codeAround(text, 5, 6).split('\n')).toHaveLength(5);
+  });
+
+  it('제안 상태와 정해진 말', () => {
+    const chat = [
+      { at: 1, role: 'gear' as const, text: '정리', proposal: knowledge },
+      {
+        at: 2,
+        role: 'gear' as const,
+        text: '견줘 볼게요',
+        settles: { at: 1, accepted: true },
+      },
+    ];
+    expect(proposalState(chat, 1)).toBe('saved');
+    expect(proposalState(chat.slice(0, 1), 1)).toBe('pending');
+    expect(settledLine(knowledge, location, true)).toBe(
+      'retryPay 쪽을 건드리는 계획이 오면 이 기록과 견줘 볼게요',
+    );
+    expect(
+      settledLine({ kind: 'memory', title: 'a', text: 'b' }, undefined, true),
+    ).toBe('앞으로 그렇게 할게요');
+    expect(settledLine(knowledge, location, false)).toBe(
+      '알겠어요. 고쳐서 다시 말해 주시면 다시 정리할게요',
+    );
+  });
+
+  it('지식 제안은 내 기록 결정으로', () => {
+    const record = decisionFromProposal(knowledge, location, {
+      at: '2026-12-13T00:00:00.000Z',
+      author: 'me',
+      repo: 'shop-app',
+    });
+    expect(record).toEqual({
+      at: '2026-12-13T00:00:00.000Z',
+      author: 'me',
+      repo: 'shop-app',
+      files: ['src/pay/payment.ts'],
+      symbols: ['retryPay'],
+      question: '재시도 간격',
+      decision: '1500ms, 서버가 초당 한 번만 받음',
+      source: '내 기록',
+    });
+    expect(decisionOrigin(record)).toBe('내 기록');
+    expect(decisionOrigin({ ...record, source: '메모 계획 v2' })).toBe(
+      '계획 결정',
+    );
+    expect(decisionOrigin({ ...record, imported: true })).toBe('가져온 기록');
   });
 });
 

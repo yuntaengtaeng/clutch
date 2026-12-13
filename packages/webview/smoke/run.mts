@@ -71,10 +71,12 @@ const runScene = async (browser: Browser, scene: Scene): Promise<string[]> => {
     () => (document.getElementById('root')?.childElementCount ?? 0) > 0,
   );
 
-  for (const selector of scene.clicks ?? []) {
+  for (const step of scene.clicks ?? []) {
+    const selector = typeof step === 'string' ? step : step.type;
     const target = await page.$(selector);
     if (target === null) failures.push(`클릭할 요소 없음: ${selector}`);
-    else await target.click();
+    else if (typeof step === 'string') await target.click();
+    else await target.type(step.text);
   }
   for (const [fromSelector, toSelector] of scene.drags ?? []) {
     const [from, to] = await Promise.all([

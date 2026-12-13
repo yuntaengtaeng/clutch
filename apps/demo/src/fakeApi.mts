@@ -1,4 +1,9 @@
 /// <reference lib="dom" />
+import {
+  decisionFromProposal,
+  settledLine,
+  type GearProposal,
+} from '@clutch/core/gear/chatReply';
 import { gearModels } from '@clutch/core/gear/gearSettings';
 import { heartbeatHours } from '@clutch/core/gear/heartbeat';
 import {
@@ -19,6 +24,7 @@ import type {
 import {
   deck,
   deckCards,
+  gearDecisions,
   mcpServers,
   otherSessions,
   panelState,
@@ -74,7 +80,72 @@ let gear: GearCard = {
   ],
   memory: ['커밋 메시지는 한국어로'],
   chat: [],
+  location: { file: 'src/payment/payment.ts', symbol: 'retryPay', line: 12 },
+  decisions: gearDecisions(),
   usageToday: '아직 없음',
+};
+
+/** 데모 기어 답, 남겨 달라거나 기억해 달라는 말에만 제안 */
+const demoProposal = (
+  text: string,
+  attached: boolean,
+): { reply: string; proposal?: GearProposal } => {
+  if (/기억|잊지/.test(text))
+    return {
+      reply: '이렇게 정리했어요',
+      proposal: { kind: 'memory', title: '말투', text },
+    };
+  if (!/남겨|기록/.test(text))
+    return { reply: '데모에서는 claude를 부르지 않아요' };
+  if (!attached) return { reply: '그 코드 줄에 커서를 두고 다시 말해 주세요' };
+  return {
+    reply: 'retryPay의 재시도 간격을 이렇게 정리했어요',
+    proposal: {
+      kind: 'knowledge',
+      title: '재시도 간격',
+      text: '1500ms, 서버가 초당 한 번만 받음',
+    },
+  };
+};
+
+const settleProposal = (at: number, accepted: boolean): void => {
+  const entry = gear.chat.find((item) => item.at === at);
+  if (entry?.proposal === undefined) return;
+  if (accepted && entry.proposal.kind === 'memory')
+    gear = {
+      ...gear,
+      memory: [
+        ...gear.memory,
+        `${entry.proposal.title}: ${entry.proposal.text}`,
+      ],
+    };
+  if (accepted && entry.proposal.kind === 'knowledge' && entry.location) {
+    toast('결정 기록에 추가하고 CodeLens 갱신');
+    gear = {
+      ...gear,
+      decisions: [
+        decisionFromProposal(entry.proposal, entry.location, {
+          at: new Date().toISOString(),
+          author: 'me',
+          repo: 'shop-app',
+        }),
+        ...gear.decisions,
+      ],
+    };
+  }
+  gear = {
+    ...gear,
+    chat: [
+      ...gear.chat,
+      {
+        at: Date.now(),
+        role: 'gear',
+        text: settledLine(entry.proposal, entry.location, accepted),
+        settles: { at, accepted },
+      },
+    ],
+  };
+  sendGear();
 };
 const sendGear = (): void => send({ type: 'gear', gear });
 let sessionList = sessions();
@@ -186,20 +257,41 @@ const panel = (message: FromWebview): void => {
       toast('Claude 설정에서 Clutch 항목을 모두 제거');
       send({ type: 'claudeLink', link });
       return;
-    case 'gearSend':
+    case 'gearSend': {
+      const { location } = message;
+      const { reply, proposal } = demoProposal(
+        message.text,
+        location !== undefined,
+      );
       gear = {
         ...gear,
         chat: [
           ...gear.chat,
-          { at: Date.now(), role: 'user', text: message.text },
+          {
+            at: Date.now(),
+            role: 'user',
+            text: message.text,
+            ...(location !== undefined && { location }),
+          },
           {
             at: Date.now() + 1,
             role: 'gear',
-            text: '데모에서는 claude를 부르지 않아요',
+            text: reply,
+            ...(proposal !== undefined && {
+              proposal,
+              ...(proposal.kind === 'knowledge' && { location }),
+            }),
           },
         ],
       };
       sendGear();
+      return;
+    }
+    case 'gearAcceptProposal':
+      settleProposal(message.at, true);
+      return;
+    case 'gearDeclineProposal':
+      settleProposal(message.at, false);
       return;
     case 'gearDispatch':
       toast('기어가 worktree 이름과 첫 입력을 추천해 일 탭에 추가');

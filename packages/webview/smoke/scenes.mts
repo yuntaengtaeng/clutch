@@ -2,6 +2,7 @@ import type {
   FromSetup,
   FromShift,
   FromWebview,
+  GearCard,
   OtherSessionCard,
   PanelSettings,
   PanelState,
@@ -23,8 +24,8 @@ export interface Scene {
   width: number;
   /** 웹뷰가 준비되면 확장이 보내는 메시지 */
   messages: ToWebview[] | ToSetup[] | ToShift[];
-  /** 차례로 클릭할 puppeteer 선택자 */
-  clicks?: string[];
+  /** 차례로 클릭할 puppeteer 선택자, type이면 그 요소에 글자 입력 */
+  clicks?: (string | { type: string; text: string })[];
   /** 클릭 뒤 차례로 끌어 놓을 [잡을 요소, 놓을 요소] */
   drags?: [string, string][];
   /** 클릭 뒤 웹뷰를 다시 열고 확인, 패널을 숨겼다 다시 보인 경우 */
@@ -337,6 +338,29 @@ const RELATED_STATE: ShiftState = {
   ],
 };
 
+const PAY_LOCATION = {
+  file: 'src/payment/payment.ts',
+  symbol: 'retryPay',
+  line: 12,
+};
+
+/** 기어 대화 장면의 기본 카드, 첨부 위치와 지난 대화 하나 */
+const gearCard = (patch: Partial<GearCard>): GearCard => ({
+  enabled: true,
+  mood: 'idle',
+  moodLabel: '멍',
+  line: '지켜보는 중',
+  openCount: 0,
+  busy: false,
+  records: [],
+  memory: [],
+  chat: [],
+  location: PAY_LOCATION,
+  decisions: [],
+  usageToday: '아직 없음',
+  ...patch,
+});
+
 export const SCENES: Scene[] = [
   {
     name: 'panel-overview',
@@ -567,6 +591,7 @@ export const SCENES: Scene[] = [
             { at: 1, role: 'user', text: '어제 뭐 했지?' },
             { at: 2, role: 'gear', text: '테이블 메모 계획 v2를 올렸어요' },
           ],
+          decisions: [],
           usageToday: 'Sonnet 1번 · 약 4k',
         },
       },
@@ -575,7 +600,7 @@ export const SCENES: Scene[] = [
     expect: {
       visible: ['.gear-sheet'],
       text: { '.gear-row': '테이블 메모 계획이 지난 결정과 부딪혀요' },
-      count: { '.gear-record': 1, '.gear-chat': 2 },
+      count: { '.gear-record': 1, '.gear-chat': 2, '.gear-attach': 0 },
       posted: [{ type: 'gearCloseRecord', id: 'conflict:s-a:2' }],
     },
   },
@@ -619,6 +644,7 @@ export const SCENES: Scene[] = [
           ],
           memory: [],
           chat: [],
+          decisions: [],
           usageToday: '아직 없음',
         },
       },
@@ -658,6 +684,7 @@ export const SCENES: Scene[] = [
           ],
           memory: [],
           chat: [],
+          decisions: [],
           usageToday: 'Haiku 1번 · 약 1k',
         },
       },
@@ -672,6 +699,227 @@ export const SCENES: Scene[] = [
       visible: ["[aria-label='맡길 일 (새 worktree 세션)']"],
       count: { '.gear-record': 1 },
       posted: [{ type: 'gearOpenRecord', id: 'task:1' }],
+    },
+  },
+  {
+    name: 'gear-attach',
+    feature:
+      '기어 입력창 위 첨부 칩 "payment.ts › retryPay", 켠 채 보내면 gearSend에 location, 보낸 말풍선 아래 첨부 표시',
+    page: 'panel',
+    width: 360,
+    messages: [
+      {
+        type: 'gear',
+        gear: gearCard({
+          chat: [
+            {
+              at: 1,
+              role: 'user',
+              text: '결제 재시도는 어디서 해?',
+              location: PAY_LOCATION,
+            },
+          ],
+        }),
+      },
+    ],
+    clicks: [
+      '.gear-row',
+      { type: "[aria-label='기어에게 말하기']", text: '이 간격 왜 이래?' },
+      "button[aria-label='보내기']",
+    ],
+    expect: {
+      text: {
+        '.gear-attach': 'payment.ts › retryPay',
+        '.gear-attached': 'retryPay',
+      },
+      posted: [
+        { type: 'gearSend', text: '이 간격 왜 이래?', location: PAY_LOCATION },
+      ],
+    },
+  },
+  {
+    name: 'gear-attach-off',
+    feature:
+      '첨부 칩을 누르면 꺼져 흐리게, 줄 긋기, "안 보냄" 표기, 끈 채 보내면 location 없음, 위치가 없으면 칩 없음은 gear-sheet',
+    page: 'panel',
+    width: 360,
+    messages: [{ type: 'gear', gear: gearCard({}) }],
+    clicks: [
+      '.gear-row',
+      '.gear-attach',
+      { type: "[aria-label='기어에게 말하기']", text: '오늘 뭐 했지?' },
+      "button[aria-label='보내기']",
+    ],
+    expect: {
+      visible: [".gear-attach[aria-pressed='false']"],
+      text: { '.gear-attach': '안 보냄' },
+      posted: [{ type: 'gearSend', text: '오늘 뭐 했지?' }],
+    },
+  },
+  {
+    name: 'gear-proposal',
+    feature:
+      '남겨 달라는 말에 기어 답이 확인 카드: 지식은 "지식에 기록할까요?"와 위치 줄, 기억은 "기억해 둘까요?", 기록은 gearAcceptProposal 전송',
+    page: 'panel',
+    width: 360,
+    messages: [
+      {
+        type: 'gear',
+        gear: gearCard({
+          chat: [
+            {
+              at: 1,
+              role: 'user',
+              text: '이 간격 남겨 줘',
+              location: PAY_LOCATION,
+            },
+            {
+              at: 2,
+              role: 'gear',
+              text: 'retryPay의 재시도 간격을 이렇게 정리했어요',
+              location: PAY_LOCATION,
+              proposal: {
+                kind: 'knowledge',
+                title: '재시도 간격',
+                text: '1500ms, 서버가 초당 한 번만 받음',
+              },
+            },
+            { at: 3, role: 'user', text: '커밋 메시지는 한국어로, 기억해 줘' },
+            {
+              at: 4,
+              role: 'gear',
+              text: '이렇게 정리했어요',
+              proposal: {
+                kind: 'memory',
+                title: '커밋 메시지',
+                text: '한국어로 씀',
+              },
+            },
+          ],
+        }),
+      },
+    ],
+    clicks: ['.gear-row', '.gear-proposal button::-p-text(기록)'],
+    expect: {
+      count: { '.gear-proposal': 2 },
+      text: {
+        '.gear-proposal': '지식에 기록할까요?payment.ts › retryPay재시도 간격',
+      },
+      visible: ['.gear-proposal button::-p-text(기억)'],
+      posted: [{ type: 'gearAcceptProposal', at: 2 }],
+    },
+  },
+  {
+    name: 'gear-proposal-saved',
+    feature:
+      '받은 제안은 "✓ 지식에 남겼어요"로 버튼 없이, 거절한 제안은 "기록하지 않았어요", 이어지는 기어 정해진 말',
+    page: 'panel',
+    width: 360,
+    messages: [
+      {
+        type: 'gear',
+        gear: gearCard({
+          chat: [
+            {
+              at: 2,
+              role: 'gear',
+              text: 'retryPay의 재시도 간격을 이렇게 정리했어요',
+              location: PAY_LOCATION,
+              proposal: {
+                kind: 'knowledge',
+                title: '재시도 간격',
+                text: '1500ms, 서버가 초당 한 번만 받음',
+              },
+            },
+            {
+              at: 3,
+              role: 'gear',
+              text: 'retryPay 쪽을 건드리는 계획이 오면 이 기록과 견줘 볼게요',
+              settles: { at: 2, accepted: true },
+            },
+            {
+              at: 4,
+              role: 'gear',
+              text: '이렇게 정리했어요',
+              proposal: { kind: 'memory', title: '말투', text: '반말' },
+            },
+            {
+              at: 5,
+              role: 'gear',
+              text: '알겠어요. 고쳐서 다시 말해 주시면 다시 정리할게요',
+              settles: { at: 4, accepted: false },
+            },
+          ],
+        }),
+      },
+    ],
+    clicks: ['.gear-row'],
+    expect: {
+      count: { '.gear-proposal button': 0, '.gear-chat': 4 },
+      text: {
+        '.gear-proposal': '✓ 지식에 남겼어요',
+        '.gear-proposal[data-state=declined]': '기록하지 않았어요',
+      },
+    },
+  },
+  {
+    name: 'gear-knowledge',
+    feature:
+      '기어 기록의 지식 탭은 결정 기록 새것부터: 제목, 결정, 출처 배지(내 기록, 계획 결정, 가져온 기록), 파일 › 심볼, 날짜, 누르면 openFile 전송',
+    page: 'panel',
+    width: 360,
+    messages: [
+      {
+        type: 'gear',
+        gear: gearCard({
+          decisions: [
+            {
+              at: '2026-12-13T05:00:00.000Z',
+              author: 'me',
+              repo: 'shop-app',
+              files: ['src/payment/payment.ts'],
+              symbols: ['retryPay'],
+              question: '재시도 간격',
+              decision: '1500ms, 서버가 초당 한 번만 받음',
+              source: '내 기록',
+            },
+            {
+              at: '2026-12-12T09:30:00.000Z',
+              author: 'me',
+              repo: 'shop-app',
+              files: ['TableMemoSheet.tsx'],
+              question: '메모 최대 길이',
+              decision: '200자',
+              source: '테이블 메모 계획 v2',
+            },
+            {
+              at: '2026-12-10T02:00:00.000Z',
+              author: 'mina',
+              repo: 'shop-app',
+              question: '로그아웃 시 장바구니',
+              decision: '비움',
+              source: '내 기록',
+              imported: true,
+            },
+          ],
+        }),
+      },
+    ],
+    clicks: [
+      '.gear-row',
+      "[aria-label='기록']",
+      '[role=tab]::-p-text(지식)',
+      '.gear-decision',
+    ],
+    expect: {
+      count: { '.gear-decision': 3 },
+      text: {
+        '.gear-decision':
+          '재시도 간격내 기록1500ms, 서버가 초당 한 번만 받음payment.ts › retryPay',
+        '.gear-decision:nth-child(2)': '계획 결정',
+        '.gear-decision:nth-child(3)': '가져온 기록',
+      },
+      posted: [{ type: 'openFile', path: 'src/payment/payment.ts' }],
     },
   },
   {

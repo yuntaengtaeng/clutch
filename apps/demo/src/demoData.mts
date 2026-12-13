@@ -1,3 +1,4 @@
+import type { DecisionRecord } from '@clutch/core/reverse/decisions';
 import type {
   DeckCard,
   McpCard,
@@ -212,3 +213,26 @@ export const setupState = (): SetupState => ({
     }),
   },
 });
+
+export const gearDecisions = (): DecisionRecord[] => [
+  {
+    at: '2026-12-12T09:30:00.000Z',
+    author: 'me',
+    repo: 'shop-app',
+    files: ['src/table/TableMemoSheet.tsx'],
+    question: '메모 최대 길이',
+    decision: '200자',
+    source: '테이블 메모 계획 v2',
+  },
+  {
+    at: '2026-12-10T02:00:00.000Z',
+    author: 'mina',
+    repo: 'shop-app',
+    files: ['src/cart/CartProvider.tsx'],
+    symbols: ['CartProvider'],
+    question: '로그아웃 시 장바구니',
+    decision: '비움, 다른 계정에 남지 않게',
+    source: '내 기록',
+    imported: true,
+  },
+];

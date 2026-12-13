@@ -14,7 +14,9 @@ export const createGearSection = (deps: {
   const postGear = () => deps.post({ type: 'gear', gear: deps.gear.card() });
   const section = {
     handlers: {
-      gearSend: ({ text }) => deps.gear.send(text),
+      gearSend: ({ text, location }) => deps.gear.send(text, location),
+      gearAcceptProposal: ({ at }) => deps.gear.acceptProposal(at),
+      gearDeclineProposal: ({ at }) => deps.gear.declineProposal(at),
       gearOpenRecord: async ({ id }) => {
         const record = deps.gear.record(id);
         if (record?.kind === 'task') await deps.openTask(record);

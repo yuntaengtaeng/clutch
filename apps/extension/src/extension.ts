@@ -64,6 +64,7 @@ import { createSessionMonitor } from './ui/sessions/sessionMonitor';
 import { createShiftTabs } from './ui/shift/shiftTabs';
 import { createReverse } from './ui/reverse/reverse';
 import { createGear } from './ui/gear/gear';
+import { resolveWorkspaceFile } from './ui/gear/editorLocation';
 import { createTaskTerminals } from './ui/gear/taskTerminals';
 import { COMMANDS } from './ui/commands';
 import { createStatusSummary } from './ui/statusSummary';
@@ -146,7 +147,9 @@ export const activate = (context: vscode.ExtensionContext): void => {
       (await os.mcpStatus.list(undefined).catch(() => undefined))?.map(
         (server) => server.name,
       ),
+    resolveFile: resolveWorkspaceFile,
     onChange: () => void gearSection.postGear(),
+    onDecisionsChange: () => reverse.refreshLenses(),
   });
   const taskTerminals = createTaskTerminals({ shell: os.shell });
 
@@ -167,6 +170,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     files,
     settings,
     summarize: gear.summarizeReverse,
+    onDecisionsChange: () => void gear.loadDecisions(),
   });
 
   const projects = createProjectActions({
@@ -303,6 +307,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
       void sessions.refresh();
       shiftTabs.refreshAll();
       void gear.checkPlans();
+      void gear.loadDecisions();
     }),
     vscode.commands.registerCommand(COMMANDS.shiftOpen, (sessionId?: string) =>
       sessionId === undefined

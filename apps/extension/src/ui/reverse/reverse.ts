@@ -1,4 +1,4 @@
-import { homedir, userInfo } from 'node:os';
+import { homedir } from 'node:os';
 import path from 'node:path';
 
 import * as vscode from 'vscode';
@@ -28,14 +28,16 @@ export interface ReverseDeps {
   files: Pick<FileReader, 'readText'>;
   settings: Pick<SettingsStore, 'read'>;
   /** 기어의 한 줄 요약, 기어가 꺼져 있으면 undefined */
-  summarize: (evidence: string, where: string) => Promise<string | undefined>;
+  summarize: (evidence: string) => Promise<string | undefined>;
+  /** 가져오기로 결정 기록이 바뀐 뒤 */
+  onDecisionsChange: () => void;
 }
 
 const DECISION_FILTERS = { '결정 기록': ['jsonl'] };
 const NOT_REPO = '리버스: git 저장소의 파일만 볼 수 있음';
 
 /** 커서나 선택한 낱말, 여러 줄 선택이면 undefined */
-const symbolAt = (
+export const symbolAt = (
   document: vscode.TextDocument,
   position: vscode.Position,
 ): string | undefined => {
@@ -106,10 +108,7 @@ export const createReverse = (deps: ReverseDeps) => {
           const evidence = historyMarkdown(found);
           const summary = isEmptyHistory(found)
             ? undefined
-            : await deps.summarize(
-                evidence,
-                `${history.relativePath}:${position.line + 1}`,
-              );
+            : await deps.summarize(evidence);
           return {
             markdown:
               summary === undefined
@@ -206,38 +205,6 @@ export const createReverse = (deps: ReverseDeps) => {
     },
   };
 
-  const saveDecision = async (): Promise<void> => {
-    const editor = vscode.window.activeTextEditor;
-    if (editor?.document.uri.scheme !== 'file') return;
-    const question = await vscode.window.showInputBox({
-      title: '결정으로 저장',
-      prompt: '무엇을 정했나',
-      placeHolder: '예: 재시도 간격',
-    });
-    if (!question) return;
-    const decision = await vscode.window.showInputBox({
-      title: '결정으로 저장',
-      prompt: question,
-      placeHolder: '예: 1500ms, 서버 제한과 맞춤',
-    });
-    if (!decision) return;
-    const symbol = symbolAt(editor.document, editor.selection.active);
-    await deps.decisions.append([
-      {
-        at: new Date().toISOString(),
-        author: userInfo().username,
-        repo: await repoOf(editor.document.uri.fsPath),
-        files: [vscode.workspace.asRelativePath(editor.document.uri, false)],
-        ...(symbol !== undefined && { symbols: [symbol] }),
-        question,
-        decision,
-        source: '내 기록',
-      },
-    ]);
-    lensChanged.fire();
-    void vscode.window.showInformationMessage('결정 저장');
-  };
-
   const exportDecisions = async (): Promise<void> => {
     const mine = (await deps.decisions.list()).filter(
       (record) => record.imported !== true,
@@ -274,6 +241,7 @@ export const createReverse = (deps: ReverseDeps) => {
     const merged = mergeDecisions(existing, incoming);
     await deps.decisions.replace(merged);
     lensChanged.fire();
+    deps.onDecisionsChange();
     void vscode.window.showInformationMessage(
       `결정 ${merged.length - existing.length}개 가져옴`,
     );
@@ -292,10 +260,6 @@ export const createReverse = (deps: ReverseDeps) => {
       vscode.languages.registerHoverProvider({ scheme: 'file' }, hoverProvider),
       vscode.commands.registerCommand(COMMANDS.reverseAsk, ask),
       vscode.commands.registerCommand(COMMANDS.reverseClose, close),
-      vscode.commands.registerCommand(
-        COMMANDS.reverseSaveDecision,
-        saveDecision,
-      ),
       vscode.commands.registerCommand(COMMANDS.reverseExport, exportDecisions),
       vscode.commands.registerCommand(COMMANDS.reverseImport, importDecisions),
     ],

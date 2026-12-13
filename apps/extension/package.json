@@ -118,11 +118,6 @@
         "category": "Clutch"
       },
       {
-        "command": "clutch.reverse.saveDecision",
-        "title": "결정으로 저장",
-        "category": "Clutch"
-      },
-      {
         "command": "clutch.reverse.export",
         "title": "결정 기록 내보내기",
         "category": "Clutch"
@@ -147,11 +142,6 @@
           "command": "clutch.reverse.ask",
           "when": "resourceScheme == file",
           "group": "navigation@90"
-        },
-        {
-          "command": "clutch.reverse.saveDecision",
-          "when": "resourceScheme == file",
-          "group": "navigation@91"
         }
       ],
       "comments/commentThread/title": [

@@ -1,3 +1,4 @@
+import type { GearLocation } from '@clutch/core/gear/chatReply';
 import type { GearMood } from '@clutch/core/gear/mood';
 import type { GearRecord } from '@clutch/core/gear/records';
 import type { GearJob, GearModel } from '@clutch/core/gear/runner';
@@ -9,6 +10,7 @@ import type { SessionStatus } from '@clutch/core/sessions/session';
 import type { LineStat } from '@clutch/core/git/diffStat';
 import type { FilePatch } from '@clutch/core/git/patch';
 import type { ShiftSnapshot } from '@clutch/core/ports/ShiftSource';
+import type { DecisionRecord } from '@clutch/core/reverse/decisions';
 
 export interface ProjectCard {
   id: string;
@@ -114,10 +116,14 @@ export interface GearCard {
   /** 열린 알림 수 */
   openCount: number;
   busy: boolean;
-  /** 알림, 일, 지식. 열린 것 먼저 */
+  /** 알림, 일. 열린 것 먼저 */
   records: GearRecord[];
   memory: string[];
   chat: ChatEntry[];
+  /** 마지막으로 입력이 바뀐 file 에디터의 위치, 에디터가 없으면 undefined */
+  location?: GearLocation;
+  /** 지식 탭의 결정 기록, 새것부터 */
+  decisions: DecisionRecord[];
   /** 모델별 오늘 실행 수와 토큰, 예: Haiku 4번, 약 12k */
   usageToday: string;
 }
@@ -193,7 +199,11 @@ export type FromWebview =
   | { type: 'updateSettings'; settings: PanelSettings }
   | { type: 'setClaudeLink'; part: keyof ClaudeLinkState; on: boolean }
   | { type: 'resetClaudeLink' }
-  | { type: 'gearSend'; text: string }
+  /** location은 첨부 칩이 켜져 있을 때만 */
+  | { type: 'gearSend'; text: string; location?: GearLocation }
+  /** 기어 제안 카드의 기록, at은 제안 말의 at */
+  | { type: 'gearAcceptProposal'; at: number }
+  | { type: 'gearDeclineProposal'; at: number }
   /** 맡길 일, 기어가 worktree 이름과 첫 입력을 추천해 일 기록으로 */
   | { type: 'gearDispatch'; text: string }
   /** 알림이 가리키는 세션의 시프트 탭이나 터미널로 */

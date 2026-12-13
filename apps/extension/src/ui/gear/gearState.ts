@@ -1,6 +1,7 @@
+import type { GearLocation } from '@clutch/core/gear/chatReply';
 import { mergeRecords, type GearRecord } from '@clutch/core/gear/records';
 import type { GearActivity } from '@clutch/core/gear/mood';
-import type { GearJob } from '@clutch/core/gear/runner';
+import type { GearJob, GearReply } from '@clutch/core/gear/runner';
 import type { UsageEntry } from '@clutch/core/gear/usage';
 import type { FileReader } from '@clutch/core/ports/FileReader';
 import type {
@@ -10,6 +11,7 @@ import type {
   GearStore,
 } from '@clutch/core/ports/GearStore';
 import type { DecisionStore } from '@clutch/core/ports/ReverseSource';
+import type { DecisionRecord } from '@clutch/core/reverse/decisions';
 import type { SettingsStore } from '@clutch/core/ports/SettingsStore';
 import type { ShiftSource } from '@clutch/core/ports/ShiftSource';
 import type { SessionView } from '@clutch/core/sessions/session';
@@ -29,7 +31,11 @@ export interface GearDeps {
   sessions: () => readonly GearSession[];
   /** 내 MCP 서버와 커넥터 이름(커넥터는 claude.ai 붙인 이름), 고르지 않은 곳 차단에 사용, 목록을 못 얻으면 undefined */
   mcpServers: () => Promise<string[] | undefined>;
+  /** 작업 영역 기준 경로의 절대 경로, 열린 폴더에 없으면 undefined */
+  resolveFile: (file: string) => Promise<string | undefined>;
   onChange: () => void;
+  /** 결정 기록을 더한 뒤, CodeLens 다시 그리기 */
+  onDecisionsChange: () => void;
 }
 
 /** 기어 일들이 나눠 쓰는 값 */
@@ -39,6 +45,10 @@ export interface GearData {
   records: GearRecord[];
   chat: ChatEntry[];
   memory: string[];
+  /** 지식 탭의 결정 기록 */
+  decisions: DecisionRecord[];
+  /** 마지막으로 입력이 바뀐 에디터의 위치 */
+  location?: GearLocation;
   /** 오늘 쓴 토큰 기록 */
   usage: UsageEntry[];
   lastFailedAt: number;
@@ -53,6 +63,7 @@ export const createGearState = (deps: GearDeps) => {
     records: [],
     chat: [],
     memory: [],
+    decisions: [],
     usage: [],
     lastFailedAt: 0,
     lastNoRecordAt: 0,
@@ -64,16 +75,24 @@ export const createGearState = (deps: GearDeps) => {
 
   const load = async (): Promise<void> => {
     let entries: UsageEntry[];
-    [data.records, data.chat, data.memory, entries] = await Promise.all([
-      deps.store.records.list(),
-      deps.store.chat.list(),
-      deps.store.memory.read(),
-      deps.store.usage.list(),
-    ]);
+    [data.records, data.chat, data.memory, data.decisions, entries] =
+      await Promise.all([
+        deps.store.records.list(),
+        deps.store.chat.list(),
+        deps.store.memory.read(),
+        deps.decisions.list(),
+        deps.store.usage.list(),
+      ]);
     const today = new Date().toDateString();
     data.usage = entries.filter(
       (entry) => new Date(entry.at).toDateString() === today,
     );
+    deps.onChange();
+  };
+
+  /** 리버스 가져오기나 승인된 계획처럼 다른 곳에서 결정 기록이 바뀐 경우 */
+  const loadDecisions = async (): Promise<void> => {
+    data.decisions = await deps.decisions.list();
     deps.onChange();
   };
 
@@ -89,16 +108,16 @@ export const createGearState = (deps: GearDeps) => {
   };
 
   /** 모델을 쓰는 일 하나, 실패는 진땀 얼굴로 */
-  const run = async (
+  const runReply = async (
     job: GearJob,
     prompt: string,
-    tools: Pick<GearRunRequest, 'permissions'> = {},
-  ): Promise<string> => {
+    options: Pick<GearRunRequest, 'permissions' | 'jsonSchema'> = {},
+  ): Promise<GearReply> => {
     data.running.push(job);
     deps.onChange();
     const model = settings().gearModels[job];
     try {
-      const reply = await deps.runner.run({ job, model, prompt, ...tools });
+      const reply = await deps.runner.run({ job, model, prompt, ...options });
       const entry: UsageEntry = {
         at: Date.now(),
         job,
@@ -109,7 +128,7 @@ export const createGearState = (deps: GearDeps) => {
       data.usage = [...data.usage, entry];
       await deps.store.usage.append(entry);
       if (reply.isError) throw new Error(reply.text || '기어 실행 실패');
-      return reply.text;
+      return reply;
     } catch (error) {
       data.lastFailedAt = Date.now();
       throw error;
@@ -119,7 +138,23 @@ export const createGearState = (deps: GearDeps) => {
     }
   };
 
-  return { deps, data, settings, activity, load, saveRecords, run };
+  const run = async (
+    job: GearJob,
+    prompt: string,
+    tools: Pick<GearRunRequest, 'permissions'> = {},
+  ): Promise<string> => (await runReply(job, prompt, tools)).text;
+
+  return {
+    deps,
+    data,
+    settings,
+    activity,
+    load,
+    loadDecisions,
+    saveRecords,
+    run,
+    runReply,
+  };
 };
 
 export type GearState = ReturnType<typeof createGearState>;

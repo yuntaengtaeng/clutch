@@ -70,6 +70,10 @@ export const createCard =
       records: sortRecords(data.records).slice(0, SHOWN),
       memory: data.memory,
       chat: data.chat.slice(-SHOWN),
+      ...(data.location !== undefined && { location: data.location }),
+      decisions: [...data.decisions]
+        .sort((a, b) => b.at.localeCompare(a.at))
+        .slice(0, SHOWN),
       usageToday: usageText(todayUsage(data.usage, now)),
     };
   };

@@ -1,3 +1,4 @@
+import type { GearLocation, GearProposal } from '../gear/chatReply';
 import type { ChatTurn } from '../gear/prompts';
 import type { GearRecord } from '../gear/records';
 import type { GearJob, GearModel, GearReply } from '../gear/runner';
@@ -7,6 +8,12 @@ import type { DecisionRecord } from '../reverse/decisions';
 export interface ChatEntry extends ChatTurn {
   /** ms */
   at: number;
+  /** 사용자 말에 첨부한 위치, 기어의 지식 제안이면 그 제안의 위치 */
+  location?: GearLocation;
+  /** 기어가 기록이나 기억을 제안한 말 */
+  proposal?: GearProposal;
+  /** 제안에 답한 뒤의 기어 말이면 그 제안 말의 at */
+  settles?: { at: number; accepted: boolean };
 }
 
 /** 기어가 판마다 남기는 것: 관련 결정과 견준 의견 (shift/<세션>/gear.vN.json) */
@@ -59,6 +66,8 @@ export interface GearRunRequest {
   prompt: string;
   /** 있으면 내 MCP 서버와 커넥터를 불러 이 allow와 deny로 제한, 없으면 MCP 없이 */
   permissions?: { allow: string[]; deny: string[] };
+  /** 있으면 이 JSON Schema 모양의 답을 GearReply.structured로 */
+  jsonSchema?: string;
 }
 
 /** 내 claude 인증 그대로, 격리한 claude -p 한 번 */

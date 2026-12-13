@@ -1,4 +1,5 @@
 import type { DecisionRecord } from '../reverse/decisions';
+import type { GearLocation } from './chatReply';
 import type { ShiftPlan } from '../shift/forms';
 
 /** 찾을 것이 없을 때의 답 */
@@ -29,13 +30,55 @@ export interface ChatTurn {
 const section = (title: string, body: string): string =>
   body.trim() === '' ? '' : `## ${title}\n${body.trim()}\n\n`;
 
-/** 대화, 기억과 열린 알림도 함께 사용 */
+const decisionLine = (record: DecisionRecord): string =>
+  `- ${record.question}: ${record.decision} (${record.source}, ${record.at.slice(0, 10)}${
+    record.imported === true ? `, ${record.author}` : ''
+  })`;
+
+/** 대화 답의 reply와 proposal 채우는 법 */
+const CHAT_RULES = `답은 reply에 쓴다. proposal은 사용자가 남겨 달라, 잊지 말라, 기억해 달라는 뜻일 때만 채우고, 묻기만 하면 비운다.
+- knowledge: 코드에 대한 사실(이 코드가 왜 이런가). 첨부 위치가 있을 때만 채운다. 첨부 위치가 없으면 proposal 없이 "그 코드 줄에 커서를 두고 다시 말해 주세요"라고 답한다.
+- memory: 기어가 사용자를 대하는 방식이나 선호(예: 커밋 메시지는 한국어로).
+- title은 짧은 명사구(예: 재시도 간격), text는 결정과 이유 한 줄(예: 1500ms, 서버가 초당 한 번만 받음).
+- proposal은 사용자가 카드에서 확인해야 저장되므로 reply에 저장했다고 쓰지 않는다(예: 이렇게 정리했어요).
+- 첨부 위치에 대한 말이면 그 이름(심볼, 없으면 파일 이름)을 불러 답한다.`;
+
+/** 사용자가 대화에 첨부한 에디터 위치와 그 주변 */
+export interface ChatAttachment {
+  location: GearLocation;
+  /** 커서 주변 코드, 파일을 못 읽으면 undefined */
+  code?: string;
+  /** 그 파일이나 심볼에 걸린 결정 */
+  decisions: DecisionRecord[];
+}
+
+const attachmentSection = (attachment: ChatAttachment): string =>
+  section(
+    '첨부 위치',
+    [
+      `파일: ${attachment.location.file}`,
+      attachment.location.symbol !== undefined &&
+        `심볼: ${attachment.location.symbol}`,
+      `줄: ${attachment.location.line}`,
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  ) +
+  section('커서 주변 코드 (> 커서 줄)', attachment.code ?? '') +
+  section(
+    '이 위치에 걸린 결정',
+    attachment.decisions.map(decisionLine).join('\n'),
+  );
+
+/** 대화, 기억과 열린 알림, 첨부 위치도 함께 사용 */
 export const chatPrompt = (input: {
   memory: string;
   notices: string[];
   history: ChatTurn[];
   message: string;
+  attachment?: ChatAttachment;
 }): string =>
+  `${CHAT_RULES}\n\n` +
   section('기억', input.memory) +
   section('열린 알림', input.notices.map((line) => `- ${line}`).join('\n')) +
   section(
@@ -46,12 +89,8 @@ export const chatPrompt = (input: {
       )
       .join('\n'),
   ) +
+  (input.attachment === undefined ? '' : attachmentSection(input.attachment)) +
   `## 사용자\n${input.message}`;
-
-const decisionLine = (record: DecisionRecord): string =>
-  `- ${record.question}: ${record.decision} (${record.source}, ${record.at.slice(0, 10)}${
-    record.imported === true ? `, ${record.author}` : ''
-  })`;
 
 /** 새 계획과 관련 결정을 견줘 의견 한 단락, 판정이 아니라 의견 */
 export const comparePrompt = (input: {

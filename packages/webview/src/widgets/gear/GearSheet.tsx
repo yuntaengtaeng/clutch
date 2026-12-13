@@ -1,3 +1,4 @@
+import { locationLabel, type GearLocation } from '@clutch/core/gear/chatReply';
 import type { GearRecordKind } from '@clutch/core/gear/records';
 import type { GearCard } from '@clutch/protocol';
 import { useEffect, useState } from 'react';
@@ -5,12 +6,13 @@ import { css, cx } from 'styled-system/css';
 
 import { vscode } from '../../shared/api/host';
 import { iconButton } from '../../shared/ui/Section';
+import { ellipsis } from '../../shared/ui/styles';
 import { ChatView } from './ChatView';
 import { GearFace } from './GearFace';
 import { PillInput } from './PillInput';
-import { MemoryView, muted, RecordsView } from './RecordsView';
+import { DecisionsView, MemoryView, muted, RecordsView } from './RecordsView';
 
-type View = 'chat' | GearRecordKind | 'memory';
+type View = 'chat' | GearRecordKind | 'knowledge' | 'memory';
 
 /** 머리의 기록 버튼을 눌러야 보이는 목록 */
 const RECORD_VIEWS: { view: View; label: string }[] = [
@@ -29,6 +31,82 @@ export const countPill = css({
   fontWeight: 'semibold',
 });
 
+/** 입력창 위 첨부 칩, 누르면 보낼지 말지 */
+const AttachChip = ({
+  location,
+  on,
+  onToggle,
+}: {
+  location: GearLocation;
+  on: boolean;
+  onToggle: () => void;
+}) => (
+  <button
+    className={cx(
+      'gear-attach',
+      css({
+        alignSelf: 'flex-start',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '1',
+        maxW: 'full',
+        py: '0',
+        px: '2',
+        border: 'base',
+        borderRadius: 'full',
+        bg: 'surface',
+        color: 'fg',
+        cursor: 'pointer',
+        _hover: { borderColor: 'accent' },
+        '&[aria-pressed=false]': { opacity: 'dim' },
+      }),
+    )}
+    aria-pressed={on}
+    title="보내면 기어가 이 위치를 함께 봐요"
+    onClick={onToggle}
+  >
+    <span className="codicon codicon-attach" />
+    <span
+      className={css(ellipsis, {
+        '[aria-pressed=false] &': { textDecoration: 'line-through' },
+      })}
+    >
+      {locationLabel(location)}
+    </span>
+    {!on && <span className={css({ flex: 'none' })}>안 보냄</span>}
+  </button>
+);
+
+/** 기어에게 말하기, 첨부 칩이 켜져 있으면 위치도 함께 */
+const ChatInput = ({ gear }: { gear: GearCard }) => {
+  const [attach, setAttach] = useState(true);
+  const { location } = gear;
+  return (
+    <div
+      className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}
+    >
+      {location !== undefined && (
+        <AttachChip
+          location={location}
+          on={attach}
+          onToggle={() => setAttach(!attach)}
+        />
+      )}
+      <PillInput
+        placeholder="기어에게 말하기"
+        disabled={gear.busy}
+        onSubmit={(text) =>
+          vscode.postMessage({
+            type: 'gearSend',
+            text,
+            ...(attach && location !== undefined && { location }),
+          })
+        }
+      />
+    </div>
+  );
+};
+
 const BottomInput = ({ gear, view }: { gear: GearCard; view: View }) => {
   if (view === 'task')
     return (
@@ -45,13 +123,7 @@ const BottomInput = ({ gear, view }: { gear: GearCard; view: View }) => {
         onSubmit={(text) => vscode.postMessage({ type: 'gearAddMemory', text })}
       />
     );
-  return (
-    <PillInput
-      placeholder="기어에게 말하기"
-      disabled={gear.busy}
-      onSubmit={(text) => vscode.postMessage({ type: 'gearSend', text })}
-    />
-  );
+  return <ChatInput gear={gear} />;
 };
 
 /** 패널 위로 올라오는 기어 시트, 바깥이나 Esc로 닫기 */
@@ -208,7 +280,8 @@ export const GearSheet = ({
         >
           {view === 'chat' && <ChatView gear={gear} />}
           {view === 'memory' && <MemoryView gear={gear} />}
-          {view !== 'chat' && view !== 'memory' && (
+          {view === 'knowledge' && <DecisionsView gear={gear} />}
+          {(view === 'notice' || view === 'task') && (
             <RecordsView gear={gear} kind={view} />
           )}
         </div>

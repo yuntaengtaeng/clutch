@@ -1,7 +1,7 @@
 import { isRecord } from '../isRecord';
 
-/** notice: 알림, task: 맡긴 일, knowledge: 리버스 답 */
-export type GearRecordKind = 'notice' | 'task' | 'knowledge';
+/** notice: 알림, task: 맡긴 일 */
+export type GearRecordKind = 'notice' | 'task';
 
 /** conflict: 계획 충돌, catchUp: 따라잡기, heartbeat: 소식 챙기기 */
 export type NoticeTopic = 'conflict' | 'catchUp' | 'heartbeat';
@@ -26,7 +26,7 @@ export interface GearRecord {
 export const isGearRecord = (value: unknown): value is GearRecord =>
   isRecord(value) &&
   typeof value.id === 'string' &&
-  typeof value.kind === 'string' &&
+  (value.kind === 'notice' || value.kind === 'task') &&
   typeof value.at === 'number' &&
   typeof value.title === 'string' &&
   (value.state === 'open' || value.state === 'closed');

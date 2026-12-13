@@ -52,6 +52,7 @@ export const createGearRunner = (
                 model: request.model,
                 systemPromptFile,
                 settingsFile,
+                jsonSchema: request.jsonSchema,
               }),
             ],
             {

@@ -10,6 +10,8 @@ export interface GearRunOptions {
   systemPromptFile: string;
   /** 권한 설정 파일, 있으면 내 MCP 서버와 claude.ai 커넥터를 불러 이 파일의 allow와 deny로 제한 */
   settingsFile?: string;
+  /** 구조화된 답의 JSON Schema */
+  jsonSchema?: string;
 }
 
 /**
@@ -31,6 +33,9 @@ export const gearArgs = (options: GearRunOptions): string[] => [
     : ['--settings', options.settingsFile]),
   '--tools',
   '',
+  ...(options.jsonSchema === undefined
+    ? []
+    : ['--json-schema', options.jsonSchema]),
 ];
 
 export interface GearUsage {
@@ -42,6 +47,8 @@ export interface GearReply {
   text: string;
   usage: GearUsage;
   isError: boolean;
+  /** --json-schema로 받은 답 (structured_output) */
+  structured?: unknown;
 }
 
 const count = (value: unknown): number =>
@@ -71,5 +78,8 @@ export const parseGearOutput = (stdout: string): GearReply => {
       outputTokens: count(usage.output_tokens),
     },
     isError: result.is_error === true || result.subtype !== 'success',
+    ...(result.structured_output !== undefined && {
+      structured: result.structured_output,
+    }),
   };
 };

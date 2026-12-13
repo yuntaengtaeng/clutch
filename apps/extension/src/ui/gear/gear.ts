@@ -6,6 +6,7 @@ import { createCard } from './card';
 import { createCatchUp } from './catchUp';
 import { createChat } from './chat';
 import { createDispatch } from './dispatch';
+import { currentEditorLocation, watchEditorLocation } from './editorLocation';
 import { createGearState, type GearDeps } from './gearState';
 import { createHeartbeat } from './heartbeat';
 import { createPlanCheck } from './planCheck';
@@ -41,12 +42,21 @@ export const createGear = (deps: GearDeps) => {
 
   const timer = setInterval(() => void heartbeat(), HEARTBEAT_TICK_MS);
 
-  const subscription = vscode.window.onDidChangeWindowState(
-    (state) => void onWindowState(state.focused),
+  data.location = currentEditorLocation();
+  const subscription = vscode.Disposable.from(
+    vscode.window.onDidChangeWindowState(
+      (state) => void onWindowState(state.focused),
+    ),
+    watchEditorLocation((location) => {
+      if (JSON.stringify(location) === JSON.stringify(data.location)) return;
+      data.location = location;
+      deps.onChange();
+    }),
   );
 
   return {
     load: state.load,
+    loadDecisions: state.loadDecisions,
     card: createCard(state),
     ...chat,
     ...planCheck,
