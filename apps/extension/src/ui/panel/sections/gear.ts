@@ -1,3 +1,4 @@
+import type { ShiftTabKey } from '@clutch/protocol';
 import type { GearRecord } from '@clutch/core/gear/records';
 import type { Gear } from '../../gear/gear';
 import type { PanelSection, PostMessage } from '../panelSection';
@@ -7,7 +8,7 @@ export const createGearSection = (deps: {
   post: PostMessage;
   gear: Gear;
   /** 알림이 가리키는 세션의 시프트 탭 */
-  openShift: (sessionId: string) => Promise<void> | void;
+  openShift: (sessionId: string, tab?: ShiftTabKey) => Promise<void> | void;
   /** 맡긴 일의 claude -w 터미널 */
   openTask: (record: GearRecord) => Promise<void>;
   /** 문서 주소와 줄(0부터)의 리버스 */
@@ -38,7 +39,10 @@ export const createGearSection = (deps: {
         const record = deps.gear.record(id);
         if (record?.kind === 'task') await deps.openTask(record);
         else if (record?.sessionId !== undefined)
-          await deps.openShift(record.sessionId);
+          await deps.openShift(
+            record.sessionId,
+            record.topic === 'conflict' ? 'plan' : undefined,
+          );
         if (record?.topic === 'conflict') await deps.gear.closeRecords([id]);
       },
       gearDispatch: ({ text }) => deps.gear.dispatch(text),

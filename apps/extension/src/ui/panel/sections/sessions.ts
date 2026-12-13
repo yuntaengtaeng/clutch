@@ -1,3 +1,4 @@
+import type { ShiftTabKey } from '@clutch/protocol';
 import type {
   MonitoredSession,
   OtherSession,
@@ -10,7 +11,7 @@ export interface SessionsSectionDeps {
   others: () => OtherSession[];
   showTerminal: (terminalId: string) => void;
   showNextWaiting: () => void;
-  openShift: (sessionId: string) => void;
+  openShift: (sessionId: string, tab?: ShiftTabKey) => void;
   /** 그 폴더가 열린 창으로 이동, 없으면 새 창 */
   openFolder: (path: string) => Thenable<unknown>;
   /** ~/.claude/settings.json 조회 */
@@ -67,7 +68,7 @@ export const createSessionsSection = (deps: SessionsSectionDeps) => {
         await deps.openFolder(root);
       },
       nextWaitingSession: () => deps.showNextWaiting(),
-      openShift: ({ sessionId }) => deps.openShift(sessionId),
+      openShift: ({ sessionId, tab }) => deps.openShift(sessionId, tab),
       installHooks: async () => {
         await deps.installHooks();
       },

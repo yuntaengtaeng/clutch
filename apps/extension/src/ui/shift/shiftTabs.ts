@@ -9,7 +9,12 @@ import type { FileReader } from '@clutch/core/ports/FileReader';
 import type { GitDiffSource } from '@clutch/core/ports/GitDiffSource';
 import type { ShiftSource } from '@clutch/core/ports/ShiftSource';
 import { planTitle } from '@clutch/core/shift/planVersions';
-import type { FromShift, ShiftState, ToShift } from '@clutch/protocol';
+import type {
+  FromShift,
+  ShiftState,
+  ShiftTabKey,
+  ToShift,
+} from '@clutch/protocol';
 import { createWebviewTab } from '../panel/PanelProvider';
 
 /** 이 창 터미널에 연결된 세션 */
@@ -37,6 +42,8 @@ export const createShiftTabs = (deps: ShiftTabsDeps) => {
   const tabs = new Map<string, vscode.WebviewPanel>();
   /** 탭마다 마지막으로 읽은 세션 폴더, 파일 열기와 변경 탭 기준 */
   const folders = new Map<string, string>();
+  /** 새로 연 탭이 준비되면 고를 탭 */
+  const pendingTabs = new Map<string, ShiftTabKey>();
   const linkedOf = (sessionId: string): LinkedSession | undefined =>
     deps.linked().find((session) => session.sessionId === sessionId);
 
@@ -103,8 +110,13 @@ export const createShiftTabs = (deps: ShiftTabsDeps) => {
     message: FromShift,
   ): Promise<void> => {
     switch (message.type) {
-      case 'shiftReady':
-        return post(sessionId, panel);
+      case 'shiftReady': {
+        await post(sessionId, panel);
+        const tab = pendingTabs.get(sessionId);
+        if (tab === undefined) return;
+        pendingTabs.delete(sessionId);
+        return showTab(panel, tab);
+      }
       case 'focusSession': {
         const linked = linkedOf(sessionId);
         if (linked !== undefined) deps.showTerminal(linked.terminalId);
@@ -135,12 +147,23 @@ export const createShiftTabs = (deps: ShiftTabsDeps) => {
     }
   };
 
-  const open = (sessionId: string): void => {
+  const showTab = async (
+    panel: vscode.WebviewPanel,
+    tab: ShiftTabKey,
+  ): Promise<void> => {
+    const message: ToShift = { type: 'shiftShowTab', tab };
+    await panel.webview.postMessage(message);
+  };
+
+  /** tab이 없으면 웹뷰가 가장 높은 단을 처음 탭으로 */
+  const open = (sessionId: string, tab?: ShiftTabKey): void => {
     const existing = tabs.get(sessionId);
     if (existing !== undefined) {
       existing.reveal();
+      if (tab !== undefined) void showTab(existing, tab);
       return;
     }
+    if (tab !== undefined) pendingTabs.set(sessionId, tab);
     const panel: vscode.WebviewPanel = createWebviewTab(
       deps.extensionUri,
       { viewType: 'clutch.shift', title: '시프트', script: 'shift.js' },
@@ -154,6 +177,7 @@ export const createShiftTabs = (deps: ShiftTabsDeps) => {
     panel.onDidDispose(() => {
       tabs.delete(sessionId);
       folders.delete(sessionId);
+      pendingTabs.delete(sessionId);
     });
     tabs.set(sessionId, panel);
   };

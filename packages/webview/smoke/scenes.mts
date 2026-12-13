@@ -435,7 +435,7 @@ const EVENT_CHAT: GearCard['chat'] = [
     text: '계획 검토 · 테이블 메모 v2',
     event: {
       key: 'planCheck:s-a:2',
-      target: { kind: 'shift', sessionId: 's-a' },
+      target: { kind: 'shift', sessionId: 's-a', tab: 'plan' },
     },
   },
   { at: 6, role: 'gear', text: '부딪히는 곳은 안 보여요' },
@@ -1071,7 +1071,7 @@ export const SCENES: Scene[] = [
           line: 11,
           symbol: 'retryPay',
         },
-        { type: 'openShift', sessionId: 's-a' },
+        { type: 'openShift', sessionId: 's-a', tab: 'plan' },
       ],
     },
   },
@@ -1465,6 +1465,20 @@ export const SCENES: Scene[] = [
       },
       count: { '.flow-row': 3, '.plan-actual': 2, '.report-check': 1 },
       posted: [{ type: 'openFile', path: 'docs/handoff.html' }],
+    },
+  },
+  {
+    name: 'shift-show-tab',
+    feature:
+      '시프트 탭 지정 열기: 리포트까지 올라온 세션도 계획 검토 활동 줄, 계획에서 보기로 열면 계획 탭 (shiftShowTab)',
+    page: 'shift',
+    width: 720,
+    messages: [
+      { type: 'shiftState', state: STAGED_STATE },
+      { type: 'shiftShowTab', tab: 'plan' },
+    ],
+    expect: {
+      visible: ['.shift-tab[aria-selected=true]:nth-child(1)'],
     },
   },
   {

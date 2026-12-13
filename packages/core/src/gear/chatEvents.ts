@@ -6,7 +6,7 @@ import type { GearRecord } from './records';
 /** 활동 줄을 누르면 가는 곳, 리버스 줄은 0부터 */
 export type ChatEventTarget =
   | { kind: 'reverse'; uri: string; line: number; symbol?: string }
-  | { kind: 'shift'; sessionId: string }
+  | { kind: 'shift'; sessionId: string; tab?: 'plan' }
   | { kind: 'view'; view: 'notice' | 'task' | 'knowledge' };
 
 /** 대화에 남는 Clutch 사건, 같은 key는 같은 사건 */
@@ -57,7 +57,7 @@ export const planCheckEvent = (
   text: `계획 검토 · ${title} v${version}`,
   event: {
     key: `planCheck:${sessionId}:${version}`,
-    target: { kind: 'shift', sessionId },
+    target: { kind: 'shift', sessionId, tab: 'plan' },
   },
 });
 

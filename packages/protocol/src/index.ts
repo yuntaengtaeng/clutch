@@ -193,7 +193,8 @@ export type FromWebview =
   /** 다른 창의 세션, 그 폴더가 열린 창으로 이동 */
   | { type: 'openSessionFolder'; root: string }
   | { type: 'nextWaitingSession' }
-  | { type: 'openShift'; sessionId: string }
+  /** tab이 있으면 그 탭으로, 없으면 가장 높은 단 */
+  | { type: 'openShift'; sessionId: string; tab?: ShiftTabKey }
   | { type: 'openFile'; path: string }
   | { type: 'refreshEnvironment' }
   | { type: 'refreshMcp' }
@@ -264,8 +265,12 @@ export interface ShiftChanges {
   untracked: string[];
 }
 
+export type ShiftTabKey = 'plan' | 'progress' | 'review' | 'report' | 'changes';
+
 export type ToShift =
   | { type: 'shiftState'; state: ShiftState }
+  /** 이미 열린 탭이나 새로 연 탭에서 고를 탭 */
+  | { type: 'shiftShowTab'; tab: ShiftTabKey }
   /** changes가 undefined면 저장소가 아니거나 git 읽기 실패 */
   | { type: 'shiftChanges'; changes: ShiftChanges | undefined };
 

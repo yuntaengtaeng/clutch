@@ -152,7 +152,11 @@ const EventLine = ({
   const open = () => {
     if (target.kind === 'view') onOpenView(target.view);
     else if (target.kind === 'shift')
-      vscode.postMessage({ type: 'openShift', sessionId: target.sessionId });
+      vscode.postMessage({
+        type: 'openShift',
+        sessionId: target.sessionId,
+        ...(target.tab !== undefined && { tab: target.tab }),
+      });
     else
       vscode.postMessage({
         type: 'openReverse',

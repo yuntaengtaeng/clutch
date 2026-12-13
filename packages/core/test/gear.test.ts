@@ -395,7 +395,7 @@ describe('gear chat events', () => {
       text: '계획 검토 · 테이블 메모 v2',
       event: {
         key: 'planCheck:s-a:2',
-        target: { kind: 'shift', sessionId: 's-a' },
+        target: { kind: 'shift', sessionId: 's-a', tab: 'plan' },
       },
     });
   });

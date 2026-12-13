@@ -1,4 +1,9 @@
-import type { ShiftChanges, ShiftState, ToShift } from '@clutch/protocol';
+import type {
+  ShiftChanges,
+  ShiftState,
+  ShiftTabKey,
+  ToShift,
+} from '@clutch/protocol';
 import { useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
@@ -14,9 +19,7 @@ import {
   type ShiftTabInfo,
 } from '../../widgets/shift-header/ShiftHeader';
 
-type TabKey = 'plan' | 'progress' | 'review' | 'report' | 'changes';
-
-const ALL_TABS: ShiftTabInfo<TabKey>[] = [
+const ALL_TABS: ShiftTabInfo<ShiftTabKey>[] = [
   { key: 'plan', label: '계획', stage: 1 },
   { key: 'progress', label: '진행', stage: 2 },
   { key: 'review', label: '리뷰', stage: 3 },
@@ -25,7 +28,7 @@ const ALL_TABS: ShiftTabInfo<TabKey>[] = [
 ];
 
 /** 올라온 단계만 탭, 변경은 저장소일 때만 */
-const visibleTabs = (state: ShiftState): ShiftTabInfo<TabKey>[] =>
+const visibleTabs = (state: ShiftState): ShiftTabInfo<ShiftTabKey>[] =>
   ALL_TABS.filter(({ key }) => {
     switch (key) {
       case 'plan':
@@ -52,12 +55,20 @@ const sendReady = () => shiftVscode.postMessage({ type: 'shiftReady' });
 /** 세션 하나의 시프트 탭, 읽기 전용 */
 export const ShiftPage = () => {
   const [state, setState] = useState<ShiftState>();
-  const [picked, setPicked] = useState<TabKey>();
+  const [picked, setPicked] = useState<ShiftTabKey>();
   // null은 읽는 중, 변경 탭을 처음 열 때 요청
   const [changes, setChanges] = useState<ShiftChanges | undefined | null>(null);
   const [changesRequested, setChangesRequested] = useState(false);
+  const select = (key: ShiftTabKey) => {
+    setPicked(key);
+    if (key === 'changes' && !changesRequested) {
+      setChangesRequested(true);
+      shiftVscode.postMessage({ type: 'loadChanges' });
+    }
+  };
   useHostMessages<ToShift>((message) => {
     if (message.type === 'shiftState') setState(message.state);
+    else if (message.type === 'shiftShowTab') select(message.tab);
     else setChanges(message.changes);
   }, sendReady);
 
@@ -68,14 +79,6 @@ export const ShiftPage = () => {
     tabs.find((tab) => tab.key === picked)?.key ??
     tabs.find((tab) => tab.stage === reached)?.key ??
     tabs[0]?.key;
-
-  const select = (key: TabKey) => {
-    setPicked(key);
-    if (key === 'changes' && !changesRequested) {
-      setChangesRequested(true);
-      shiftVscode.postMessage({ type: 'loadChanges' });
-    }
-  };
 
   const body = () => {
     switch (current) {
