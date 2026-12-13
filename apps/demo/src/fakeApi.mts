@@ -121,6 +121,20 @@ let gear: GearCard = {
       text: 'PG 서버가 초당 한 번만 받아서 재시도 간격을 1500ms로 늘렸어요 (PR #42)',
     },
     {
+      at: Date.now() - 200_000,
+      role: 'event',
+      text: '계획 검토 · 테이블 메모 v2',
+      event: {
+        key: 'planCheck:s-a:2',
+        target: { kind: 'shift', sessionId: 's-a', tab: 'plan' },
+      },
+    },
+    {
+      at: Date.now() - 199_000,
+      role: 'gear',
+      text: '부딪히는 곳은 안 보여요',
+    },
+    {
       at: Date.now() - 120_000,
       role: 'event',
       text: '맡긴 일 · fix-order-cancel',
@@ -258,7 +272,7 @@ const panel = (message: FromWebview): void => {
       toast(`${message.root} 창으로 이동`);
       return;
     case 'openShift':
-      toast('시프트 탭 열기');
+      toast(message.tab === 'plan' ? '시프트 계획 탭 열기' : '시프트 탭 열기');
       return;
     case 'openServer':
       toast(`브라우저에서 localhost:${message.port} 열기`);
