@@ -86,12 +86,15 @@ try {
   };
 
   await capture(1800);
-  await step(panel, '.chip::-p-text(웹)', 1000);
-  await step(panel, '.chip::-p-text(전체)', 1000);
+  await step(panel, 'button::-p-text(웹)', 1000);
+  await step(panel, 'button::-p-text(전체)', 1000);
   await step(panel, '.banner', 1600);
   await step(panel, '.deck-button::-p-text(dev)', 1600);
   await step(setup, '.deck-button::-p-text(Pull)', 1000);
   await step(setup, '.primary-action', 2600);
+  await step(panel, '.gear-row', 2600);
+  await step(panel, '[aria-label="기록"]', 2000);
+  await step(panel, '[aria-label="닫기"]', 1200);
 } finally {
   await browser.close();
   server.close();

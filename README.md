@@ -36,6 +36,31 @@ macOS와 Windows를 지원합니다. 마켓플레이스에는 올리지 않고 `
   - **대화 속 활동**: Clutch에서 일어난 일이 대화 사이에 작은 가운데 줄로 남고, 누르면 그 자리로 갑니다. 리버스를 열면 `R 리버스 · payment.ts › retryPay`와 이어서 기어 요약(없으면 "이 줄은 기록이 없어요")이 남고 누르면 그 줄의 리버스를 다시 엽니다. 맡긴 일은 `일` 탭, 계획 검토는 의견 한 줄과 함께 그 세션의 시프트 계획 탭, 승인된 계획의 결정이 결정 기록에 쌓이면 "계획 승인 · 테이블 메모 계획 v2, 결정 2개를 지식에 남겼어요"로 `지식` 탭, 닫힌 다녀오신 사이와 소식 알림은 요지 한 줄로 `알림` 탭을 엽니다. 모델은 부르지 않고, 기어가 꺼져 있으면 남지 않습니다. 같은 사건이 연달아 생기면 한 번만 남기고, 여러 창이 함께 보는 사건(계획 검토, 계획 승인, 닫힌 알림)은 대화 파일에 이미 있으면 남기지 않습니다. 대화 맥락에도 `[활동] ...` 한 줄로 들어가 "방금 그거"처럼 물을 수 있습니다.
 - **시프트**: claude 세션이 올린 계획을 세션별 에디터 탭에 읽기 전용으로 보여 줍니다. 계획 모드의 계획(훅이 읽음)과 시프트 도구(`shift_plan`)로 올린 양식이 판마다 쌓이고, 앞 판과 단어 단위로 비교합니다. 진행 탭은 최신 판의 완료 기준과 결정, 기본 브랜치에서 지금까지의 도메인, 테스트 변경 줄 수를 보여 줍니다. 시프트 도구로 올린 리뷰(`shift_review`, 등급 같은 꼬리표는 받은 그대로)와 리포트(`shift_report`)는 리뷰, 리포트 탭에, 기본 브랜치와 갈라진 곳부터 지금까지의 diff는 변경 탭에 보입니다. 올라온 단계만 탭으로 보입니다. 탭은 저절로 열리지 않고, 올라온 세션 카드의 점이나 명령 `Clutch: 시프트 열기`로 엽니다. 훅과 시프트 도구는 패널 ⚙ > Claude 연결에서 하나씩 켜고 끕니다.
 
+## 화면
+
+예시 데이터로 그린 화면입니다(`pnpm smoke` 장면).
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screens/gear-chat.png" alt="기어 대화: 묶인 말풍선, 시각, 날짜 구분선, 활동 줄"><br>기어 대화</td>
+    <td align="center" width="33%"><img src="docs/screens/gear-record.png" alt="기록 부탁하기: 지식과 기억 확인 카드"><br>기록 부탁하기</td>
+    <td align="center" width="33%"><img src="docs/screens/gear-knowledge.png" alt="지식 탭: 결정 기록 목록"><br>지식 (결정 기록)</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screens/panel.png" alt="패널: 프로젝트, 세션 카드, 덱, 서버, MCP"><br>패널</td>
+    <td align="center"><img src="docs/screens/gear-events.png" alt="대화 속 활동 줄"><br>대화 속 활동</td>
+    <td></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screens/shift-plan.png" alt="시프트 계획: 판 비교, 관련 지난 결정, 기어에게 검토 받기"><br>시프트 계획</td>
+    <td align="center" width="33%"><img src="docs/screens/shift-review.png" alt="시프트 리뷰: 차수, 지적, 코드 조각"><br>시프트 리뷰</td>
+    <td align="center" width="33%"><img src="docs/screens/shift-report.png" alt="시프트 리포트: 숫자, 흐름, 계획과 실제"><br>시프트 리포트</td>
+  </tr>
+</table>
+
 ## 설치
 
 [Releases](https://github.com/yuntaengtaeng/clutch/releases/latest)에서 `clutch.vsix`를 받아 설치합니다.
