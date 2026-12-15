@@ -36,6 +36,7 @@ import { loadDeckContext } from '@clutch/core/deck/runDeckButton';
 import { createGitMode } from '@clutch/core/git/gitMode';
 import { MCP_SCRIPT_NAME } from '@clutch/core/claude/claudeLink';
 import { isPullRequest } from '@clutch/core/reverse/lineHistory';
+import { isRegistered } from '@clutch/core/projects/project';
 import { HOOK_SCRIPT_NAME } from '@clutch/core/sessions/hookConfig';
 import { startTerminalNaming } from '@clutch/core/terminals/terminalNaming';
 import type {
@@ -126,6 +127,7 @@ export const activate = (context: vscode.ExtensionContext): void => {
     terminals,
     files,
     isAlive: isProcessAlive,
+    claudeDepth: os.claudeDepth,
     notifyWaiting: () => readPanelSettings(settings).notifyWaiting,
     hasShift: shiftSource.has,
     onUpdate: (views) => {
@@ -192,7 +194,10 @@ export const activate = (context: vscode.ExtensionContext): void => {
     settings,
     files,
     workspace,
-    onChange: () => void projectsDeck.refresh(),
+    onChange: () => {
+      void projectsDeck.refresh();
+      void sessionsSection.postSessions();
+    },
   });
   const panel = createPanelProvider(context.extensionUri);
   const deck = {
@@ -238,7 +243,10 @@ export const activate = (context: vscode.ExtensionContext): void => {
   const sessionsSection = createSessionsSection({
     post: panel.post,
     current: sessions.current,
-    others: sessions.others,
+    others: () =>
+      sessions
+        .others()
+        .filter((session) => isRegistered(projects.load(), session.root)),
     showTerminal: sessions.show,
     openFolder: (path) =>
       vscode.commands.executeCommand(

@@ -104,18 +104,18 @@ export const updateSeen = (
 
 /**
  * 이 창의 터미널에 연결되지 않고 claude가 아직 실행 중인 세션, 다른 창이나 다른 프로젝트
- * pids[0]은 이미 끝난 hook 자신이라 그 위 두 단계(hook을 띄운 셸, claude) 중 하나가 살아 있으면 실행 중
- */
+ * pids[0]은 이미 끝난 hook 자신이라 그 위 claudeDepth 단계(hook을 띄운 셸들, claude) 중 하나가 살아 있으면 실행 중 */
 export const otherSessions = (
   records: readonly SessionRecord[],
   linked: readonly SessionView[],
   isAlive: (pid: number) => boolean,
+  claudeDepth: number,
 ): SessionRecord[] =>
   records
     .filter(
       (record) =>
         !linked.some((view) => view.sessionId === record.sessionId) &&
-        record.pids.slice(1, 3).some(isAlive),
+        record.pids.slice(1, claudeDepth + 1).some(isAlive),
     )
     .sort(
       (a, b) =>

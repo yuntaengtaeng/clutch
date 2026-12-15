@@ -5,6 +5,7 @@ import {
   addProject,
   filterByCategory,
   hasPath,
+  isRegistered,
   parseProjects,
   removeProject,
   updateProject,
@@ -41,6 +42,17 @@ describe('filterByCategory', () => {
 
   it('전체는 모두', () => {
     expect(filterByCategory([app, web], ALL_CATEGORY)).toEqual([app, web]);
+  });
+});
+
+describe('isRegistered', () => {
+  it('Windows 경로와 / 경로를 같은 폴더로', () => {
+    const win = { ...app, path: 'c:\\Users\\me\\clutch' };
+    expect(isRegistered([win], 'C:/Users/me/clutch')).toBe(true);
+  });
+
+  it('등록하지 않은 폴더는 아님', () => {
+    expect(isRegistered([app, web], '/work/other')).toBe(false);
   });
 });
 

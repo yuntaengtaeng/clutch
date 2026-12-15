@@ -1,4 +1,5 @@
 import { isRecord } from '../isRecord';
+import { normalizePath } from '../paths';
 import { stringList } from '../stringList';
 
 export interface Project {
@@ -32,6 +33,15 @@ export const filterByCategory = <T extends { category: string }>(
 
 export const hasPath = (projects: readonly Project[], path: string): boolean =>
   projects.some((project) => project.path === path);
+
+/** 등록한 프로젝트 폴더와 같은 경로인지, 구분자와 대소문자 무시 */
+export const isRegistered = (
+  projects: readonly Project[],
+  root: string,
+): boolean =>
+  projects.some(
+    (project) => normalizePath(project.path) === normalizePath(root),
+  );
 
 export const addProject = (
   projects: readonly Project[],

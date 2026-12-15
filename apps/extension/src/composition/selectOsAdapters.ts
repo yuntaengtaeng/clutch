@@ -37,6 +37,8 @@ export interface OsAdapters {
   mcpStatus: McpStatusSource;
   /** claude CLI 실행 파일과 앞 인자 */
   claude: readonly [string, ...string[]];
+  /** hook에서 claude까지 단계 수, macOS는 sh 하나, Windows는 Git Bash의 fork가 하나 더 */
+  claudeDepth: number;
 }
 
 /** Android Studio가 SDK를 설치하는 기본 위치, ANDROID_HOME이 있으면 우선 */
@@ -68,6 +70,7 @@ export const selectOsAdapters = (): OsAdapters => {
         ],
         mcpStatus: createClaudeMcpList(MAC_CLAUDE),
         claude: MAC_CLAUDE,
+        claudeDepth: 2,
       };
     case 'win32':
       return {
@@ -89,6 +92,7 @@ export const selectOsAdapters = (): OsAdapters => {
         ],
         mcpStatus: createClaudeMcpList(WINDOWS_CLAUDE),
         claude: WINDOWS_CLAUDE,
+        claudeDepth: 3,
       };
     default:
       throw new Error(`Clutch는 ${process.platform}을 지원하지 않음`);

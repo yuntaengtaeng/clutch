@@ -138,8 +138,23 @@ describe('otherSessions', () => {
       ],
       linked,
       (pid) => alive.has(pid),
+      2,
     );
     expect(others.map((item) => item.sessionId)).toEqual(['ask', 'idle']);
+  });
+
+  it('Windows는 claude가 hook 세 단계 위, 그 위 터미널 셸은 제외', () => {
+    const alive = new Set([40, 50]);
+    const others = otherSessions(
+      [
+        record({ sessionId: 'win', pids: [1, 30, 31, 40] }),
+        record({ sessionId: 'shell', pids: [1, 30, 31, 32, 50] }),
+      ],
+      linked,
+      (pid) => alive.has(pid),
+      3,
+    );
+    expect(others.map((item) => item.sessionId)).toEqual(['win']);
   });
 });
 

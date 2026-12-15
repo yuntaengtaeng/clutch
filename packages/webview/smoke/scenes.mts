@@ -1044,7 +1044,7 @@ export const SCENES: Scene[] = [
   {
     name: 'gear-events',
     feature:
-      '대화 속 활동 줄 다섯 종류(리버스, 맡긴 일, 계획 검토, 계획 승인, 다녀오신 사이)가 말풍선과 구분된 가운데 줄로, 리버스 줄은 openReverse(주소, 0부터 줄, 심볼), 계획 검토 줄은 openShift 전송',
+      '대화 속 활동 줄 다섯 종류(리버스, 맡긴 일, 계획 검토, 계획 승인, 다녀오신 사이)가 말풍선과 구분된 왼쪽 줄로, 리버스 줄은 openReverse(주소, 0부터 줄, 심볼), 계획 검토 줄은 openShift 전송',
     page: 'panel',
     width: 360,
     messages: [{ type: 'gear', gear: gearCard({ chat: EVENT_CHAT }) }],

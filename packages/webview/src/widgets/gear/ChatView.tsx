@@ -139,7 +139,7 @@ const EVENT_ICONS: Record<RecordView | 'reverse' | 'shift', string> = {
   notice: 'bell',
 };
 
-/** 대화 사이 가운데 활동 줄, 누르면 그 자리로 */
+/** 대화 사이 활동 줄, 누르면 그 자리로 */
 const EventLine = ({
   entry,
   onOpenView,
@@ -409,7 +409,7 @@ const rowLayout = {
     justifyContent: 'flex-end',
     gap: '2',
   }),
-  event: css({ display: 'flex', justifyContent: 'center' }),
+  event: css({ display: 'flex' }),
 };
 
 /** 새로 생긴 줄만 아래에서 올라오는 등장 */

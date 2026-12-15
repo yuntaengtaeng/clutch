@@ -34,6 +34,8 @@ export interface SessionMonitorDeps {
   terminals: TerminalGateway;
   files: Pick<FileReader, 'readText'>;
   isAlive: (pid: number) => boolean;
+  /** hook에서 claude까지 단계 수 */
+  claudeDepth: number;
   /** 입력 대기 알림 설정 */
   notifyWaiting: () => boolean;
   hasShift: (sessionId: string) => Promise<boolean>;
@@ -101,7 +103,12 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
     ]);
     const previous = new Map(sessions.map((item) => [item.sessionId, item]));
     sessions = linkSessions(records, terminals);
-    const otherRecords = otherSessions(records, sessions, deps.isAlive);
+    const otherRecords = otherSessions(
+      records,
+      sessions,
+      deps.isAlive,
+      deps.claudeDepth,
+    );
     const linkedIds = new Set(sessions.map((view) => view.sessionId));
     const shown = [
       ...records.filter((record) => linkedIds.has(record.sessionId)),
