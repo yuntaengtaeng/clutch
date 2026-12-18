@@ -42,8 +42,6 @@ export interface SessionCard {
   /** 저장소 이름, worktree면 원래 저장소, 저장소가 아니면 폴더 이름 */
   project: string;
   branch?: string;
-  /** 입력 대기 중 사용자가 그 터미널을 아직 안 본 상태 여부, 배너 대상 */
-  needsAnswer: boolean;
   /** 올라온 시프트 항목이 있으면 카드에 점, 누르면 시프트 탭 */
   hasShift: boolean;
 }
@@ -174,7 +172,6 @@ export type FromWebview =
   | { type: 'showTerminal'; terminalId: string }
   /** 다른 창의 세션, 그 폴더가 열린 창으로 이동 */
   | { type: 'openSessionFolder'; root: string }
-  | { type: 'nextWaitingSession' }
   /** tab이 있으면 그 탭으로, 없으면 가장 높은 단 */
   | { type: 'openShift'; sessionId: string; tab?: ShiftTabKey }
   | { type: 'openFile'; path: string }

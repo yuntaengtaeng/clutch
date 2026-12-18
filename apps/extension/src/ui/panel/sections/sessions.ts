@@ -10,7 +10,6 @@ export interface SessionsSectionDeps {
   current: () => MonitoredSession[];
   others: () => OtherSession[];
   showTerminal: (terminalId: string) => void;
-  showNextWaiting: () => void;
   openShift: (sessionId: string, tab?: ShiftTabKey) => void;
   /** 그 폴더가 열린 창으로 이동, 없으면 새 창 */
   openFolder: (path: string) => Thenable<unknown>;
@@ -39,7 +38,6 @@ export const createSessionsSection = (deps: SessionsSectionDeps) => {
           title,
           project,
           branch,
-          needsAnswer,
           hasShift,
         }) => ({
           sessionId,
@@ -49,7 +47,6 @@ export const createSessionsSection = (deps: SessionsSectionDeps) => {
           title,
           project,
           branch,
-          needsAnswer,
           hasShift,
         }),
       ),
@@ -72,7 +69,6 @@ export const createSessionsSection = (deps: SessionsSectionDeps) => {
       openSessionFolder: async ({ root }) => {
         await deps.openFolder(root);
       },
-      nextWaitingSession: () => deps.showNextWaiting(),
       openShift: ({ sessionId, tab }) => deps.openShift(sessionId, tab),
       installHooks: async () => {
         await deps.installHooks();

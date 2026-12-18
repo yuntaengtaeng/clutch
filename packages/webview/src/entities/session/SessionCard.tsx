@@ -32,7 +32,7 @@ const block = cva({
     flex: 'none',
     display: 'grid',
     placeItems: 'center',
-    w: '12',
+    w: '8',
     fontSize: 'md',
   },
   variants: {
@@ -137,7 +137,7 @@ export const SessionCard = ({
           minW: '0',
           justifyContent: 'center',
           minH: '12',
-          py: '2',
+          py: '1',
           px: '3',
         })}
       >

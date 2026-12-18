@@ -374,7 +374,7 @@ export const SCENES: Scene[] = [
   {
     name: 'panel-overview',
     feature:
-      '패널 첫 화면: 답변 필요 배너, 열린 프로젝트 강조, 폴더가 사라진 카드, 세 상태 세션 카드와 프로젝트 (브랜치), 덱 버튼 두 개, MCP 인증 필요 강조',
+      '패널 첫 화면: 입력 대기 세션이 맨 위, 열린 프로젝트 강조, 폴더가 사라진 카드, 세 상태 세션 카드와 프로젝트 (브랜치), 덱 버튼 두 개, MCP 인증 필요 강조',
     page: 'panel',
     width: 360,
     messages: [
@@ -391,7 +391,6 @@ export const SCENES: Scene[] = [
             title: 'API 타입 정리',
             project: 'shop-app',
             branch: 'worktree-api',
-            needsAnswer: true,
           },
           {
             sessionId: 's-c',
@@ -401,7 +400,6 @@ export const SCENES: Scene[] = [
             title: '이미 본 세션',
             project: 'shop-app',
             branch: 'main',
-            needsAnswer: false,
           },
           {
             sessionId: 's-b',
@@ -411,7 +409,6 @@ export const SCENES: Scene[] = [
             title: '결제 화면',
             project: 'shop-app',
             branch: 'worktree-pay',
-            needsAnswer: false,
           },
           {
             sessionId: 's-d',
@@ -420,7 +417,6 @@ export const SCENES: Scene[] = [
             status: 'done',
             title: '메뉴 검색',
             project: 'shop-app',
-            needsAnswer: false,
           },
         ],
         others: OTHERS,
@@ -439,7 +435,7 @@ export const SCENES: Scene[] = [
       { type: 'environment', groups: [] },
     ],
     expect: {
-      visible: ['.banner', '.card.open', '.card.missing', '.mcp-needsAuth'],
+      visible: ['.card.open', '.card.missing', '.mcp-needsAuth'],
       count: {
         '.deck-button': 2,
         // 세 상태 카드, 접힌 다른 프로젝트 그룹 안은 제외
@@ -451,8 +447,7 @@ export const SCENES: Scene[] = [
         '.card.missing': '폴더 사라짐',
         ".session-card[data-status='working']:not(details *)":
           'shop-app (worktree-pay)',
-        // 이미 본 입력 대기 세션은 배너에서 제외되어 2건이 아닌 1건
-        '.banner': 'API 타입 정리 답변 필요',
+        '.session-card:first-child': 'API 타입 정리',
       },
     },
   },
@@ -476,7 +471,6 @@ export const SCENES: Scene[] = [
             reason: 'permission',
             title: '배포 스크립트',
             project: 'shop-app',
-            needsAnswer: true,
           },
           {
             sessionId: 's-q',
@@ -486,7 +480,6 @@ export const SCENES: Scene[] = [
             reason: 'question',
             title: '결제 방식 정하기',
             project: 'shop-app',
-            needsAnswer: true,
           },
           {
             sessionId: 's-w',
@@ -495,7 +488,6 @@ export const SCENES: Scene[] = [
             status: 'waiting',
             title: '이유 모름',
             project: 'shop-app',
-            needsAnswer: false,
           },
           {
             sessionId: 's-f',
@@ -505,7 +497,6 @@ export const SCENES: Scene[] = [
             reason: 'failed',
             title: 'API 정리',
             project: 'shop-app',
-            needsAnswer: false,
           },
         ],
       },
@@ -1305,7 +1296,6 @@ export const SCENES: Scene[] = [
             status: 'working',
             title: '테이블 메모',
             project: 'shop-app',
-            needsAnswer: false,
           },
           {
             sessionId: 's-b',
@@ -1314,7 +1304,6 @@ export const SCENES: Scene[] = [
             status: 'done',
             title: '메뉴 검색',
             project: 'shop-app',
-            needsAnswer: false,
           },
         ],
       },

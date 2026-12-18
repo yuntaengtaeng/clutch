@@ -217,7 +217,6 @@ export const activate = (context: vscode.ExtensionContext): void => {
         vscode.Uri.file(path),
         { forceNewWindow: true },
       ),
-    showNextWaiting: sessions.showNextWaiting,
     openShift: shiftTabs.open,
     hooksInstalled: () => hooksInstalled(claudeSettings),
     installHooks: () =>

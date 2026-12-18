@@ -35,7 +35,6 @@ export const sessions = (): SessionCard[] => [
     title: 'API 타입 정리',
     project: 'api-server',
     branch: 'main',
-    needsAnswer: true,
   },
   {
     sessionId: 's-b',
@@ -45,7 +44,6 @@ export const sessions = (): SessionCard[] => [
     title: '결제 화면 구현',
     project: 'shop-app',
     branch: 'worktree-pay',
-    needsAnswer: false,
   },
   {
     sessionId: 's-c',
@@ -55,7 +53,6 @@ export const sessions = (): SessionCard[] => [
     title: '테스트 보강',
     project: 'admin-web',
     branch: 'main',
-    needsAnswer: false,
   },
 ];
 

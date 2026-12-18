@@ -202,7 +202,7 @@ const settleProposal = (at: number, accepted: boolean): void => {
   sendGear();
 };
 const sendGear = (): void => send({ type: 'gear', gear });
-let sessionList = sessions();
+const sessionList = sessions();
 let serverList = servers();
 
 const sendSessions = (): void =>
@@ -217,11 +217,6 @@ const answer = (terminalId: string): void => {
   const session = sessionList.find((item) => item.terminalId === terminalId);
   if (session === undefined) return;
   toast(`"${session.title}" 터미널로 이동`);
-  // 실제 확장처럼 본 세션은 배너에서 빠지고 상태는 답할 때까지 입력 대기
-  sessionList = sessionList.map((item) =>
-    item.terminalId === terminalId ? { ...item, needsAnswer: false } : item,
-  );
-  later(300, sendSessions);
 };
 
 const panel = (message: FromWebview): void => {
@@ -254,11 +249,6 @@ const panel = (message: FromWebview): void => {
       toast(gitMode ? 'Git 배치로 전환' : '코딩 배치로 돌아가기');
       send({ type: 'state', state: panelState(openId, gitMode) });
       return;
-    case 'nextWaitingSession': {
-      const waiting = sessionList.find((item) => item.status === 'waiting');
-      if (waiting !== undefined) answer(waiting.terminalId);
-      return;
-    }
     case 'showTerminal':
       answer(message.terminalId);
       return;

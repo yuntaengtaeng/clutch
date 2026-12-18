@@ -28,7 +28,6 @@ import { ProjectsSection } from '../../widgets/projects/ProjectsSection';
 import { ServersSection } from '../../widgets/servers/ServersSection';
 import { SessionsSection } from '../../widgets/sessions/SessionsSection';
 import { SettingsView } from '../../widgets/settings/SettingsView';
-import { WaitingBanner } from '../../widgets/waiting-banner/WaitingBanner';
 
 const sendReady = () => vscode.postMessage({ type: 'ready' });
 
@@ -139,11 +138,6 @@ export const PanelPage = () => {
           )
         }
       />
-      {sessions !== undefined && (
-        <WaitingBanner
-          waiting={sessions.list.filter((session) => session.needsAnswer)}
-        />
-      )}
       {settingsOpen && settings !== undefined ? (
         <SettingsView
           settings={settings}
