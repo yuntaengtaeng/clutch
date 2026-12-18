@@ -1,4 +1,4 @@
-import { NO_FOLDER_NAME } from '../deck/fillTemplate';
+import { NO_FOLDER_NAME } from './fillTemplate';
 import type { ManualTerminalNames } from '../ports/ManualTerminalNames';
 import type { SettingsStore } from '../ports/SettingsStore';
 import type { Subscription, TerminalGateway } from '../ports/TerminalGateway';

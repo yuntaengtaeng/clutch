@@ -15,41 +15,35 @@ import {
 import { panelOrder } from '@clutch/core/panel/panelLayout';
 import type {
   ClaudeLinkState,
-  FromSetup,
   FromWebview,
   GearCard,
   PanelSettings,
-  ToSetup,
   ToWebview,
 } from '@clutch/protocol';
 import {
-  deck,
-  deckCards,
   gearDecisions,
   mcpServers,
   otherSessions,
   panelState,
   servers,
   sessions,
-  setupState,
 } from './demoData.mts';
 
 /** 데모 페이지(index.html)와 주고받는 알림 */
 export type DemoNotice =
   | { demo: 'toast'; text: string }
-  | { demo: 'deckSaved'; personal: string[]; project: string[] }
   /** 에디터 hover의 기어에게 기록 누르기 흉내 */
   | { demo: 'recordAt' };
 
 const notify = (notice: DemoNotice): void => parent.postMessage(notice, '*');
 const toast = (text: string): void => notify({ demo: 'toast', text });
-const send = (message: ToWebview | ToSetup): void =>
-  window.postMessage(message, '*');
+const send = (message: ToWebview): void => window.postMessage(message, '*');
 const later = (ms: number, run: () => void): void => {
   setTimeout(run, ms);
 };
 
 let openId = '1';
+let gitMode = false;
 let link: ClaudeLinkState = { hooks: true, mcp: true, allowTools: false };
 let settings: PanelSettings = {
   order: panelOrder(undefined),
@@ -234,7 +228,7 @@ const answer = (terminalId: string): void => {
 const panel = (message: FromWebview): void => {
   switch (message.type) {
     case 'ready':
-      send({ type: 'state', state: panelState(openId) });
+      send({ type: 'state', state: panelState(openId, gitMode) });
       sendSessions();
       send({ type: 'servers', servers: serverList, failed: false });
       send({ type: 'mcp', servers: mcpServers() });
@@ -244,22 +238,23 @@ const panel = (message: FromWebview): void => {
       sendGear();
       return;
     case 'openProject': {
-      const project = panelState(openId).projects.find(
+      const project = panelState(openId, gitMode).projects.find(
         (item) => item.id === message.id,
       );
       openId = message.id;
       toast(`${project?.name ?? ''} 창으로 이동`);
-      send({ type: 'state', state: panelState(openId) });
+      send({ type: 'state', state: panelState(openId, gitMode) });
       return;
     }
-    case 'runDeck': {
-      const card = deckCards().find(
-        (item) =>
-          item.source === message.source && item.index === message.index,
-      );
-      toast(card?.tooltip ?? `${card?.label ?? ''} 실행`);
+    case 'runDeck':
+      if (message.button === 'claude') {
+        toast('새 터미널에서 claude 실행');
+        return;
+      }
+      gitMode = !gitMode;
+      toast(gitMode ? 'Git 배치로 전환' : '코딩 배치로 돌아가기');
+      send({ type: 'state', state: panelState(openId, gitMode) });
       return;
-    }
     case 'nextWaitingSession': {
       const waiting = sessionList.find((item) => item.status === 'waiting');
       if (waiting !== undefined) answer(waiting.terminalId);
@@ -294,12 +289,6 @@ const panel = (message: FromWebview): void => {
       return;
     case 'addProject':
       toast('폴더 선택 창에서 프로젝트 추가');
-      return;
-    case 'moveDeckButton':
-      toast(`덱 버튼 ${message.from + 1}번째를 ${message.to + 1}번째로`);
-      return;
-    case 'addDeckButton':
-      toast('준비된 버튼이나 직접 입력한 명령을 골라 덱에 추가');
       return;
     case 'openFile':
       toast(`${message.path} 열기`);
@@ -412,37 +401,8 @@ const panel = (message: FromWebview): void => {
   }
 };
 
-const setup = (message: FromSetup): void => {
-  switch (message.type) {
-    case 'setupReady':
-      send({ type: 'setupState', state: setupState() });
-      return;
-    case 'saveDeck':
-      deck.personal = message.personal;
-      deck.project = message.project;
-      toast('덱 저장, 사이드바 패널에 바로 반영');
-      notify({
-        demo: 'deckSaved',
-        personal: message.personal,
-        project: message.project,
-      });
-      send({ type: 'setupState', state: setupState() });
-      return;
-    case 'closeSetup':
-      toast('실제 확장에서는 탭을 닫고 사이드바 패널로 이동');
-      return;
-    default: {
-      const unhandled: never = message;
-      return unhandled;
-    }
-  }
-};
-
-const isSetup = location.pathname.endsWith('setup.html');
-
-// 세팅 탭에서 저장한 덱을 사이드바에 반영, 데모 페이지가 전달
 window.addEventListener('message', (event: MessageEvent<DemoNotice>) => {
-  if (!isSetup && event.data.demo === 'recordAt') {
+  if (event.data.demo === 'recordAt') {
     gear = {
       ...gear,
       location: {
@@ -454,19 +414,11 @@ window.addEventListener('message', (event: MessageEvent<DemoNotice>) => {
     sendGear();
     send({ type: 'gearOpenChat' });
   }
-  if (!isSetup && event.data.demo === 'deckSaved') {
-    deck.personal = event.data.personal;
-    deck.project = event.data.project;
-    send({ type: 'state', state: panelState(openId) });
-  }
 });
 
 (window as unknown as { acquireVsCodeApi: () => unknown }).acquireVsCodeApi =
   () => ({
     getState: () => undefined,
     setState: () => {},
-    postMessage: (message: FromWebview | FromSetup) => {
-      if (isSetup) setup(message as FromSetup);
-      else panel(message as FromWebview);
-    },
+    postMessage: panel,
   });

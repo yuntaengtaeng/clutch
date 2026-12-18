@@ -19,10 +19,8 @@ import { createReverseCacheFile } from './adapters/node/reverseCacheFile';
 import { createReverseGit } from './adapters/node/reverseGit';
 import { createGearFiles } from './adapters/node/gearFiles';
 import { createGearRunner } from './adapters/node/gearRunner';
-import { createVscodeChoicePrompt } from './adapters/vscode/VscodeChoicePrompt';
 import { createVscodeLayoutGateway } from './adapters/vscode/VscodeLayoutGateway';
 import { createVscodeManualTerminalNames } from './adapters/vscode/VscodeManualTerminalNames';
-import { createVscodeProjectDeckStore } from './adapters/vscode/VscodeProjectDeckStore';
 import { createVscodeProjectStore } from './adapters/vscode/VscodeProjectStore';
 import {
   createVscodeSettingsStore,
@@ -31,21 +29,14 @@ import {
 import { createVscodeTerminalGateway } from './adapters/vscode/VscodeTerminalGateway';
 import { createVscodeWorkspaceGateway } from './adapters/vscode/VscodeWorkspaceGateway';
 import { selectOsAdapters } from './composition/selectOsAdapters';
-import { createDeckStores } from '@clutch/core/deck/deckStores';
-import { loadDeckContext } from '@clutch/core/deck/runDeckButton';
 import { createGitMode } from '@clutch/core/git/gitMode';
 import { MCP_SCRIPT_NAME } from '@clutch/core/claude/claudeLink';
 import { isPullRequest } from '@clutch/core/reverse/lineHistory';
 import { isRegistered } from '@clutch/core/projects/project';
 import { HOOK_SCRIPT_NAME } from '@clutch/core/sessions/hookConfig';
 import { startTerminalNaming } from '@clutch/core/terminals/terminalNaming';
-import type {
-  DeckMenuContext,
-  ProjectMenuContext,
-  SessionMenuContext,
-} from '@clutch/protocol';
+import type { ProjectMenuContext, SessionMenuContext } from '@clutch/protocol';
 import { createClaudeLink } from './ui/claude/claudeLink';
-import { createDeckSetupPage } from './ui/panel/deckSetupPage';
 import { createPanelProvider } from './ui/panel/PanelProvider';
 import { createProjectActions } from './ui/panel/projectActions';
 import { createClaudeLinkSection } from './ui/panel/sections/claudeLink';
@@ -78,8 +69,6 @@ import {
   closeSessionTerminal,
   renameTerminalByPrompt,
 } from './ui/terminalActions';
-
-const DECK_SETUP_DONE_KEY = 'clutch.deckSetupDone';
 
 export const activate = (context: vscode.ExtensionContext): void => {
   const os = selectOsAdapters();
@@ -200,45 +189,19 @@ export const activate = (context: vscode.ExtensionContext): void => {
     },
   });
   const panel = createPanelProvider(context.extensionUri);
-  const deck = {
-    workspace,
-    terminals,
-    apps: os.apps,
-    shell: os.shell,
-    devices: {
-      catalogs: os.devices,
-      prompt: createVscodeChoicePrompt(),
-      files,
-      settings,
-    },
-  };
-  const loadContext = () => loadDeckContext({ workspace, files });
-  const refreshDecks = () => {
-    void projectsDeck.refresh();
-    void setupPage.refresh();
-  };
-  const projectDecks = createVscodeProjectDeckStore(context.globalState);
-  const stores = createDeckStores({ settings, projectDecks, workspace });
+  const gitMode = createGitMode(
+    createVscodeLayoutGateway(SHOW_CLUTCH_PANEL),
+    () => void projectsDeck.refresh(),
+  );
   const projectsDeck = createProjectsDeckSection({
     post: panel.post,
     settings,
     files,
     projects,
-    deck,
-    loadContext,
-    stores,
-    gitModeActive: () => gitMode.isActive(),
-  });
-  const setupPage = createDeckSetupPage({
-    extensionUri: context.extensionUri,
-    stores,
-    loadContext,
-    settings,
-    firstRunDone: {
-      read: () => context.globalState.get(DECK_SETUP_DONE_KEY, false),
-      mark: () => context.globalState.update(DECK_SETUP_DONE_KEY, true),
-    },
-    showPanel: () => vscode.commands.executeCommand(SHOW_CLUTCH_PANEL),
+    workspace,
+    terminals,
+    shell: os.shell,
+    gitMode,
   });
   const sessionsSection = createSessionsSection({
     post: panel.post,
@@ -306,11 +269,6 @@ export const activate = (context: vscode.ExtensionContext): void => {
     createOpenFileSection(workspace),
   ]);
 
-  const gitMode = createGitMode(
-    createVscodeLayoutGateway(SHOW_CLUTCH_PANEL),
-    () => void projectsDeck.refresh(),
-  );
-
   const projectCommand =
     (action: (id: string) => Promise<void>) => (menu: ProjectMenuContext) =>
       action(menu.projectId);
@@ -369,16 +327,6 @@ export const activate = (context: vscode.ExtensionContext): void => {
         await gearSection.openChat();
       },
     ),
-    vscode.commands.registerCommand(
-      COMMANDS.deckRemove,
-      (menu: DeckMenuContext) => projectsDeck.removeButton(menu),
-    ),
-    vscode.commands.registerCommand(COMMANDS.deckSetup, () =>
-      setupPage.open({ firstRun: false }),
-    ),
-    vscode.workspace.onDidGrantWorkspaceTrust(
-      () => void projectsDeck.refresh(),
-    ),
     vscode.commands.registerCommand(COMMANDS.renameTerminal, () =>
       renameTerminalByPrompt({ terminals, manual: manualTerminalNames }),
     ),
@@ -400,11 +348,9 @@ export const activate = (context: vscode.ExtensionContext): void => {
       COMMANDS.projectRemove,
       projectCommand(projects.remove),
     ),
-    // 사이드바와 세팅 탭이 서로의 덱 변경을 반영
-    projectDecks.onDidChange(refreshDecks),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (!event.affectsConfiguration(SETTINGS_SECTION)) return;
-      refreshDecks();
+      void projectsDeck.refresh();
       reverse.refreshLenses();
       void settingsSection.postSettings();
       void gearSection.postGear();
@@ -420,7 +366,6 @@ export const activate = (context: vscode.ExtensionContext): void => {
     if (await hooksInstalled(claudeSettings)) await syncHookScript(hookDeps);
   })();
   void claudeLink.syncIfRegistered();
-  setupPage.openIfFirstRun();
   void sessionSource.pruneStale();
   void sessions.refresh();
   void gear.load();

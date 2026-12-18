@@ -2,8 +2,6 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { deckCatalog } from '@clutch/core/deck/catalog';
-import { actionKey, parseDeck } from '@clutch/core/deck/deckButton';
 import { SETTING_KEYS } from '@clutch/core/ports/SettingsStore';
 import { COMMANDS } from '../src/ui/commands';
 import { PANEL_VIEW_ID, SHOW_CLUTCH_PANEL } from '../src/ui/viewIds';
@@ -28,28 +26,6 @@ describe('package.json', () => {
     expect(SETTING_KEYS.map((key) => `clutch.${key}`).sort()).toEqual(
       Object.keys(contributes.configuration.properties).sort(),
     );
-  });
-
-  it('기본 덱 버튼이 카탈로그 정의와 같음', () => {
-    const catalog = new Map(
-      deckCatalog([]).map(({ button }) => [actionKey(button), button]),
-    );
-    const defaults = parseDeck(
-      contributes.configuration.properties['clutch.deck']?.default,
-    );
-    expect(defaults.length).toBeGreaterThan(0);
-    for (const button of defaults) {
-      expect(button).toEqual(catalog.get(actionKey(button)));
-    }
-  });
-
-  it('카탈로그의 Clutch 명령은 등록된 명령', () => {
-    const commands: string[] = Object.values(COMMANDS);
-    for (const { button } of deckCatalog([])) {
-      if (button.type === 'command' && button.command.startsWith('clutch.')) {
-        expect(commands).toContain(button.command);
-      }
-    }
   });
 
   it('웹뷰 view ID와 패널 열기 명령이 contributes와 같음', () => {

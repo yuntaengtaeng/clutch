@@ -20,20 +20,8 @@ export interface ProjectCard {
   missing: boolean;
 }
 
-/** personal: 사용자 설정의 개인 덱, project: 열린 폴더의 프로젝트 덱 */
-export type DeckSource = 'personal' | 'project';
-
-export interface DeckCard {
-  source: DeckSource;
-  /** 그 덱 안의 위치 */
-  index: number;
-  label: string;
-  hint?: string;
-  icon?: string;
-  disabledReason?: string;
-  /** 마우스를 올리면 보이는 실제 실행 내용 */
-  tooltip?: string;
-}
+/** 덱의 고정 버튼 */
+export type DeckButtonId = 'claude' | 'gitMode';
 
 export interface ServerCard {
   port: number;
@@ -82,9 +70,8 @@ export interface EnvGroupCard {
 export interface PanelState {
   categories: string[];
   projects: ProjectCard[];
-  deck: DeckCard[];
-  /** 프로젝트 덱 구분선에 쓸 열린 폴더 이름 */
-  folderName?: string;
+  /** Git 모드 중에는 덱의 Git 모드 버튼이 돌아가기 */
+  gitMode: boolean;
 }
 
 /** 패널 안 설정 화면에서 고치는 값 */
@@ -146,13 +133,6 @@ export interface ProjectMenuContext {
   preventDefaultContextMenuItems: true;
 }
 
-export interface DeckMenuContext {
-  webviewSection: 'deck';
-  source: DeckSource;
-  index: number;
-  preventDefaultContextMenuItems: true;
-}
-
 export interface SessionMenuContext {
   webviewSection: 'session';
   terminalId: string;
@@ -183,10 +163,7 @@ export type FromWebview =
   | { type: 'ready' }
   | { type: 'addProject' }
   | { type: 'openProject'; id: string; newWindow: boolean }
-  | { type: 'runDeck'; source: DeckSource; index: number }
-  | { type: 'addDeckButton' }
-  /** 같은 덱 안에서 from 자리 버튼을 to 자리로 */
-  | { type: 'moveDeckButton'; source: DeckSource; from: number; to: number }
+  | { type: 'runDeck'; button: DeckButtonId }
   | { type: 'openServer'; port: number }
   | { type: 'killServer'; server: ServerCard }
   | { type: 'showTerminal'; terminalId: string }
@@ -218,33 +195,6 @@ export type FromWebview =
   | { type: 'gearSeen' }
   | { type: 'gearAddMemory'; text: string }
   | { type: 'gearRemoveMemory'; index: number };
-
-/** 덱 세팅하기 페이지(에디터 탭)의 토글 카드 */
-export interface SetupCard {
-  key: string;
-  label: string;
-  hint?: string;
-  icon?: string;
-  /** 지금 덱에 있음, 바뀐 개수 비교 기준 */
-  inDeck: boolean;
-  /** 처음 골라진 상태 */
-  selected: boolean;
-}
-
-export interface SetupState {
-  /** 처음 설치 후 자동으로 연 경우 */
-  firstRun: boolean;
-  personal: { title: string; items: SetupCard[] }[];
-  /** 고를 스크립트가 없으면 이유 안내 */
-  project: { folderName: string; scripts: SetupCard[] } | { notice: string };
-}
-
-export type ToSetup = { type: 'setupState'; state: SetupState };
-
-export type FromSetup =
-  | { type: 'setupReady' }
-  | { type: 'saveDeck'; personal: string[]; project: string[] }
-  | { type: 'closeSetup' };
 
 /** 세션별 시프트 탭, 올라온 그대로 보여 주는 읽기 전용 화면 */
 export interface ShiftState extends Omit<ShiftSnapshot, 'cwd'> {

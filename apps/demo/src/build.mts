@@ -39,17 +39,15 @@ await esbuild.build({
   platform: 'browser',
 });
 
-for (const page of ['panel', 'setup']) {
-  const html = webviewHtml({
-    cspSource: "'self'",
-    nonce: NONCE,
-    cssHref: `webview/${manifest['panel.css']}`,
-    scriptSrc: `webview/${manifest[`${page}.js`]}`,
-  }).replace(
-    '<script nonce=',
-    `<script nonce="${NONCE}" src="fake-api.js"></script>\n  <script nonce=`,
-  );
-  writeFileSync(path.join(OUT, `${page}.html`), html);
-}
+const html = webviewHtml({
+  cspSource: "'self'",
+  nonce: NONCE,
+  cssHref: `webview/${manifest['panel.css']}`,
+  scriptSrc: `webview/${manifest['panel.js']}`,
+}).replace(
+  '<script nonce=',
+  `<script nonce="${NONCE}" src="fake-api.js"></script>\n  <script nonce=`,
+);
+writeFileSync(path.join(OUT, 'panel.html'), html);
 copyFileSync('src/index.html', path.join(OUT, 'index.html'));
 console.log(`데모: ${path.resolve(OUT, 'index.html')}`);

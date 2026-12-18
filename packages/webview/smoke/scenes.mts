@@ -1,29 +1,26 @@
 import type {
-  FromSetup,
   FromShift,
   FromWebview,
   GearCard,
   OtherSessionCard,
   PanelSettings,
   PanelState,
-  SetupState,
   ShiftState,
-  ToSetup,
   ToShift,
   ToWebview,
 } from '@clutch/protocol';
 
 /** 웹뷰가 보낸 메시지, 준비 신호는 제외하고 기록 */
-export type Posted = FromWebview | FromSetup | FromShift;
+export type Posted = FromWebview | FromShift;
 
 export interface Scene {
   name: string;
   /** VERIFY.md 기능 지도의 한 줄 */
   feature: string;
-  page: 'panel' | 'setup' | 'shift';
+  page: 'panel' | 'shift';
   width: number;
   /** 웹뷰가 준비되면 확장이 보내는 메시지 */
-  messages: ToWebview[] | ToSetup[] | ToShift[];
+  messages: ToWebview[] | ToShift[];
   /** 차례로 클릭할 puppeteer 선택자, type이면 그 요소에 글자 입력, press면 포커스된 요소에 키 입력('Shift+Enter') */
   clicks?: (string | { type: string; text: string } | { press: string })[];
   /** 클릭 뒤 차례로 끌어 놓을 [잡을 요소, 놓을 요소] */
@@ -52,84 +49,7 @@ const PANEL_STATE: PanelState = {
     },
     { id: '3', name: 'old-blog', category: '웹', isOpen: false, missing: true },
   ],
-  deck: [
-    {
-      source: 'personal',
-      index: 0,
-      label: 'Claude',
-      hint: '새 세션',
-      icon: 'sparkle',
-    },
-    {
-      source: 'personal',
-      index: 1,
-      label: 'Git 모드',
-      hint: '변경 사항 보기',
-      icon: 'git-branch',
-    },
-    {
-      source: 'project',
-      index: 0,
-      label: 'dev',
-      hint: 'package.json 스크립트',
-      icon: 'play',
-      tooltip: 'pnpm run dev → vite',
-    },
-    {
-      source: 'project',
-      index: 1,
-      label: 'storybook',
-      hint: 'package.json 스크립트',
-      icon: 'play',
-      disabledReason: '이 프로젝트 package.json에 storybook 스크립트 없음',
-    },
-  ],
-  folderName: 'shop-app',
-};
-
-const SETUP_STATE: SetupState = {
-  firstRun: false,
-  personal: [
-    {
-      title: 'Agent',
-      items: [
-        {
-          key: 'terminal:claude',
-          label: 'Claude',
-          hint: '새 세션',
-          icon: 'sparkle',
-          inDeck: true,
-          selected: true,
-        },
-      ],
-    },
-    {
-      title: 'Git',
-      items: [
-        {
-          key: 'command:git.pull',
-          label: 'Pull',
-          hint: '원격 변경 가져오기',
-          icon: 'repo-pull',
-          inDeck: false,
-          selected: false,
-        },
-      ],
-    },
-  ],
-  project: {
-    folderName: 'shop-app',
-    scripts: [
-      {
-        key: 'script:dev',
-        label: 'dev',
-        hint: 'vite',
-        icon: 'play',
-        inDeck: true,
-        selected: true,
-      },
-    ],
-  },
+  gitMode: false,
 };
 
 const OTHERS: OtherSessionCard[] = [
@@ -454,7 +374,7 @@ export const SCENES: Scene[] = [
   {
     name: 'panel-overview',
     feature:
-      '패널 첫 화면: 답변 필요 배너, 열린 프로젝트 강조, 폴더가 사라진 카드, 세 상태 세션 카드와 프로젝트 (브랜치), 개인 덱과 프로젝트 덱 구분선, MCP 인증 필요 강조',
+      '패널 첫 화면: 답변 필요 배너, 열린 프로젝트 강조, 폴더가 사라진 카드, 세 상태 세션 카드와 프로젝트 (브랜치), 덱 버튼 두 개, MCP 인증 필요 강조',
     page: 'panel',
     width: 360,
     messages: [
@@ -519,23 +439,15 @@ export const SCENES: Scene[] = [
       { type: 'environment', groups: [] },
     ],
     expect: {
-      visible: [
-        '.banner',
-        '.card.open',
-        '.card.missing',
-        '.deck-divider',
-        '.mcp-needsAuth',
-      ],
+      visible: ['.banner', '.card.open', '.card.missing', '.mcp-needsAuth'],
       count: {
-        '.deck-button': 4,
-        ".deck-button[aria-disabled='true']": 1,
+        '.deck-button': 2,
         // 세 상태 카드, 접힌 다른 프로젝트 그룹 안은 제외
         ".session-card[data-status='waiting']:not(details *)": 2,
         ".session-card[data-status='working']:not(details *)": 1,
         ".session-card[data-status='done']:not(details *)": 1,
       },
       text: {
-        '.deck-divider': 'shop-app 프로젝트',
         '.card.missing': '폴더 사라짐',
         ".session-card[data-status='working']:not(details *)":
           'shop-app (worktree-pay)',
@@ -630,20 +542,6 @@ export const SCENES: Scene[] = [
           },
         },
       ],
-    },
-  },
-  {
-    name: 'deck-reorder',
-    feature:
-      '덱 버튼을 끌어 같은 덱 안 다른 버튼 위에 놓으면 moveDeckButton 전송, 끈 버튼은 실행하지 않음',
-    page: 'panel',
-    width: 360,
-    messages: [{ type: 'state', state: PANEL_STATE }],
-    drags: [
-      ['.deck-button::-p-text(Git 모드)', '.deck-button::-p-text(Claude)'],
-    ],
-    expect: {
-      posted: [{ type: 'moveDeckButton', source: 'personal', from: 1, to: 0 }],
     },
   },
   {
@@ -1252,15 +1150,31 @@ export const SCENES: Scene[] = [
   },
   {
     name: 'deck-run',
-    feature: '덱 버튼 클릭은 runDeck 전송, 비활성 버튼은 전송하지 않음',
+    feature: '덱의 Claude, Git 모드 버튼 클릭은 각 버튼으로 runDeck 전송',
     page: 'panel',
     width: 360,
     messages: [{ type: 'state', state: PANEL_STATE }],
     clicks: [
-      ".deck-button:not([aria-disabled='true'])",
-      ".deck-button[aria-disabled='true']",
+      '.deck-button::-p-text(Claude)',
+      '.deck-button::-p-text(Git 모드)',
     ],
-    expect: { posted: [{ type: 'runDeck', source: 'personal', index: 0 }] },
+    expect: {
+      posted: [
+        { type: 'runDeck', button: 'claude' },
+        { type: 'runDeck', button: 'gitMode' },
+      ],
+    },
+  },
+  {
+    name: 'deck-git-mode',
+    feature: 'Git 모드 중에는 Git 모드 버튼이 돌아가기로 바뀜',
+    page: 'panel',
+    width: 360,
+    messages: [{ type: 'state', state: { ...PANEL_STATE, gitMode: true } }],
+    expect: {
+      count: { '.deck-button': 2 },
+      text: { '.deck-button:nth-child(2)': '돌아가기' },
+    },
   },
   {
     name: 'hooks-guide',
@@ -1307,25 +1221,6 @@ export const SCENES: Scene[] = [
     clicks: ['summary::-p-text(커넥터)'],
     reload: true,
     expect: { count: { 'details[open]': 0 } },
-  },
-  {
-    name: 'setup-save',
-    feature:
-      '덱 세팅하기: 카드를 켜면 바뀐 개수 표시, 저장은 고른 키로 saveDeck 전송',
-    page: 'setup',
-    width: 1000,
-    messages: [{ type: 'setupState', state: SETUP_STATE }],
-    clicks: ['.deck-button::-p-text(Pull)', '.primary-action'],
-    expect: {
-      text: { '.setup-summary': '개인 2 · 프로젝트 1 · 1개 추가' },
-      posted: [
-        {
-          type: 'saveDeck',
-          personal: ['terminal:claude', 'command:git.pull'],
-          project: ['script:dev'],
-        },
-      ],
-    },
   },
   {
     name: 'session-shift-dot',

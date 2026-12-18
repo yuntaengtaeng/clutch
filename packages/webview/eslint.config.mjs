@@ -69,7 +69,7 @@ export default defineConfig(
     },
   },
   {
-    // 메시지 타입을 나눈 vscode, setupVscode를 거치도록 원본 API는 한 곳에서만
+    // 메시지 타입을 나눈 vscode, shiftVscode를 거치도록 원본 API는 한 곳에서만
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/shared/api/host.ts'],
     rules: {
@@ -80,7 +80,7 @@ export default defineConfig(
         {
           selector: "Identifier[name='acquireVsCodeApi']",
           message:
-            'acquireVsCodeApi 대신 shared/api/host.ts의 vscode(사이드바)나 setupVscode(세팅 탭) 사용',
+            'acquireVsCodeApi 대신 shared/api/host.ts의 vscode(사이드바)나 shiftVscode(시프트 탭) 사용',
         },
       ],
     },

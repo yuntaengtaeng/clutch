@@ -32,12 +32,7 @@ const webviewManifest = {
 rmSync(WEBVIEW_DIR, { recursive: true, force: true });
 
 const context = await esbuild.context({
-  entryPoints: [
-    'src/app/panel.tsx',
-    'src/app/setup.tsx',
-    'src/app/shift.tsx',
-    'src/app/panel.css',
-  ],
+  entryPoints: ['src/app/panel.tsx', 'src/app/shift.tsx', 'src/app/panel.css'],
   jsx: 'automatic',
   define: {
     'process.env.NODE_ENV': JSON.stringify(

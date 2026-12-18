@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { TerminalRef } from '../src/ports/TerminalGateway';
+import { fillTemplate } from '../src/terminals/fillTemplate';
 import { autoNameFor, parseNameRules } from '../src/terminals/nameRules';
 import {
   renameManually,
@@ -11,6 +12,14 @@ const rules = parseNameRules([
   { match: 'yarn start|expo start', name: 'metro' },
   { match: '^pnpm dev', name: 'dev · ${folder}' },
 ]);
+
+describe('fillTemplate', () => {
+  it('알려진 key만 바꿈', () => {
+    expect(fillTemplate('claude · ${folder} ${x}', { folder: 'rn' })).toBe(
+      'claude · rn ${x}',
+    );
+  });
+});
 
 describe('parseNameRules', () => {
   it('정규식이 잘못되거나 값이 빠진 규칙은 제외', () => {

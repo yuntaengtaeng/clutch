@@ -118,7 +118,7 @@ export const PanelPage = () => {
         hooksInstalled={sessions.hooksInstalled}
       />
     ),
-    deck: state !== undefined && <DeckSection state={state} />,
+    deck: state !== undefined && <DeckSection gitMode={state.gitMode} />,
     servers: <ServersSection servers={servers.list} failed={servers.failed} />,
     mcp: <McpSection servers={mcp} />,
     environment: <EnvironmentSection groups={environment} />,

@@ -6,13 +6,13 @@ Claude Code로 일할 때 필요한 것을 VS Code 패널 하나에 모은 개�
 
 macOS와 Windows를 지원합니다. 마켓플레이스에는 올리지 않고 `.vsix`로 설치합니다.
 
-<img src="docs/demo.gif" alt="Clutch 패널과 덱 세팅하기 데모 (예시 데이터)">
+<img src="docs/demo.gif" alt="Clutch 패널 데모 (예시 데이터)">
 
 [데모 페이지](https://yuntaengtaeng.github.io/clutch/)에서 예시 데이터로 직접 눌러 볼 수 있습니다.
 
 ## 기능
 
-- **패널**: 프로젝트 전환, Claude 세션 상태, 자주 쓰는 명령 버튼(덱), 떠 있는 개발 서버, MCP 연결 상태
+- **패널**: 프로젝트 전환, Claude 세션 상태, 새 Claude 세션과 Git 모드 버튼(덱), 떠 있는 개발 서버, MCP 연결 상태
 - **리버스**: 코드가 왜 이렇게 됐는지 줄 아래에 펼쳐 보여 줌 (`Ctrl+Alt+R`)
 - **시프트**: Claude 세션의 계획, 리뷰, 리포트를 탭으로 봄
 - **기어**: 계획 검토, Slack과 메일 소식 챙기기, 결정 기록 남기기를 돕는 조력자

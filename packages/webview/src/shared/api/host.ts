@@ -1,4 +1,4 @@
-import type { FromSetup, FromShift, FromWebview } from '@clutch/protocol';
+import type { FromShift, FromWebview } from '@clutch/protocol';
 import { useEffect, useEffectEvent } from 'react';
 
 interface WebviewState {
@@ -13,9 +13,7 @@ interface VsCodeApi<Message> {
   setState: (state: WebviewState) => void;
 }
 
-declare const acquireVsCodeApi: () => VsCodeApi<
-  FromWebview | FromSetup | FromShift
->;
+declare const acquireVsCodeApi: () => VsCodeApi<FromWebview | FromShift>;
 
 /** acquireVsCodeApi는 한 번만 호출 가능해 모든 모듈이 이 값을 공유 */
 const api = acquireVsCodeApi();
@@ -26,9 +24,6 @@ export const updateState = (patch: WebviewState): void =>
 
 /** 사이드바 패널 웹뷰, 패널 메시지만 전송 가능 */
 export const vscode: VsCodeApi<FromWebview> = api;
-
-/** 덱 세팅하기 탭 웹뷰, 세팅 메시지만 전송 가능 */
-export const setupVscode: Pick<VsCodeApi<FromSetup>, 'postMessage'> = api;
 
 /** 시프트 탭 웹뷰, 시프트 메시지만 전송 가능 */
 export const shiftVscode: Pick<VsCodeApi<FromShift>, 'postMessage'> = api;

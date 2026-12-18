@@ -73,7 +73,6 @@ try {
     return found;
   };
   const panel = frameOf('panel.html');
-  const setup = frameOf('setup.html');
   const capture = async (delay: number): Promise<void> => {
     // 프레임 안 요소를 클릭하면 바깥 페이지도 스크롤되어 위치 고정
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -89,9 +88,8 @@ try {
   await step(panel, 'button::-p-text(웹)', 1000);
   await step(panel, 'button::-p-text(전체)', 1000);
   await step(panel, '.banner', 1600);
-  await step(panel, '.deck-button::-p-text(dev)', 1600);
-  await step(setup, '.deck-button::-p-text(Pull)', 1000);
-  await step(setup, '.primary-action', 2600);
+  await step(panel, '.deck-button::-p-text(Git 모드)', 1600);
+  await step(panel, '.deck-button::-p-text(돌아가기)', 1200);
   await step(panel, '.gear-row', 2600);
   await step(panel, '[aria-label="기록"]', 2000);
   await step(panel, '[aria-label="닫기"]', 1200);

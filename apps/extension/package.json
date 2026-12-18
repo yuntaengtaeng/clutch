@@ -92,16 +92,6 @@
         "category": "Clutch"
       },
       {
-        "command": "clutch.deck.remove",
-        "title": "덱에서 제거",
-        "category": "Clutch"
-      },
-      {
-        "command": "clutch.deck.setup",
-        "title": "덱 세팅하기",
-        "category": "Clutch"
-      },
-      {
         "command": "clutch.shift.open",
         "title": "시프트 열기",
         "category": "Clutch"
@@ -180,10 +170,6 @@
         {
           "command": "clutch.session.close",
           "when": "webviewId == 'clutch.panel' && webviewSection == 'session'"
-        },
-        {
-          "command": "clutch.deck.remove",
-          "when": "webviewId == 'clutch.panel' && webviewSection == 'deck'"
         }
       ],
       "commandPalette": [
@@ -205,10 +191,6 @@
         },
         {
           "command": "clutch.session.close",
-          "when": "false"
-        },
-        {
-          "command": "clutch.deck.remove",
           "when": "false"
         },
         {
@@ -235,134 +217,6 @@
             "서버"
           ],
           "description": "프로젝트 카테고리 칩 목록"
-        },
-        "clutch.deck": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": [
-              "label",
-              "type"
-            ],
-            "properties": {
-              "label": {
-                "type": "string",
-                "description": "버튼 이름"
-              },
-              "hint": {
-                "type": "string",
-                "description": "버튼 아래 보조 설명"
-              },
-              "icon": {
-                "type": "string",
-                "description": "버튼 아이콘. VS Code codicon 이름 (예: terminal, sparkle, device-mobile, git-branch). 목록: https://microsoft.github.io/vscode-codicons/dist/codicon.html"
-              },
-              "type": {
-                "enum": [
-                  "terminal",
-                  "command",
-                  "open",
-                  "device",
-                  "script"
-                ]
-              },
-              "run": {
-                "type": "string",
-                "description": "terminal: 새 터미널에서 실행할 명령"
-              },
-              "terminalName": {
-                "type": "string",
-                "description": "terminal: 터미널 이름. ${folder}는 열린 폴더 이름. 비우면 셸이나 프로그램이 정한 제목 사용 (claude는 세션 제목을 직접 붙이므로 비워 둠)"
-              },
-              "command": {
-                "type": "string",
-                "description": "command: 실행할 VS Code 명령 ID"
-              },
-              "args": {
-                "type": "array",
-                "description": "command: 명령 인자"
-              },
-              "path": {
-                "type": "string",
-                "description": "open: 에디터로 열 파일. 상대 경로는 열린 폴더 기준"
-              },
-              "app": {
-                "type": "string",
-                "description": "open: 실행할 외부 앱. macOS는 open -a, Windows는 start에 넘김"
-              },
-              "platform": {
-                "enum": [
-                  "ios",
-                  "android"
-                ],
-                "description": "device: 대상 플랫폼"
-              },
-              "script": {
-                "type": "string",
-                "description": "script: 열린 프로젝트 package.json에서 실행할 스크립트 이름. lockfile에 맞는 패키지 매니저로 실행"
-              }
-            }
-          },
-          "default": [
-            {
-              "label": "Claude",
-              "hint": "새 세션",
-              "icon": "sparkle",
-              "type": "terminal",
-              "run": "claude"
-            },
-            {
-              "label": "Git 모드",
-              "hint": "변경 사항 보기",
-              "icon": "git-branch",
-              "type": "command",
-              "command": "clutch.toggleGitMode"
-            },
-            {
-              "label": "iOS 실행",
-              "hint": "시뮬레이터 선택",
-              "icon": "device-mobile",
-              "type": "device",
-              "platform": "ios"
-            },
-            {
-              "label": "Android 실행",
-              "hint": "에뮬레이터 선택",
-              "icon": "device-mobile",
-              "type": "device",
-              "platform": "android"
-            }
-          ],
-          "description": "덱 버튼 목록"
-        },
-        "clutch.devices": {
-          "type": "object",
-          "properties": {
-            "ios": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string"
-              },
-              "description": "종류 이름과 시뮬레이터 이름. 예: { \"iPhone\": \"iPhone 16 Pro\", \"iPad\": \"iPad Air 11-inch (M2)\" }"
-            },
-            "android": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string"
-              },
-              "description": "종류 이름과 AVD 이름. 예: { \"폰\": \"Pixel_8\", \"태블릿\": \"Pixel_Tablet\" }"
-            },
-            "iosCommand": {
-              "type": "string",
-              "description": "기기 부팅 뒤 실행할 명령. ${device}는 고른 기기 이름. 비우면 package.json의 ios 스크립트 중에서 고름"
-            },
-            "androidCommand": {
-              "type": "string",
-              "description": "기기 부팅 뒤 실행할 명령. ${device}는 고른 기기 이름. 비우면 package.json의 android 스크립트 중에서 고름"
-            }
-          },
-          "default": {},
-          "description": "덱의 기기 실행 버튼 설정. 지정한 종류가 기기 선택 목록 맨 위에 나옴"
         },
         "clutch.terminalNames": {
           "type": "array",

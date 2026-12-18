@@ -1,8 +1,6 @@
 /** package.json contributes.configuration의 clutch. 뒤 이름 */
 export const SETTING_KEYS = [
   'categories',
-  'deck',
-  'devices',
   'terminalNames',
   'ports.ignore',
   'panel.order',

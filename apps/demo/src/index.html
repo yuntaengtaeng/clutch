@@ -76,12 +76,6 @@
       .panel iframe {
         width: 360px;
       }
-      .setup {
-        flex: 1;
-      }
-      .setup iframe {
-        width: 100%;
-      }
       #toast {
         position: fixed;
         left: 50%;
@@ -127,10 +121,6 @@
         </figcaption>
         <iframe id="panel" src="panel.html" title="Clutch 패널"></iframe>
       </figure>
-      <figure class="setup">
-        <figcaption>덱 세팅하기 (에디터 탭)</figcaption>
-        <iframe id="setup" src="setup.html" title="덱 세팅하기"></iframe>
-      </figure>
     </main>
     <div id="toast" role="status"></div>
     <script>
@@ -146,9 +136,6 @@
           toast.classList.add('show');
           clearTimeout(hide);
           hide = setTimeout(() => toast.classList.remove('show'), 2400);
-        }
-        if (event.data?.demo === 'deckSaved') {
-          panel.contentWindow.postMessage(event.data, '*');
         }
       });
     </script>

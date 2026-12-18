@@ -10,8 +10,6 @@ export const COMMANDS = {
   installClaudeHooks: 'clutch.installClaudeHooks',
   nextWaitingSession: 'clutch.nextWaitingSession',
   sessionClose: 'clutch.session.close',
-  deckRemove: 'clutch.deck.remove',
-  deckSetup: 'clutch.deck.setup',
   shiftOpen: 'clutch.shift.open',
   reverseAsk: 'clutch.reverse.ask',
   reverseClose: 'clutch.reverse.close',

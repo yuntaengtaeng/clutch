@@ -1,4 +1,4 @@
-import { fillTemplate } from '../deck/fillTemplate';
+import { fillTemplate } from './fillTemplate';
 import { isRecord } from '../isRecord';
 
 export interface NameRule {
