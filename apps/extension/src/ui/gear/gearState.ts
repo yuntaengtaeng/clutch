@@ -27,10 +27,7 @@ import type { SessionView } from '@clutch/core/sessions/session';
 import { readPanelSettings } from '../panel/sections/settings';
 
 /** 기어가 보는 이 창의 세션 */
-export type GearSession = Pick<
-  SessionView,
-  'sessionId' | 'title' | 'status' | 'reason'
->;
+export type GearSession = Pick<SessionView, 'sessionId' | 'title' | 'status'>;
 
 export interface GearDeps {
   store: GearStore;
@@ -66,7 +63,6 @@ export interface GearData {
   usage: UsageEntry[];
   lastFailedAt: number;
   lastNoRecordAt: number;
-  returnedAt: number;
 }
 
 /** 기어 일들이 함께 쓰는 저장소, 기록 저장과 모델 실행 포함 */
@@ -80,7 +76,6 @@ export const createGearState = (deps: GearDeps) => {
     usage: [],
     lastFailedAt: 0,
     lastNoRecordAt: 0,
-    returnedAt: 0,
   };
 
   const settings = () => readPanelSettings(deps.settings);

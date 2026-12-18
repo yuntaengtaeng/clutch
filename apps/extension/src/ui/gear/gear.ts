@@ -1,5 +1,3 @@
-import * as vscode from 'vscode';
-
 import {
   NO_HISTORY_LINE,
   noticeEvent,
@@ -9,7 +7,6 @@ import type { GearLocation } from '@clutch/core/gear/chatReply';
 import { closesWhenSeen, isOpenNotice } from '@clutch/core/gear/records';
 
 import { createCard } from './card';
-import { createCatchUp } from './catchUp';
 import { createChat } from './chat';
 import { createDispatch } from './dispatch';
 import { currentEditorLocation, watchEditorLocation } from './editorLocation';
@@ -28,10 +25,9 @@ export const createGear = (deps: GearDeps) => {
   const { data, saveRecords, addChat, addEvent } = state;
   const chat = createChat(state);
   const planCheck = createPlanCheck(state);
-  const { onWindowState } = createCatchUp(state);
   const { heartbeat } = createHeartbeat(state);
 
-  /** 닫힌 다녀오신 사이, 소식 알림은 대화에 활동 줄로 */
+  /** 닫힌 소식 알림은 대화에 활동 줄로 */
   const closeRecords = async (ids: readonly string[]): Promise<void> => {
     const closing = data.records.filter(
       (record) => ids.includes(record.id) && isOpenNotice(record),
@@ -76,12 +72,7 @@ export const createGear = (deps: GearDeps) => {
     data.location = location;
     deps.onChange();
   });
-  const subscription = vscode.Disposable.from(
-    vscode.window.onDidChangeWindowState(
-      (state) => void onWindowState(state.focused),
-    ),
-    editorLocation.disposable,
-  );
+  const subscription = editorLocation.disposable;
 
   return {
     load: state.load,

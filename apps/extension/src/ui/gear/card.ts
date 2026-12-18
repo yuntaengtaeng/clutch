@@ -14,7 +14,6 @@ import type { GearCard } from '@clutch/protocol';
 
 import type { GearState } from './gearState';
 
-const HELLO_MS = 60_000;
 const FAIL_MS = 10 * 60_000;
 const NO_RECORD_MS = 60_000;
 const SHOWN = 50;
@@ -53,7 +52,6 @@ export const createCard =
       activity: activity(),
       openConflicts: conflicts.length,
       openNotices: open.length - conflicts.length,
-      justReturned: now - data.returnedAt < HELLO_MS,
       lastFailed: now - data.lastFailedAt < FAIL_MS,
       lastNoRecord: now - data.lastNoRecordAt < NO_RECORD_MS,
       activeSessions: deps

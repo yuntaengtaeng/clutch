@@ -65,24 +65,16 @@ export const planCheckEvent = (
 export const opinionLine = (opinion: string): string =>
   opinion.trim().split('\n')[0]!.trim();
 
-/** 닫힌 다녀오신 사이, 소식 알림. 계획 충돌과 일은 제외 */
+/** 닫힌 소식 알림. 계획 충돌과 일은 제외 */
 export const noticeEvent = (record: GearRecord): ChatEventLine | undefined => {
   if (record.kind !== 'notice') return undefined;
   const event: ChatEvent = {
     key: `notice:${record.id}`,
     target: { kind: 'view', view: 'notice' },
   };
-  if (record.topic === 'heartbeat')
-    return { text: `소식 · ${record.title}`, event };
-  if (record.topic !== 'catchUp') return undefined;
-  const lines = (record.detail ?? '')
-    .split('\n')
-    .filter((line) => line.trim() !== '');
-  const gist =
-    lines.length === 0
-      ? record.title
-      : `${lines[0]}${lines.length > 1 ? ` 외 ${lines.length - 1}가지` : ''}`;
-  return { text: `다녀오신 사이 · ${gist}`, event };
+  return record.topic === 'heartbeat'
+    ? { text: `소식 · ${record.title}`, event }
+    : undefined;
 };
 
 /** 새로 늘어난 계획 결정, 같은 판(출처와 시각)끼리 한 줄 */

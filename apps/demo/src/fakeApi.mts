@@ -60,18 +60,17 @@ let gear: GearCard = {
   enabled: true,
   mood: 'pleased',
   moodLabel: '헤헤',
-  line: '다녀오신 사이 2가지 있었어요',
+  line: 'PR 리뷰 요청 2건',
   openCount: 1,
   busy: false,
   records: [
     {
-      id: 'catchUp:1',
+      id: 'heartbeat:1',
       kind: 'notice',
-      topic: 'catchUp',
+      topic: 'heartbeat',
       at: Date.now() - 60_000,
-      title: '다녀오신 사이 2가지 있었어요',
-      detail:
-        '결제 리팩터 세션이 답을 기다리고 있어요\n로그인 버그 시프트에 새 항목이 올라왔어요',
+      title: 'PR 리뷰 요청 2건',
+      detail: '결제 리팩터 PR과 로그인 버그 PR에 리뷰 요청이 왔어요',
       state: 'open',
     },
     {

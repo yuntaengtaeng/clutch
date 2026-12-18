@@ -1,7 +1,6 @@
-/** 기어 얼굴 11가지 */
+/** 기어 얼굴 10가지 */
 export type GearMood =
   | 'idle'
-  | 'hello'
   | 'looking'
   | 'thinking'
   | 'digging'
@@ -14,7 +13,6 @@ export type GearMood =
 
 export const MOOD_LABELS: Record<GearMood, string> = {
   idle: '멍',
-  hello: '안녕',
   looking: '두리번',
   thinking: '끙',
   digging: '삽질',
@@ -41,10 +39,8 @@ const ACTIVITY_MOODS: Record<GearActivity, GearMood> = {
 export interface MoodInput {
   activity?: GearActivity;
   openConflicts: number;
-  /** 열린 따라잡기, 소식 알림 */
+  /** 열린 소식 알림 */
   openNotices: number;
-  /** 막 창으로 돌아와 따라잡기를 보여 주는 중 */
-  justReturned: boolean;
   lastFailed: boolean;
   lastNoRecord: boolean;
   activeSessions: number;
@@ -55,7 +51,6 @@ export const moodOf = (input: MoodInput): GearMood => {
   if (input.activity !== undefined) return ACTIVITY_MOODS[input.activity];
   if (input.openConflicts > 0) return 'conflict';
   if (input.lastFailed) return 'sweating';
-  if (input.justReturned) return 'hello';
   if (input.lastNoRecord) return 'puzzled';
   if (input.openNotices > 0) return 'pleased';
   return input.activeSessions === 0 ? 'sleeping' : 'idle';

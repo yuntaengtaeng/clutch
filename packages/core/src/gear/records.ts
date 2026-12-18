@@ -3,8 +3,10 @@ import { isRecord } from '../isRecord';
 /** notice: 알림, task: 맡긴 일 */
 export type GearRecordKind = 'notice' | 'task';
 
-/** conflict: 계획 충돌, catchUp: 따라잡기, heartbeat: 소식 챙기기 */
-export type NoticeTopic = 'conflict' | 'catchUp' | 'heartbeat';
+/** conflict: 계획 충돌, heartbeat: 소식 챙기기 */
+export type NoticeTopic = 'conflict' | 'heartbeat';
+
+const NOTICE_TOPICS: readonly unknown[] = ['conflict', 'heartbeat'];
 
 export interface GearRecord {
   id: string;
@@ -29,6 +31,7 @@ export const isGearRecord = (value: unknown): value is GearRecord =>
   (value.kind === 'notice' || value.kind === 'task') &&
   typeof value.at === 'number' &&
   typeof value.title === 'string' &&
+  (value.topic === undefined || NOTICE_TOPICS.includes(value.topic)) &&
   (value.state === 'open' || value.state === 'closed');
 
 /** 같은 id면 교체, 없으면 추가 */
@@ -59,9 +62,9 @@ export const closeConflicts = (
 export const isOpenNotice = (record: GearRecord): boolean =>
   record.kind === 'notice' && record.state === 'open';
 
-/** 시트를 열어 본 뒤 닫으면 함께 닫는 알림 (다녀오신 사이, 소식), 계획 충돌은 제외 */
+/** 시트를 열어 본 뒤 닫으면 함께 닫는 알림 (소식), 계획 충돌은 제외 */
 export const closesWhenSeen = (record: GearRecord): boolean =>
-  record.topic === 'catchUp' || record.topic === 'heartbeat';
+  record.topic === 'heartbeat';
 
 /** 닫힌 기록을 남겨 두는 기간 */
 const CLOSED_KEEP_MS = 30 * 24 * 60 * 60_000;

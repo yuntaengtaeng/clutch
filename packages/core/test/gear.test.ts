@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   closeConflicts,
   closesWhenSeen,
+  isGearRecord,
   mergeRecords,
   upsertRecord,
   type GearRecord,
@@ -259,19 +260,19 @@ describe('gear records, mood', () => {
   });
 
   it('다른 창 기록과 병합, 닫힘은 남기고 새 기록은 추가', () => {
-    const catchUp: GearRecord = {
+    const news: GearRecord = {
       id: 'u1',
       kind: 'notice',
-      topic: 'catchUp',
+      topic: 'heartbeat',
       at: 1,
-      title: '다녀오신 사이',
+      title: '소식',
       state: 'open',
     };
     const merged = mergeRecords(
-      [conflict, catchUp],
+      [conflict, news],
       [
         { ...conflict, state: 'closed' },
-        { ...catchUp, id: 'u2' },
+        { ...news, id: 'u2' },
       ],
       2,
     );
@@ -297,17 +298,20 @@ describe('gear records, mood', () => {
     expect(mergeRecords([conflict], [], 1 + 31 * day)).toHaveLength(1);
   });
 
-  it('시트를 보고 닫으면 다녀오신 사이와 소식만 닫기', () => {
+  it('시트를 보고 닫으면 소식만 닫기', () => {
     expect(closesWhenSeen(conflict)).toBe(false);
-    expect(closesWhenSeen({ ...conflict, topic: 'catchUp' })).toBe(true);
     expect(closesWhenSeen({ ...conflict, topic: 'heartbeat' })).toBe(true);
+  });
+
+  it('없앤 따라잡기 알림이 남아 있으면 기록에서 제외', () => {
+    expect(isGearRecord(conflict)).toBe(true);
+    expect(isGearRecord({ ...conflict, topic: 'catchUp' })).toBe(false);
   });
 
   it('일하는 중, 충돌, 조용함 순서', () => {
     const base = {
       openConflicts: 1,
       openNotices: 0,
-      justReturned: false,
       lastFailed: false,
       lastNoRecord: false,
       activeSessions: 0,
@@ -405,19 +409,10 @@ describe('gear chat events', () => {
       id: 'n',
       kind: 'notice',
       at: 1,
-      title: '다녀오신 사이 2가지 있었어요',
+      title: '소식',
       state: 'open',
       ...patch,
     });
-    expect(
-      noticeEvent(
-        notice({
-          topic: 'catchUp',
-          detail:
-            'bash 세션이 일을 마쳤어요\n로그인 시프트에 새 항목이 올라왔어요',
-        }),
-      )?.text,
-    ).toBe('다녀오신 사이 · bash 세션이 일을 마쳤어요 외 1가지');
     expect(
       noticeEvent(notice({ topic: 'heartbeat', title: 'PR 리뷰 요청 2건' }))
         ?.text,

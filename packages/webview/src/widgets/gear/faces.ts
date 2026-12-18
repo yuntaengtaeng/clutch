@@ -16,7 +16,7 @@ const EYE_WHITES =
 
 /** 갸웃과 멍이 같이 쓰는 웃는 눈과 입 */
 const SMILE = `${EYE_WHITES}<circle cx="31.5" cy="42" r="4" fill="#000"/><circle cx="49.5" cy="39.5" r="3" fill="#000"/><circle cx="32.8" cy="40.6" r="1.1" fill="#fff"/><path d="M35 54q5 6 10 0z" fill="#000"/><rect x="38.4" y="54" width="3" height="2.6" rx=".6" fill="#fff"/>`;
-/** 안녕과 슝이 같이 쓰는 활짝 웃는 눈과 입 */
+/** 슝이 쓰는 활짝 웃는 눈과 입 */
 const GRIN = `${EYE_WHITES}<circle cx="31.5" cy="41" r="4" fill="#000"/><circle cx="50" cy="38.5" r="3" fill="#000"/><path d="M31 51q9 12 18 0z" fill="#000"/><rect x="38.4" y="51" width="3" height="2.6" rx=".6" fill="#fff"/>`;
 
 interface FaceParts {
@@ -42,15 +42,11 @@ const face = ({
 }: FaceParts): string =>
   `${behind}<g transform="${transform}" opacity="${opacity}">${ANTENNA}${FEET}${arms}${BODY}<g class="eyes">${eyes}</g></g>${extra}`;
 
-/** 기어 얼굴 11가지 SVG 내용 (viewBox -4 -4 88 88), .ant는 더듬이, .eyes는 눈 */
+/** 기어 얼굴 10가지 SVG 내용 (viewBox -4 -4 88 88), .ant는 더듬이, .eyes는 눈 */
 export const GEAR_FACES: Record<GearMood, string> = {
   idle: face({
     arms: `${LEFT_ARM_DOWN}${RIGHT_ARM_DOWN}`,
     eyes: SMILE,
-  }),
-  hello: face({
-    arms: `${LEFT_ARM_DOWN}<ellipse cx="70" cy="30" rx="4" ry="8" transform="rotate(30 70 30)" fill="${LIME}"/><path d="M76 18q3 4 0 8M79 15q5 7 0 14" stroke="${LIME}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7"/>`,
-    eyes: GRIN,
   }),
   looking: face({
     arms: `${LEFT_ARM_DOWN}${RIGHT_ARM_FORWARD}`,

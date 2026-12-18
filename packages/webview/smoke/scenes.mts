@@ -318,9 +318,9 @@ const EVENT_CHAT: GearCard['chat'] = [
   {
     at: 1,
     role: 'event',
-    text: '다녀오신 사이 · bash 세션이 일을 마쳤어요',
+    text: '소식 · PR 리뷰 요청 2건',
     event: {
-      key: 'notice:catchUp:1',
+      key: 'notice:heartbeat:1',
       target: { kind: 'view', view: 'notice' },
     },
   },
@@ -658,7 +658,7 @@ export const SCENES: Scene[] = [
   {
     name: 'gear-seen',
     feature:
-      '시트를 닫으면 gearSeen 전송(닫을 알림은 확장이 고름, 계획 충돌 제외), 다녀오신 사이 알림은 기어 말투',
+      '시트를 닫으면 gearSeen 전송(닫을 알림은 확장이 고름, 계획 충돌 제외), 기어 줄은 열린 소식 제목',
     page: 'panel',
     width: 360,
     messages: [
@@ -668,17 +668,17 @@ export const SCENES: Scene[] = [
           enabled: true,
           mood: 'pleased',
           moodLabel: '헤헤',
-          line: '다녀오신 사이 1가지 있었어요',
+          line: 'PR 리뷰 요청 2건',
           openCount: 2,
           busy: false,
           records: [
             {
-              id: 'catchUp:1',
+              id: 'heartbeat:1',
               kind: 'notice',
-              topic: 'catchUp',
+              topic: 'heartbeat',
               at: Date.UTC(2026, 11, 13, 5, 1),
-              title: '다녀오신 사이 1가지 있었어요',
-              detail: '결제 리팩터 세션이 일을 마쳤어요',
+              title: 'PR 리뷰 요청 2건',
+              detail: '결제 리팩터 PR에 리뷰 요청이 왔어요',
               state: 'open',
             },
             {
@@ -702,7 +702,7 @@ export const SCENES: Scene[] = [
     ],
     clicks: ['.gear-row', "button[title='닫기']"],
     expect: {
-      text: { '.gear-row': '다녀오신 사이 1가지 있었어요' },
+      text: { '.gear-row': 'PR 리뷰 요청 2건' },
       posted: [{ type: 'gearSeen' }],
     },
   },
@@ -1006,7 +1006,7 @@ export const SCENES: Scene[] = [
   {
     name: 'gear-events',
     feature:
-      '대화 속 활동 줄 다섯 종류(리버스, 맡긴 일, 계획 검토, 계획 승인, 다녀오신 사이)가 말풍선과 구분된 왼쪽 줄로, 리버스 줄은 openReverse(주소, 0부터 줄, 심볼), 계획 검토 줄은 openShift 전송',
+      '대화 속 활동 줄 다섯 종류(리버스, 맡긴 일, 계획 검토, 계획 승인, 소식)가 말풍선과 구분된 왼쪽 줄로, 리버스 줄은 openReverse(주소, 0부터 줄, 심볼), 계획 검토 줄은 openShift 전송',
     page: 'panel',
     width: 360,
     messages: [{ type: 'gear', gear: gearCard({ chat: EVENT_CHAT }) }],
@@ -1023,8 +1023,7 @@ export const SCENES: Scene[] = [
         '.gear-event[data-kind=shift]': '계획 검토 · 테이블 메모 v2',
         '.gear-event[data-kind=knowledge]':
           '계획 승인 · 테이블 메모 계획 v2, 결정 2개를 지식에 남겼어요',
-        '.gear-event[data-kind=notice]':
-          '다녀오신 사이 · bash 세션이 일을 마쳤어요',
+        '.gear-event[data-kind=notice]': '소식 · PR 리뷰 요청 2건',
       },
       posted: [
         {
@@ -1040,7 +1039,7 @@ export const SCENES: Scene[] = [
   {
     name: 'gear-event-views',
     feature:
-      '기록 화면을 가리키는 활동 줄: 맡긴 일은 일 칩, 계획 승인은 지식 칩, 다녀오신 사이는 알림 칩을 연 기록 화면으로, 보낸 메시지 없음',
+      '기록 화면을 가리키는 활동 줄: 맡긴 일은 일 칩, 계획 승인은 지식 칩, 소식은 알림 칩을 연 기록 화면으로, 보낸 메시지 없음',
     page: 'panel',
     width: 360,
     messages: [{ type: 'gear', gear: gearCard({ chat: EVENT_CHAT }) }],
