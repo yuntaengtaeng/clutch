@@ -54,6 +54,7 @@ export const SessionsSection = ({
             <SessionCard
               key={session.terminalId}
               status={session.status}
+              reason={session.reason}
               title={session.title}
               detail={placeText(session.project, session.branch)}
               menu={menuOf(session)}

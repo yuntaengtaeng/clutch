@@ -19,7 +19,7 @@ import { projectNameOf } from '@clutch/core/git/gitLocation';
 import { isRecord } from '@clutch/core/isRecord';
 import { decisionsFromPlan } from '@clutch/core/reverse/decisions';
 import {
-  statusForHookEvent,
+  stateForHookEvent,
   type SessionRecord,
 } from '@clutch/core/sessions/session';
 import {
@@ -102,11 +102,11 @@ const main = async (): Promise<void> => {
   const sessionId = input.session_id;
   if (typeof sessionId !== 'string') return;
   await recordPlan(stateDir, sessionId, input);
-  const status = statusForHookEvent(input);
-  if (status === undefined) return;
+  const state = stateForHookEvent(input);
+  if (state === undefined) return;
 
   const file = path.join(stateDir, `${sessionId}.json`);
-  if (status === 'ended') {
+  if (state === 'ended') {
     await rm(file, { force: true });
     return;
   }
@@ -114,7 +114,7 @@ const main = async (): Promise<void> => {
   const record: SessionRecord = {
     sessionId,
     cwd: typeof input.cwd === 'string' ? input.cwd : (previous?.cwd ?? ''),
-    status,
+    ...state,
     updatedAt: Date.now(),
     pids: previous?.pids ?? (await ancestorPids(process.pid)),
   };

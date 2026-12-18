@@ -13,7 +13,7 @@ const HOOK_EVENTS: readonly { event: string; matcher?: string }[] = [
   { event: 'PermissionRequest', matcher: '*' },
   {
     event: 'Notification',
-    matcher: [...WAITING_NOTIFICATIONS].join('|'),
+    matcher: Object.keys(WAITING_NOTIFICATIONS).join('|'),
   },
   { event: 'Stop' },
   { event: 'StopFailure' },

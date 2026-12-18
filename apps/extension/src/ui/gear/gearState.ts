@@ -27,7 +27,10 @@ import type { SessionView } from '@clutch/core/sessions/session';
 import { readPanelSettings } from '../panel/sections/settings';
 
 /** 기어가 보는 이 창의 세션 */
-export type GearSession = Pick<SessionView, 'sessionId' | 'title' | 'status'>;
+export type GearSession = Pick<
+  SessionView,
+  'sessionId' | 'title' | 'status' | 'reason'
+>;
 
 export interface GearDeps {
   store: GearStore;

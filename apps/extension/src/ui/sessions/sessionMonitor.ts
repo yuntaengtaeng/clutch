@@ -11,8 +11,9 @@ import {
   linkSessions,
   folderName,
   otherSessions,
+  reasonLabel,
   updateSeen,
-  type SessionStatus,
+  type SessionState,
   type SessionView,
 } from '@clutch/core/sessions/session';
 import { COMMANDS } from '../commands';
@@ -24,9 +25,8 @@ export interface MonitoredSession extends SessionView, GitLocation {
 }
 
 /** 다른 창에서 실행 중인 세션 */
-export interface OtherSession extends GitLocation {
+export interface OtherSession extends GitLocation, SessionState {
   sessionId: string;
-  status: SessionStatus;
 }
 
 export interface SessionMonitorDeps {
@@ -90,7 +90,7 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
 
   const notify = async (session: SessionView): Promise<void> => {
     const answer = await vscode.window.showInformationMessage(
-      `${session.title}: 답변 필요`,
+      `${session.title}: ${reasonLabel(session) ?? '답변 필요'}`,
       MOVE,
     );
     if (answer === MOVE) show(session.terminalId);
@@ -140,6 +140,7 @@ export const createSessionMonitor = (deps: SessionMonitorDeps) => {
     others = otherRecords.map((record) => ({
       sessionId: record.sessionId,
       status: record.status,
+      ...(record.reason === undefined ? {} : { reason: record.reason }),
       ...places.get(record.sessionId)!,
     }));
     seen = updateSeen(seen, sessions, viewedTerminal());

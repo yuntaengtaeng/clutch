@@ -5,38 +5,60 @@ import {
   cleanTitle,
   linkSessions,
   otherSessions,
+  parseSessionRecord,
   sessionOfAncestors,
-  statusForHookEvent,
+  stateForHookEvent,
   updateSeen,
   type SessionView,
   type SessionRecord,
 } from '../src/sessions/session';
 
-describe('statusForHookEvent', () => {
+describe('stateForHookEvent', () => {
   it.each([
-    [{ hook_event_name: 'UserPromptSubmit' }, 'working'],
-    [{ hook_event_name: 'PreToolUse', tool_name: 'Bash' }, 'working'],
+    [{ hook_event_name: 'UserPromptSubmit' }, { status: 'working' }],
+    [
+      { hook_event_name: 'PreToolUse', tool_name: 'Bash' },
+      { status: 'working' },
+    ],
     [
       { hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion' },
-      'waiting',
+      { status: 'waiting', reason: 'question' },
     ],
-    [{ hook_event_name: 'PermissionRequest' }, 'waiting'],
+    [
+      { hook_event_name: 'PermissionRequest' },
+      { status: 'waiting', reason: 'permission' },
+    ],
     [
       {
         hook_event_name: 'Notification',
         notification_type: 'permission_prompt',
       },
-      'waiting',
+      { status: 'waiting', reason: 'permission' },
+    ],
+    [
+      {
+        hook_event_name: 'Notification',
+        notification_type: 'elicitation_dialog',
+      },
+      { status: 'waiting', reason: 'question' },
+    ],
+    [
+      {
+        hook_event_name: 'Notification',
+        notification_type: 'agent_needs_input',
+      },
+      { status: 'waiting' },
     ],
     [
       { hook_event_name: 'Notification', notification_type: 'idle_prompt' },
       undefined,
     ],
-    [{ hook_event_name: 'Stop' }, 'done'],
+    [{ hook_event_name: 'Stop' }, { status: 'done' }],
+    [{ hook_event_name: 'StopFailure' }, { status: 'done', reason: 'failed' }],
     [{ hook_event_name: 'SessionEnd' }, 'ended'],
     [{ hook_event_name: 'PreCompact' }, undefined],
-  ])('%o -> %s', (input, expected) => {
-    expect(statusForHookEvent(input)).toBe(expected);
+  ])('%o -> %o', (input, expected) => {
+    expect(stateForHookEvent(input)).toEqual(expected);
   });
 });
 
@@ -57,6 +79,16 @@ const record = (overrides: Partial<SessionRecord>): SessionRecord => ({
   ...overrides,
 });
 
+describe('parseSessionRecord', () => {
+  it('이유가 없는 예전 기록은 그대로, 모르는 이유는 제외', () => {
+    expect(parseSessionRecord(record({}))).toEqual(record({}));
+    expect(
+      parseSessionRecord(record({ status: 'waiting', reason: 'question' })),
+    ).toEqual(record({ status: 'waiting', reason: 'question' }));
+    expect(parseSessionRecord({ ...record({}), reason: 'x' })).toBeUndefined();
+  });
+});
+
 describe('linkSessions', () => {
   const terminals = [
     { id: '100', name: '✳ Patches 리뷰', namedByCreator: false },
@@ -72,6 +104,7 @@ describe('linkSessions', () => {
           sessionId: 'b',
           pids: [300, 200],
           status: 'waiting',
+          reason: 'permission',
           updatedAt: 2,
         }),
         record({ sessionId: 'gone', pids: [999] }),
@@ -83,6 +116,7 @@ describe('linkSessions', () => {
         sessionId: 'b',
         terminalId: '200',
         status: 'waiting',
+        reason: 'permission',
         title: 'bash',
         folder: 'rn',
       },

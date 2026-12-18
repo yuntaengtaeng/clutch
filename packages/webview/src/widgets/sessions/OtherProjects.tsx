@@ -4,7 +4,7 @@ import { css, cx } from 'styled-system/css';
 import {
   placeText,
   SessionCard,
-  STATUS_LABELS,
+  stateLabel,
   statusColor,
 } from '../../entities/session/SessionCard';
 import { FoldGroup } from '../../features/fold-group/FoldGroup';
@@ -35,7 +35,7 @@ export const OtherProjects = ({ others }: { others: OtherSessionCard[] }) => (
             })}
           >
             <span
-              aria-label={STATUS_LABELS[session.status]}
+              aria-label={stateLabel(session)}
               className={cx(
                 css({
                   display: 'inline-block',
@@ -59,6 +59,7 @@ export const OtherProjects = ({ others }: { others: OtherSessionCard[] }) => (
       <SessionCard
         key={session.sessionId}
         status={session.status}
+        reason={session.reason}
         title={placeText(session.project, session.branch)}
         onClick={() =>
           vscode.postMessage({ type: 'openSessionFolder', root: session.root })

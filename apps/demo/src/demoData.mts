@@ -31,6 +31,7 @@ export const sessions = (): SessionCard[] => [
     terminalId: 'a',
     hasShift: true,
     status: 'waiting',
+    reason: 'permission',
     title: 'API 타입 정리',
     project: 'api-server',
     branch: 'main',

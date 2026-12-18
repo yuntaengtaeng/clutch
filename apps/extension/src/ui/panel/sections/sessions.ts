@@ -35,6 +35,7 @@ export const createSessionsSection = (deps: SessionsSectionDeps) => {
           sessionId,
           terminalId,
           status,
+          reason,
           title,
           project,
           branch,
@@ -44,6 +45,7 @@ export const createSessionsSection = (deps: SessionsSectionDeps) => {
           sessionId,
           terminalId,
           status,
+          reason,
           title,
           project,
           branch,
@@ -51,13 +53,16 @@ export const createSessionsSection = (deps: SessionsSectionDeps) => {
           hasShift,
         }),
       ),
-      others: others.map(({ sessionId, status, project, branch, root }) => ({
-        sessionId,
-        status,
-        project,
-        branch,
-        root,
-      })),
+      others: others.map(
+        ({ sessionId, status, reason, project, branch, root }) => ({
+          sessionId,
+          status,
+          reason,
+          project,
+          branch,
+          root,
+        }),
+      ),
     });
   };
 

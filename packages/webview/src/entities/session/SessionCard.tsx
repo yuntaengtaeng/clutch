@@ -1,14 +1,19 @@
+import { reasonLabel, type SessionState } from '@clutch/core/sessions/session';
 import type { SessionCard as Session } from '@clutch/protocol';
 import type { ReactNode } from 'react';
 import { css, cva, cx } from 'styled-system/css';
 
 import { ellipsis } from '../../shared/ui/styles';
 
-export const STATUS_LABELS: Record<Session['status'], string> = {
+const STATUS_LABELS: Record<Session['status'], string> = {
   waiting: '입력 대기',
   working: '작업 중',
   done: '쉼',
 };
+
+/** 이유를 알면 이유(질문, 승인 필요, 오류로 중단), 모르면 상태 */
+export const stateLabel = (state: SessionState): string =>
+  reasonLabel(state) ?? STATUS_LABELS[state.status];
 
 /** 라임은 입력 대기, 옅은 라임은 작업 중, 회색은 쉬는 세션, 다른 프로젝트 줄의 상태 표시 */
 export const statusColor = cva({
@@ -59,12 +64,15 @@ const statusText = cva({
       working: { color: 'accent' },
       done: { color: 'fg.muted' },
     },
+    // 오류로 멈춘 세션은 쉼이어도 볼 일이 있어 라임 글자
+    failed: { true: { color: 'accent' } },
   },
 });
 
 /** 왼쪽 색 블록이 상태, 오른쪽은 이름과 보조 줄, aside는 카드 오른쪽 끝의 별도 버튼 자리 */
 export const SessionCard = ({
   status,
+  reason,
   title,
   detail,
   menu,
@@ -72,6 +80,7 @@ export const SessionCard = ({
   onClick,
 }: {
   status: Session['status'];
+  reason?: Session['reason'];
   title: string;
   detail?: ReactNode;
   /** data-vscode-context, 우클릭 메뉴 */
@@ -95,6 +104,7 @@ export const SessionCard = ({
       }),
     )}
     data-status={status}
+    data-reason={reason}
     data-vscode-context={menu}
   >
     <button
@@ -109,13 +119,13 @@ export const SessionCard = ({
         bg: 'transparent',
         textAlign: 'left',
       })}
-      title={STATUS_LABELS[status]}
+      title={stateLabel({ status, reason })}
       onClick={onClick}
     >
       <span aria-hidden="true" className={block({ status })}>
         <span
           className={cx(
-            `codicon codicon-${STATUS_ICONS[status]}`,
+            `codicon codicon-${reason === 'failed' ? 'error' : STATUS_ICONS[status]}`,
             status === 'working' && css({ animation: 'spin' }),
           )}
         />
@@ -135,8 +145,8 @@ export const SessionCard = ({
           {title}
         </span>
         <span className={css(ellipsis, { color: 'fg.muted' })}>
-          <span className={statusText({ status })}>
-            {STATUS_LABELS[status]}
+          <span className={statusText({ status, failed: reason === 'failed' })}>
+            {stateLabel({ status, reason })}
           </span>
           {detail !== undefined && <> · {detail}</>}
         </span>

@@ -1,10 +1,9 @@
 import type { ShiftSnapshot } from '../ports/ShiftSource';
-import type { SessionStatus } from '../sessions/session';
+import type { SessionState, SessionStatus } from '../sessions/session';
 
 /** 세션 하나의 제목, 상태, 시프트 항목 표시, 따라잡기 비교용 */
-export interface SessionMark {
+export interface SessionMark extends SessionState {
   title: string;
-  status: SessionStatus;
   shift: string;
 }
 
@@ -13,6 +12,9 @@ const STATUS_CHANGE: Record<SessionStatus, string> = {
   working: '다시 일하고 있어요',
   done: '일을 마쳤어요',
 };
+
+const changeOf = (mark: SessionMark): string =>
+  mark.reason === 'failed' ? '오류로 멈췄어요' : STATUS_CHANGE[mark.status];
 
 /** 계획, 리뷰, 리포트가 더해지거나 마지막 계획 상태가 바뀌면 달라지는 표시 */
 export const shiftMark = (shift: ShiftSnapshot): string =>
@@ -31,8 +33,8 @@ export const catchUpLines = (
   [...now].flatMap(([sessionId, item]) => {
     const left = before.get(sessionId);
     const changes: string[] = [];
-    if (left?.status !== item.status)
-      changes.push(`${item.title} 세션이 ${STATUS_CHANGE[item.status]}`);
+    if (left === undefined || changeOf(left) !== changeOf(item))
+      changes.push(`${item.title} 세션이 ${changeOf(item)}`);
     if (left !== undefined && left.shift !== item.shift)
       changes.push(`${item.title} 시프트에 새 항목이 올라왔어요`);
     return changes;

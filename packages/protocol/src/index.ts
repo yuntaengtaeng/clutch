@@ -6,7 +6,10 @@ import type { McpSource } from '@clutch/core/mcp/mcpList';
 import type { ChatEntry } from '@clutch/core/ports/GearStore';
 import type { PanelSectionKey } from '@clutch/core/panel/panelLayout';
 import type { McpStatus } from '@clutch/core/ports/McpStatusSource';
-import type { SessionStatus } from '@clutch/core/sessions/session';
+import type {
+  SessionReason,
+  SessionStatus,
+} from '@clutch/core/sessions/session';
 import type { LineStat } from '@clutch/core/git/diffStat';
 import type { FilePatch } from '@clutch/core/git/patch';
 import type { ShiftSnapshot } from '@clutch/core/ports/ShiftSource';
@@ -34,6 +37,7 @@ export interface SessionCard {
   sessionId: string;
   terminalId: string;
   status: SessionStatus;
+  reason?: SessionReason;
   title: string;
   /** 저장소 이름, worktree면 원래 저장소, 저장소가 아니면 폴더 이름 */
   project: string;
@@ -48,6 +52,7 @@ export interface SessionCard {
 export interface OtherSessionCard {
   sessionId: string;
   status: SessionStatus;
+  reason?: SessionReason;
   project: string;
   branch?: string;
   /** 저장소 폴더, worktree면 원래 저장소. 이 폴더를 연 창으로 이동 */

@@ -457,6 +457,70 @@ export const SCENES: Scene[] = [
     },
   },
   {
+    name: 'session-reasons',
+    feature:
+      '세션 카드의 이유: 권한 요청은 승인 필요, 질문은 질문, 실패로 멈춤은 오류로 중단(오류 아이콘), 이유를 모르면 입력 대기',
+    page: 'panel',
+    width: 360,
+    messages: [
+      {
+        type: 'sessions',
+        hooksInstalled: true,
+        others: [],
+        sessions: [
+          {
+            sessionId: 's-p',
+            terminalId: 'p',
+            hasShift: false,
+            status: 'waiting',
+            reason: 'permission',
+            title: '배포 스크립트',
+            project: 'shop-app',
+            needsAnswer: true,
+          },
+          {
+            sessionId: 's-q',
+            terminalId: 'q',
+            hasShift: false,
+            status: 'waiting',
+            reason: 'question',
+            title: '결제 방식 정하기',
+            project: 'shop-app',
+            needsAnswer: true,
+          },
+          {
+            sessionId: 's-w',
+            terminalId: 'w',
+            hasShift: false,
+            status: 'waiting',
+            title: '이유 모름',
+            project: 'shop-app',
+            needsAnswer: false,
+          },
+          {
+            sessionId: 's-f',
+            terminalId: 'f',
+            hasShift: false,
+            status: 'done',
+            reason: 'failed',
+            title: 'API 정리',
+            project: 'shop-app',
+            needsAnswer: false,
+          },
+        ],
+      },
+    ],
+    expect: {
+      visible: ["[data-reason='failed'] .codicon-error"],
+      text: {
+        "[data-reason='permission']": '승인 필요',
+        "[data-reason='question']": '질문',
+        "[data-reason='failed']": '오류로 중단',
+        ".session-card[data-status='waiting']:not([data-reason])": '입력 대기',
+      },
+    },
+  },
+  {
     name: 'other-projects',
     feature:
       '다른 창의 세션은 접힌 한 줄에 프로젝트별 상태 점, 펼쳐서 카드를 누르면 openSessionFolder 전송',

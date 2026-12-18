@@ -19,6 +19,23 @@ describe('catchUpLines', () => {
     ]);
   });
 
+  it('오류로 멈추면 마친 것과 따로, 입력 대기 이유만 바뀌면 줄 없음', () => {
+    const before = new Map([['a', mark('done')]]);
+    const failed = new Map([
+      ['a', { ...mark('done'), reason: 'failed' as const }],
+    ]);
+    expect(catchUpLines(before, failed)).toEqual([
+      '결제 세션이 오류로 멈췄어요',
+    ]);
+    const asked = new Map([
+      ['a', { ...mark('waiting'), reason: 'question' as const }],
+    ]);
+    const permit = new Map([
+      ['a', { ...mark('waiting'), reason: 'permission' as const }],
+    ]);
+    expect(catchUpLines(asked, permit)).toEqual([]);
+  });
+
   it('그대로면 빈 목록, 떠난 뒤 생긴 세션은 상태 줄만', () => {
     const before = new Map([['a', mark('working')]]);
     expect(catchUpLines(before, before)).toEqual([]);

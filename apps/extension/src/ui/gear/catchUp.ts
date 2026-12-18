@@ -28,6 +28,7 @@ export const createCatchUp = ({
             {
               title: session.title,
               status: session.status,
+              reason: session.reason,
               shift: shiftMark(await deps.shift.load(session.sessionId)),
             },
           ] as const,

@@ -3,24 +3,37 @@ import type { TerminalRef } from '../ports/TerminalGateway';
 
 export type SessionStatus = 'working' | 'waiting' | 'done';
 
-export interface SessionRecord {
+/** hook이 알려 준 입력 대기와 쉼의 이유, 모르면 상태 문구 그대로 */
+export type SessionReason = 'question' | 'permission' | 'failed';
+
+export const REASON_LABELS: Record<SessionReason, string> = {
+  question: '질문',
+  permission: '승인 필요',
+  failed: '오류로 중단',
+};
+
+export interface SessionState {
+  status: SessionStatus;
+  reason?: SessionReason;
+}
+
+export interface SessionRecord extends SessionState {
   sessionId: string;
   cwd: string;
-  status: SessionStatus;
   updatedAt: number;
   /** hook 프로세스와 그 조상 PID, 터미널 셸 PID와 비교해 세션이 뜬 터미널 확인 */
   pids: number[];
 }
 
-export interface SessionView {
+export interface SessionView extends SessionState {
   sessionId: string;
   terminalId: string;
-  status: SessionStatus;
   title: string;
   folder: string;
 }
 
-const STATUSES: readonly string[] = ['working', 'waiting', 'done'];
+const STATUSES: readonly unknown[] = ['working', 'waiting', 'done'];
+const REASONS: readonly unknown[] = Object.keys(REASON_LABELS);
 
 export const parseSessionRecord = (raw: unknown): SessionRecord | undefined =>
   isRecord(raw) &&
@@ -28,46 +41,52 @@ export const parseSessionRecord = (raw: unknown): SessionRecord | undefined =>
   typeof raw.cwd === 'string' &&
   typeof raw.status === 'string' &&
   STATUSES.includes(raw.status) &&
+  (raw.reason === undefined || REASONS.includes(raw.reason)) &&
   typeof raw.updatedAt === 'number' &&
   Array.isArray(raw.pids) &&
   raw.pids.every(Number.isInteger)
     ? (raw as unknown as SessionRecord)
     : undefined;
 
-/** 답변이 필요한 알림 종류, idle_prompt는 응답 60초 뒤의 지연 알림이라 제외 */
-export const WAITING_NOTIFICATIONS = new Set([
-  'permission_prompt',
-  'elicitation_dialog',
-  'agent_needs_input',
-]);
+/** 답변이 필요한 알림 종류와 그 상태, idle_prompt는 응답 60초 뒤의 지연 알림이라 제외 */
+export const WAITING_NOTIFICATIONS: Record<string, SessionState> = {
+  permission_prompt: { status: 'waiting', reason: 'permission' },
+  elicitation_dialog: { status: 'waiting', reason: 'question' },
+  agent_needs_input: { status: 'waiting' },
+};
 
 /** hook stdin의 hook_event_name 기준, 상태와 관계없는 이벤트는 undefined */
-export const statusForHookEvent = (
+export const stateForHookEvent = (
   input: Record<string, unknown>,
-): SessionStatus | 'ended' | undefined => {
+): SessionState | 'ended' | undefined => {
   switch (input.hook_event_name) {
     case 'SessionStart':
     case 'Stop':
+      return { status: 'done' };
     case 'StopFailure':
-      return 'done';
+      return { status: 'done', reason: 'failed' };
     case 'UserPromptSubmit':
     case 'PostToolUse':
     case 'PostToolUseFailure':
-      return 'working';
+      return { status: 'working' };
     case 'PreToolUse':
-      return input.tool_name === 'AskUserQuestion' ? 'waiting' : 'working';
+      return input.tool_name === 'AskUserQuestion'
+        ? { status: 'waiting', reason: 'question' }
+        : { status: 'working' };
     case 'PermissionRequest':
-      return 'waiting';
+      return { status: 'waiting', reason: 'permission' };
     case 'Notification':
-      return WAITING_NOTIFICATIONS.has(String(input.notification_type))
-        ? 'waiting'
-        : undefined;
+      return WAITING_NOTIFICATIONS[String(input.notification_type)];
     case 'SessionEnd':
       return 'ended';
     default:
       return undefined;
   }
 };
+
+/** 카드와 알림에 쓰는 이유 문구, 이유를 모르면 undefined */
+export const reasonLabel = (state: SessionState): string | undefined =>
+  state.reason === undefined ? undefined : REASON_LABELS[state.reason];
 
 /** Claude Code가 제목 앞에 붙이는 상태 기호(별표, 회전 표시) 제거 */
 export const cleanTitle = (name: string): string =>
@@ -170,6 +189,7 @@ export const linkSessions = (
           sessionId: record.sessionId,
           terminalId,
           status: record.status,
+          ...(record.reason === undefined ? {} : { reason: record.reason }),
           title: cleanTitle(terminal?.name ?? '') || folder,
           folder,
         },
