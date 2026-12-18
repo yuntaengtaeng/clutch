@@ -22,6 +22,7 @@ const button = css({
     borderColor: 'accent',
     bg: 'accent',
     color: 'accent.fg',
+    _hover: { bg: 'accent' },
     '& .codicon': { color: 'accent.fg' },
   },
 });

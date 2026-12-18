@@ -12,7 +12,7 @@ macOS와 Windows를 지원합니다. 마켓플레이스에는 올리지 않고 `
 
 ## 기능
 
-- **패널**: 프로젝트 전환, Claude 세션 상태, 새 Claude 세션과 Git 모드 버튼(덱), 떠 있는 개발 서버, MCP 연결 상태
+- **패널**: 머리줄 프로젝트 전환, Claude 세션 상태, 아래 고정 새 Claude 세션과 Git 모드 버튼, 개발 서버, MCP 연결 상태, 떠 있는 기어
 - **리버스**: 코드가 왜 이렇게 됐는지 줄 아래에 펼쳐 보여 줌 (`Ctrl+Alt+R`)
 - **시프트**: Claude 세션의 계획, 리뷰, 리포트를 탭으로 봄
 - **기어**: 계획 검토, Slack과 메일 소식 챙기기, 결정 기록 남기기를 돕는 조력자
@@ -28,7 +28,7 @@ macOS와 Windows를 지원합니다. 마켓플레이스에는 올리지 않고 `
     <td align="center" width="33%"><img src="docs/screens/gear-knowledge.png" alt="지식 탭: 결정 기록 목록"><br>지식 (결정 기록)</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screens/panel.png" alt="패널: 프로젝트, 세션 카드, 덱, 서버, MCP"><br>패널</td>
+    <td align="center"><img src="docs/screens/panel.png" alt="패널: 프로젝트 위젯, 세션 카드, 서버, 연결, 아래 버튼과 기어"><br>패널</td>
     <td align="center"><img src="docs/screens/gear-events.png" alt="대화 속 활동 줄"><br>대화 속 활동</td>
     <td></td>
   </tr>
