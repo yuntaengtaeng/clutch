@@ -36,7 +36,7 @@ const useScrolling = (): boolean => {
  * 아래 버튼 줄 위 오른쪽에 떠 있는 기어, 평소에는 동그라미, 열린 알림이 있으면 문장과 수를 담은 알약
  * 누르면 시트, 확장이 열면 대화 화면과 입력창 포커스부터, sheetKey가 바뀌면 시트를 새로 그림
  */
-export const GearSection = ({
+export const GearFab = ({
   gear,
   open,
   sheetKey,

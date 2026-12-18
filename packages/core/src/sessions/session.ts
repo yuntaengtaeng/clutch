@@ -48,10 +48,19 @@ export const parseSessionRecord = (raw: unknown): SessionRecord | undefined =>
     ? (raw as unknown as SessionRecord)
     : undefined;
 
+const WAITING_PERMISSION: SessionState = {
+  status: 'waiting',
+  reason: 'permission',
+};
+const WAITING_QUESTION: SessionState = {
+  status: 'waiting',
+  reason: 'question',
+};
+
 /** 답변이 필요한 알림 종류와 그 상태, idle_prompt는 응답 60초 뒤의 지연 알림이라 제외 */
 export const WAITING_NOTIFICATIONS: Record<string, SessionState> = {
-  permission_prompt: { status: 'waiting', reason: 'permission' },
-  elicitation_dialog: { status: 'waiting', reason: 'question' },
+  permission_prompt: WAITING_PERMISSION,
+  elicitation_dialog: WAITING_QUESTION,
   agent_needs_input: { status: 'waiting' },
 };
 
@@ -71,12 +80,16 @@ export const stateForHookEvent = (
       return { status: 'working' };
     case 'PreToolUse':
       return input.tool_name === 'AskUserQuestion'
-        ? { status: 'waiting', reason: 'question' }
+        ? WAITING_QUESTION
         : { status: 'working' };
     case 'PermissionRequest':
-      return { status: 'waiting', reason: 'permission' };
-    case 'Notification':
-      return WAITING_NOTIFICATIONS[String(input.notification_type)];
+      return WAITING_PERMISSION;
+    case 'Notification': {
+      const type = String(input.notification_type);
+      return Object.hasOwn(WAITING_NOTIFICATIONS, type)
+        ? WAITING_NOTIFICATIONS[type]
+        : undefined;
+    }
     case 'SessionEnd':
       return 'ended';
     default:

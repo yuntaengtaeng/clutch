@@ -32,6 +32,7 @@ export const createProjectsDeckSection = (deps: ProjectsDeckDeps) => {
       projects: projects.map((project, index) => ({
         id: project.id,
         name: project.name,
+        path: project.path,
         category: project.category,
         isOpen: deps.workspace.isOpen(project.path),
         missing: missing[index] ?? false,

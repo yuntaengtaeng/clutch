@@ -39,15 +39,38 @@ export interface Scene {
 const PANEL_STATE: PanelState = {
   categories: ['앱', '웹'],
   projects: [
-    { id: '1', name: 'shop-app', category: '앱', isOpen: true, missing: false },
+    {
+      id: '1',
+      name: 'shop-app',
+      path: '/work/shop-app',
+      category: '앱',
+      isOpen: true,
+      missing: false,
+    },
     {
       id: '2',
       name: 'admin-web',
+      path: '/work/admin-web',
       category: '웹',
       isOpen: false,
       missing: false,
     },
-    { id: '3', name: 'old-blog', category: '웹', isOpen: false, missing: true },
+    {
+      id: '3',
+      name: 'old-blog',
+      path: '/work/old-blog',
+      category: '웹',
+      isOpen: false,
+      missing: true,
+    },
+    {
+      id: '4',
+      name: '핏스탑',
+      path: '/Work/pitstop/',
+      category: '앱',
+      isOpen: false,
+      missing: false,
+    },
   ],
   gitMode: false,
 };
@@ -374,7 +397,7 @@ export const SCENES: Scene[] = [
   {
     name: 'panel-overview',
     feature:
-      '패널 첫 화면: 입력 대기 세션이 맨 위, 머리줄 프로젝트 위젯(다른 창 대기 점)과 목록의 이 창, 폴더가 사라진 줄, 세 상태 세션 카드와 프로젝트 (브랜치), 덱 버튼 두 개, MCP 인증 필요 강조',
+      '패널 첫 화면: 입력 대기 세션이 맨 위, 머리줄 프로젝트 위젯(다른 창 대기 점)과 목록의 이 창, 폴더가 사라진 줄, 폴더로 맞춘 대기 수, 세 상태 세션 카드와 프로젝트 (브랜치), 아래 버튼 두 개, MCP 인증 필요 강조',
     page: 'panel',
     width: 360,
     messages: [
@@ -452,6 +475,8 @@ export const SCENES: Scene[] = [
       text: {
         '.project-widget': 'shop-app',
         '.project-row.missing': '폴더 사라짐',
+        // 이름이 달라도 폴더 기준 대기 수
+        '.project-row:nth-last-child(2)': '대기 1',
         ".session-card[data-status='working']:not(details *)":
           'shop-app (worktree-pay)',
         '.session-card:first-child': 'API 타입 정리',

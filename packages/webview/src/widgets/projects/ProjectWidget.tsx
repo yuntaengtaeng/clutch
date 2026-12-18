@@ -4,9 +4,11 @@ import type {
   ProjectCard,
   ProjectMenuContext,
 } from '@clutch/protocol';
+import { normalizePath } from '@clutch/core/paths';
 import { useEffect, useRef, useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
+import { statusColor } from '../../entities/session/SessionCard';
 import { vscode } from '../../shared/api/host';
 import { ellipsis } from '../../shared/ui/styles';
 
@@ -30,20 +32,19 @@ const Initial = ({ name, current }: { name: string; current: boolean }) => (
   </span>
 );
 
-const waitDot = css({
-  display: 'inline-block',
-  w: '2',
-  h: '2',
-  borderRadius: 'full',
-  bg: 'accent',
-});
+const waitDot = cx(
+  css({ display: 'inline-block', w: '2', h: '2', borderRadius: 'full' }),
+  statusColor({ status: 'waiting' }),
+);
 
 const ProjectRow = ({
   project,
-  waiting,
+  waiting = 0,
+  onPick,
 }: {
   project: ProjectCard;
-  waiting: number;
+  waiting?: number;
+  onPick: () => void;
 }) => {
   const menu: ProjectMenuContext = {
     webviewSection: 'project',
@@ -75,13 +76,14 @@ const ProjectRow = ({
       )}
       title="클릭: 열린 창으로 이동, 없으면 새 창. Ctrl/Cmd+클릭: 현재 창"
       data-vscode-context={JSON.stringify(menu)}
-      onClick={(event) =>
+      onClick={(event) => {
         vscode.postMessage({
           type: 'openProject',
           id: project.id,
           newWindow: !(event.ctrlKey || event.metaKey),
-        })
-      }
+        });
+        onPick();
+      }}
     >
       <Initial name={project.name} current={project.isOpen} />
       <span className={css(ellipsis, { flex: '1' })}>{project.name}</span>
@@ -139,14 +141,17 @@ export const ProjectWidget = ({
     };
   }, [open]);
 
+  const close = () => setOpen(false);
   const current = state.projects.find((project) => project.isOpen);
   const rest = state.projects.filter((project) => !project.isOpen);
-  const waitingOf = (project: ProjectCard): number =>
-    others.filter(
-      (session) =>
-        session.project === project.name && session.status === 'waiting',
-    ).length;
-  const anyWaiting = others.some((session) => session.status === 'waiting');
+  const waitingRoots = others
+    .filter((session) => session.status === 'waiting')
+    .map((session) => normalizePath(session.root));
+  const waitingOf = (project: ProjectCard): number => {
+    const path = normalizePath(project.path);
+    return waitingRoots.filter((root) => root === path).length;
+  };
+  const anyWaiting = rest.some((project) => waitingOf(project) > 0);
 
   return (
     <div ref={ref} className={css({ minW: '0' })}>
@@ -222,7 +227,7 @@ export const ProjectWidget = ({
           {current !== undefined && (
             <>
               <div className={groupTitle}>이 창</div>
-              <ProjectRow project={current} waiting={0} />
+              <ProjectRow project={current} onPick={close} />
             </>
           )}
           {rest.length > 0 && <div className={groupTitle}>다른 프로젝트</div>}
@@ -231,6 +236,7 @@ export const ProjectWidget = ({
               key={project.id}
               project={project}
               waiting={waitingOf(project)}
+              onPick={close}
             />
           ))}
           <button
@@ -248,7 +254,10 @@ export const ProjectWidget = ({
               textAlign: 'left',
               _hover: { bg: 'surface.hover', color: 'fg' },
             })}
-            onClick={() => vscode.postMessage({ type: 'addProject' })}
+            onClick={() => {
+              vscode.postMessage({ type: 'addProject' });
+              close();
+            }}
           >
             <span className="codicon codicon-add" aria-hidden="true" />
             프로젝트 추가

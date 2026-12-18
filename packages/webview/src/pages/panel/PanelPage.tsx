@@ -16,12 +16,9 @@ import { css, cx } from 'styled-system/css';
 
 import { useHostMessages, vscode } from '../../shared/api/host';
 import { iconButton } from '../../shared/ui/Section';
-import { ActionBar } from '../../widgets/deck/ActionBar';
+import { ActionBar } from '../../widgets/action-bar/ActionBar';
 import { ConnectionsSection } from '../../widgets/connections/ConnectionsSection';
-import {
-  GearSection,
-  type GearSheetOpen,
-} from '../../widgets/gear/GearSection';
+import { GearFab, type GearSheetOpen } from '../../widgets/gear/GearFab';
 import { PanelHeader } from '../../widgets/panel-header/PanelHeader';
 import { ProjectWidget } from '../../widgets/projects/ProjectWidget';
 import { ServersSection } from '../../widgets/servers/ServersSection';
@@ -115,7 +112,7 @@ export const PanelPage = () => {
     <>
       <PanelHeader
         project={
-          state !== undefined && (
+          state === undefined ? undefined : (
             <ProjectWidget state={state} others={sessions?.others ?? []} />
           )
         }
@@ -149,11 +146,10 @@ export const PanelPage = () => {
           .map((key) => <Fragment key={key}>{sections[key]}</Fragment>)
       )}
       {/* 아래 버튼 줄과 떠 있는 기어에 가려지지 않게 마지막 내용 아래 여백 */}
-      <div className={css({ h: '16' })} />
-      {gear?.enabled === true && <div className={css({ h: '16' })} />}
+      <div className={css({ h: gear?.enabled === true ? '32' : '16' })} />
       {state !== undefined && <ActionBar gitMode={state.gitMode} />}
       {gear !== undefined && (
-        <GearSection
+        <GearFab
           gear={gear}
           open={gearSheet}
           sheetKey={gearSheetKey}

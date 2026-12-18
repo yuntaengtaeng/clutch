@@ -18,6 +18,8 @@ import type { DecisionRecord } from '@clutch/core/reverse/decisions';
 export interface ProjectCard {
   id: string;
   name: string;
+  /** 프로젝트 폴더, 다른 창 세션의 root와 맞춰 보는 대기 수 기준 */
+  path: string;
   category: string;
   isOpen: boolean;
   missing: boolean;

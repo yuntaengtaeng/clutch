@@ -4,9 +4,8 @@ import { isRecord } from '../isRecord';
 export type GearRecordKind = 'notice' | 'task';
 
 /** conflict: 계획 충돌, heartbeat: 소식 챙기기 */
-export type NoticeTopic = 'conflict' | 'heartbeat';
-
-const NOTICE_TOPICS: readonly unknown[] = ['conflict', 'heartbeat'];
+const NOTICE_TOPICS = ['conflict', 'heartbeat'] as const;
+export type NoticeTopic = (typeof NOTICE_TOPICS)[number];
 
 export interface GearRecord {
   id: string;
@@ -31,7 +30,8 @@ export const isGearRecord = (value: unknown): value is GearRecord =>
   (value.kind === 'notice' || value.kind === 'task') &&
   typeof value.at === 'number' &&
   typeof value.title === 'string' &&
-  (value.topic === undefined || NOTICE_TOPICS.includes(value.topic)) &&
+  (value.topic === undefined ||
+    (NOTICE_TOPICS as readonly unknown[]).includes(value.topic)) &&
   (value.state === 'open' || value.state === 'closed');
 
 /** 같은 id면 교체, 없으면 추가 */

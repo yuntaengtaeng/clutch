@@ -9,10 +9,10 @@ import type {
 
 export const panelState = (openId: string, gitMode: boolean): PanelState => {
   const projects = [
-    { id: '1', name: 'shop-app', category: '앱' },
-    { id: '2', name: 'admin-web', category: '웹' },
-    { id: '3', name: 'landing', category: '웹' },
-    { id: '4', name: 'api-server', category: '서버' },
+    { id: '1', name: 'shop-app', path: '/work/shop-app', category: '앱' },
+    { id: '2', name: 'admin-web', path: '/work/admin-web', category: '웹' },
+    { id: '3', name: 'landing', path: '/work/landing', category: '웹' },
+    { id: '4', name: 'api-server', path: '/work/api-server', category: '서버' },
   ];
   return {
     categories: ['앱', '웹', '서버'],

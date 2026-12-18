@@ -59,22 +59,23 @@ const McpGroups = ({ servers }: { servers: McpCard[] }) => {
   });
 };
 
+const countOf = (servers: McpCard[], status: McpCard['status']): number =>
+  servers.filter((server) => server.status === status).length;
+
 const summaryOf = (servers: McpCard[] | undefined): string => {
   if (servers === undefined) return '읽는 중';
   if (servers.length === 0) return '없음';
-  return servers.some((server) => server.status !== undefined)
-    ? `${servers.filter((server) => server.status === 'connected').length} 연결`
+  const hasStatus = servers.some((server) => server.status !== undefined);
+  return hasStatus
+    ? `${countOf(servers, 'connected')} 연결`
     : `${servers.length}개`;
 };
 
 /** 접힌 한 줄에 연결 수, 인증 필요와 연결 실패는 접혀 있어도 알약으로, 펼치면 출처별 그룹 */
 export const McpFold = ({ servers }: { servers: McpCard[] | undefined }) => {
-  const problems = (['needsAuth', 'failed'] as const).flatMap((status) => {
-    const count = (servers ?? []).filter(
-      (server) => server.status === status,
-    ).length;
-    return count === 0 ? [] : [{ status, count }];
-  });
+  const problems = (['needsAuth', 'failed'] as const)
+    .map((status) => ({ status, count: countOf(servers ?? [], status) }))
+    .filter(({ count }) => count > 0);
   return (
     <FoldGroup
       foldKey="mcp"

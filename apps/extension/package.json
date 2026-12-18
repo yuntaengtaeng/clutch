@@ -260,23 +260,15 @@
           "type": "array",
           "items": {
             "enum": [
-              "projects",
-              "gear",
               "sessions",
-              "deck",
               "servers",
-              "mcp",
-              "environment"
+              "connections"
             ]
           },
           "default": [
-            "projects",
-            "gear",
             "sessions",
-            "deck",
             "servers",
-            "mcp",
-            "environment"
+            "connections"
           ],
           "description": "패널 섹션 순서. 빠진 섹션은 기본 순서대로 뒤에 붙음. 패널의 설정 화면에서 바꿈"
         },
@@ -284,13 +276,9 @@
           "type": "array",
           "items": {
             "enum": [
-              "projects",
-              "gear",
               "sessions",
-              "deck",
               "servers",
-              "mcp",
-              "environment"
+              "connections"
             ]
           },
           "default": [],

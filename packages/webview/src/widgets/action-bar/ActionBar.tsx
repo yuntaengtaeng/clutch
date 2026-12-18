@@ -27,7 +27,7 @@ const button = css({
   },
 });
 
-const ActionButton = ({
+const BarButton = ({
   id,
   label,
   icon,
@@ -67,11 +67,11 @@ export const ActionBar = ({ gitMode }: { gitMode: boolean }) => (
       bg: 'bg',
     })}
   >
-    <ActionButton id="claude" label="Claude" icon="add" />
+    <BarButton id="claude" label="Claude" icon="add" />
     {gitMode ? (
-      <ActionButton id="gitMode" label="돌아가기" icon="arrow-left" pressed />
+      <BarButton id="gitMode" label="돌아가기" icon="arrow-left" pressed />
     ) : (
-      <ActionButton id="gitMode" label="Git 모드" icon="git-branch" />
+      <BarButton id="gitMode" label="Git 모드" icon="git-branch" />
     )}
   </div>
 );
