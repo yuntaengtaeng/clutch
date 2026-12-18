@@ -12,18 +12,17 @@ describe('panelOrder', () => {
   });
 
   it('저장 순서를 따르고 모르는 값과 중복은 빼고 빠진 섹션은 뒤에', () => {
-    expect(panelOrder(['mcp', 'old', 'deck', 'mcp'])).toEqual([
-      'mcp',
-      'sessions',
+    expect(panelOrder(['servers', 'old', 'mcp', 'servers'])).toEqual([
       'servers',
-      'environment',
+      'sessions',
+      'connections',
     ]);
   });
 });
 
 describe('hiddenSections', () => {
   it('아는 섹션만', () => {
-    expect(hiddenSections(['mcp', 'x', 'mcp'])).toEqual(['mcp']);
-    expect(hiddenSections('mcp')).toEqual([]);
+    expect(hiddenSections(['servers', 'x', 'servers'])).toEqual(['servers']);
+    expect(hiddenSections('servers')).toEqual([]);
   });
 });

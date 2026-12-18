@@ -1,12 +1,11 @@
 import type { McpSource } from '@clutch/core/mcp/mcpList';
 import type { McpCard } from '@clutch/protocol';
-import { css } from 'styled-system/css';
+import { css, cx } from 'styled-system/css';
 
 import { MCP_STATUS_LABELS, sourceLabel } from '../../entities/mcp/mcp';
 import { FoldGroup } from '../../features/fold-group/FoldGroup';
-import { openFile, vscode } from '../../shared/api/host';
+import { openFile } from '../../shared/api/host';
 import { FileRow } from '../../shared/ui/FileRow';
-import { Section } from '../../shared/ui/Section';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusPill } from '../../shared/ui/StatusPill';
 import { ellipsis, emptyText, list } from '../../shared/ui/styles';
@@ -60,23 +59,52 @@ const McpGroups = ({ servers }: { servers: McpCard[] }) => {
   });
 };
 
-export const McpSection = ({ servers }: { servers: McpCard[] | undefined }) => (
-  <Section
-    title="MCP"
-    action={{
-      icon: 'refresh',
-      label: '새로고침',
-      onClick: () => vscode.postMessage({ type: 'refreshMcp' }),
-    }}
-  >
-    {servers === undefined ? (
-      <Skeleton rows={4} />
-    ) : servers.length === 0 ? (
-      <p className={emptyText}>활성화된 MCP 서버 없음</p>
-    ) : (
-      <div className={list}>
-        <McpGroups servers={servers} />
-      </div>
-    )}
-  </Section>
-);
+const summaryOf = (servers: McpCard[] | undefined): string => {
+  if (servers === undefined) return '읽는 중';
+  if (servers.length === 0) return '없음';
+  return servers.some((server) => server.status !== undefined)
+    ? `${servers.filter((server) => server.status === 'connected').length} 연결`
+    : `${servers.length}개`;
+};
+
+/** 접힌 한 줄에 연결 수, 인증 필요와 연결 실패는 접혀 있어도 알약으로, 펼치면 출처별 그룹 */
+export const McpFold = ({ servers }: { servers: McpCard[] | undefined }) => {
+  const problems = (['needsAuth', 'failed'] as const).flatMap((status) => {
+    const count = (servers ?? []).filter(
+      (server) => server.status === status,
+    ).length;
+    return count === 0 ? [] : [{ status, count }];
+  });
+  return (
+    <FoldGroup
+      foldKey="mcp"
+      summary={
+        <>
+          MCP{' '}
+          <span className={css({ color: 'fg.muted' })}>
+            {summaryOf(servers)}
+          </span>
+          {problems.map(({ status, count }) => (
+            <StatusPill
+              key={status}
+              tone="alert"
+              className={cx(`mcp-${status}`, css({ ml: '2' }))}
+            >
+              {MCP_STATUS_LABELS[status]} {count}
+            </StatusPill>
+          ))}
+        </>
+      }
+    >
+      {servers === undefined ? (
+        <Skeleton rows={2} />
+      ) : servers.length === 0 ? (
+        <p className={emptyText}>활성화된 MCP 서버 없음</p>
+      ) : (
+        <div className={list}>
+          <McpGroups servers={servers} />
+        </div>
+      )}
+    </FoldGroup>
+  );
+};

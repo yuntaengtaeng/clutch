@@ -1,11 +1,12 @@
 import type { ServerCard } from '@clutch/protocol';
 
+import { cx } from 'styled-system/css';
+
 import { ServerRow } from '../../entities/server/ServerRow';
 import { vscode } from '../../shared/api/host';
-import { ActionButton } from '../../shared/ui/ActionButton';
-import { Section } from '../../shared/ui/Section';
+import { iconButton, Section } from '../../shared/ui/Section';
 import { Skeleton } from '../../shared/ui/Skeleton';
-import { emptyText, list } from '../../shared/ui/styles';
+import { emptyText } from '../../shared/ui/styles';
 
 /** servers가 undefined면 첫 목록을 읽는 중 */
 export const ServersSection = ({
@@ -23,15 +24,17 @@ export const ServersSection = ({
         {failed ? '포트 목록을 읽지 못함' : '실행 중인 개발 서버 없음'}
       </p>
     ) : (
-      <div className={list}>
+      <div>
         {servers.map((server) => (
           <ServerRow
             key={server.port}
             server={server}
             actions={
               <>
-                <ActionButton
-                  label="열기"
+                <button
+                  className={cx('codicon codicon-link-external', iconButton)}
+                  aria-label="열기"
+                  title="브라우저로 열기"
                   onClick={() =>
                     vscode.postMessage({
                       type: 'openServer',
@@ -39,8 +42,10 @@ export const ServersSection = ({
                     })
                   }
                 />
-                <ActionButton
-                  label="종료"
+                <button
+                  className={cx('codicon codicon-close', iconButton)}
+                  aria-label="종료"
+                  title="종료"
                   onClick={() =>
                     vscode.postMessage({ type: 'killServer', server })
                   }

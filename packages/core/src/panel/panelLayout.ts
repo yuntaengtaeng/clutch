@@ -1,10 +1,5 @@
 /** 패널 섹션, 배열 순서가 기본 순서 */
-export const PANEL_SECTIONS = [
-  'sessions',
-  'servers',
-  'mcp',
-  'environment',
-] as const;
+export const PANEL_SECTIONS = ['sessions', 'servers', 'connections'] as const;
 export type PanelSectionKey = (typeof PANEL_SECTIONS)[number];
 
 const isSectionKey = (value: unknown): value is PanelSectionKey =>

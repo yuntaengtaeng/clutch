@@ -14,8 +14,7 @@ import { Toggle } from '../../shared/ui/Toggle';
 const SECTION_NAMES: Record<PanelSectionKey, string> = {
   sessions: '세션',
   servers: '서버',
-  mcp: 'MCP',
-  environment: '환경',
+  connections: '연결',
 };
 
 type Page = 'home' | 'panel' | 'notify' | 'reverse' | 'gear' | 'claude';

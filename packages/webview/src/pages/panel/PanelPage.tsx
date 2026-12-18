@@ -17,12 +17,11 @@ import { css, cx } from 'styled-system/css';
 import { useHostMessages, vscode } from '../../shared/api/host';
 import { iconButton } from '../../shared/ui/Section';
 import { ActionBar } from '../../widgets/deck/ActionBar';
-import { EnvironmentSection } from '../../widgets/environment/EnvironmentSection';
+import { ConnectionsSection } from '../../widgets/connections/ConnectionsSection';
 import {
   GearSection,
   type GearSheetOpen,
 } from '../../widgets/gear/GearSection';
-import { McpSection } from '../../widgets/mcp/McpSection';
 import { PanelHeader } from '../../widgets/panel-header/PanelHeader';
 import { ProjectWidget } from '../../widgets/projects/ProjectWidget';
 import { ServersSection } from '../../widgets/servers/ServersSection';
@@ -109,8 +108,7 @@ export const PanelPage = () => {
       />
     ),
     servers: <ServersSection servers={servers.list} failed={servers.failed} />,
-    mcp: <McpSection servers={mcp} />,
-    environment: <EnvironmentSection groups={environment} />,
+    connections: <ConnectionsSection mcp={mcp} environment={environment} />,
   };
 
   return (

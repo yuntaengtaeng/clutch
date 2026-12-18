@@ -76,7 +76,7 @@ const OTHERS: OtherSessionCard[] = [
 ];
 
 const SETTINGS: PanelSettings = {
-  order: ['sessions', 'servers', 'mcp', 'environment'],
+  order: ['sessions', 'servers', 'connections'],
   hidden: [],
   notifyWaiting: true,
   reverseCodeLens: true,
@@ -549,14 +549,14 @@ export const SCENES: Scene[] = [
         type: 'settings',
         settings: {
           ...SETTINGS,
-          order: ['servers', 'sessions', 'mcp', 'environment'],
-          hidden: ['mcp'],
+          order: ['servers', 'sessions', 'connections'],
+          hidden: ['connections'],
         },
       },
     ],
     expect: {
       text: { 'section h2': '서버' },
-      count: { "::-p-xpath(//h2[text()='MCP'])": 0 },
+      count: { "::-p-xpath(//h2[text()='연결'])": 0 },
     },
   },
   {
@@ -572,21 +572,21 @@ export const SCENES: Scene[] = [
     clicks: [
       '.settings-button',
       '.settings-row::-p-text(패널)',
-      "[aria-label='MCP 보이기']",
+      "[aria-label='연결 보이기']",
     ],
     drags: [["[aria-label='서버 옮기기']", "[aria-label='세션 옮기기']"]],
     expect: {
       posted: [
         {
           type: 'updateSettings',
-          settings: { ...SETTINGS, hidden: ['mcp'] },
+          settings: { ...SETTINGS, hidden: ['connections'] },
         },
         {
           type: 'updateSettings',
           settings: {
             ...SETTINGS,
-            order: ['servers', 'sessions', 'mcp', 'environment'],
-            hidden: ['mcp'],
+            order: ['servers', 'sessions', 'connections'],
+            hidden: ['connections'],
           },
         },
       ],
@@ -1238,7 +1238,7 @@ export const SCENES: Scene[] = [
   },
   {
     name: 'mcp-refresh',
-    feature: 'MCP 새로고침 버튼은 refreshMcp 전송',
+    feature: '연결 새로고침 버튼은 refreshMcp, refreshEnvironment 전송',
     page: 'panel',
     width: 360,
     messages: [
@@ -1248,14 +1248,16 @@ export const SCENES: Scene[] = [
       },
     ],
     clicks: [
-      "::-p-xpath(//section[.//h2[text()='MCP']]//button[contains(@class,'codicon-refresh')])",
+      "::-p-xpath(//section[.//h2[text()='연결']]//button[contains(@class,'codicon-refresh')])",
     ],
-    expect: { posted: [{ type: 'refreshMcp' }] },
+    expect: {
+      posted: [{ type: 'refreshMcp' }, { type: 'refreshEnvironment' }],
+    },
   },
   {
     name: 'fold-remember',
     feature:
-      '접은 그룹은 패널을 다시 열어도 접힌 상태 유지, 인증 필요가 있어 처음엔 펼쳐진 커넥터 그룹 포함',
+      '연결의 MCP 한 줄은 접힌 채 시작, 펼친 그룹은 패널을 다시 열어도 펼친 채 유지, 안의 커넥터 그룹은 인증 필요가 있어 처음부터 펼침',
     page: 'panel',
     width: 360,
     messages: [
@@ -1267,9 +1269,9 @@ export const SCENES: Scene[] = [
         ],
       },
     ],
-    clicks: ['summary::-p-text(커넥터)'],
+    clicks: ['summary::-p-text(MCP)'],
     reload: true,
-    expect: { count: { 'details[open]': 0 } },
+    expect: { count: { 'details[open]': 2 } },
   },
   {
     name: 'session-shift-dot',
