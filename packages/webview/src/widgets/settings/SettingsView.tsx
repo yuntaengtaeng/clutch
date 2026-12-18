@@ -12,7 +12,6 @@ import { ellipsis, rowBox, toggleChip } from '../../shared/ui/styles';
 import { Toggle } from '../../shared/ui/Toggle';
 
 const SECTION_NAMES: Record<PanelSectionKey, string> = {
-  projects: '프로젝트',
   gear: '기어',
   sessions: '세션',
   deck: '덱',

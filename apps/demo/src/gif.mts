@@ -85,8 +85,8 @@ try {
   };
 
   await capture(1800);
-  await step(panel, 'button::-p-text(웹)', 1000);
-  await step(panel, 'button::-p-text(전체)', 1000);
+  await step(panel, '.project-widget', 1600);
+  await step(panel, '.project-widget', 800);
   await step(panel, '.deck-button::-p-text(Git 모드)', 1600);
   await step(panel, '.deck-button::-p-text(돌아가기)', 1200);
   await step(panel, '.gear-row', 2600);

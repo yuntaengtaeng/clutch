@@ -76,7 +76,7 @@ const OTHERS: OtherSessionCard[] = [
 ];
 
 const SETTINGS: PanelSettings = {
-  order: ['projects', 'sessions', 'deck', 'servers', 'mcp', 'environment'],
+  order: ['sessions', 'deck', 'servers', 'mcp', 'environment'],
   hidden: [],
   notifyWaiting: true,
   reverseCodeLens: true,
@@ -374,7 +374,7 @@ export const SCENES: Scene[] = [
   {
     name: 'panel-overview',
     feature:
-      '패널 첫 화면: 입력 대기 세션이 맨 위, 열린 프로젝트 강조, 폴더가 사라진 카드, 세 상태 세션 카드와 프로젝트 (브랜치), 덱 버튼 두 개, MCP 인증 필요 강조',
+      '패널 첫 화면: 입력 대기 세션이 맨 위, 머리줄 프로젝트 위젯(다른 창 대기 점)과 목록의 이 창, 폴더가 사라진 줄, 세 상태 세션 카드와 프로젝트 (브랜치), 덱 버튼 두 개, MCP 인증 필요 강조',
     page: 'panel',
     width: 360,
     messages: [
@@ -434,8 +434,14 @@ export const SCENES: Scene[] = [
       },
       { type: 'environment', groups: [] },
     ],
+    clicks: ['.project-widget'],
     expect: {
-      visible: ['.card.open', '.card.missing', '.mcp-needsAuth'],
+      visible: [
+        '.project-list .project-row.open',
+        '.project-row.missing',
+        "[aria-label='다른 프로젝트가 답을 기다림']",
+        '.mcp-needsAuth',
+      ],
       count: {
         '.deck-button': 2,
         // 세 상태 카드, 접힌 다른 프로젝트 그룹 안은 제외
@@ -444,7 +450,8 @@ export const SCENES: Scene[] = [
         ".session-card[data-status='done']:not(details *)": 1,
       },
       text: {
-        '.card.missing': '폴더 사라짐',
+        '.project-widget': 'shop-app',
+        '.project-row.missing': '폴더 사라짐',
         ".session-card[data-status='working']:not(details *)":
           'shop-app (worktree-pay)',
         '.session-card:first-child': 'API 타입 정리',
@@ -542,14 +549,7 @@ export const SCENES: Scene[] = [
         type: 'settings',
         settings: {
           ...SETTINGS,
-          order: [
-            'deck',
-            'projects',
-            'sessions',
-            'servers',
-            'mcp',
-            'environment',
-          ],
+          order: ['deck', 'sessions', 'servers', 'mcp', 'environment'],
           hidden: ['mcp'],
         },
       },
@@ -574,7 +574,7 @@ export const SCENES: Scene[] = [
       '.settings-row::-p-text(패널)',
       "[aria-label='MCP 보이기']",
     ],
-    drags: [["[aria-label='프로젝트 옮기기']", "[aria-label='세션 옮기기']"]],
+    drags: [["[aria-label='덱 옮기기']", "[aria-label='세션 옮기기']"]],
     expect: {
       posted: [
         {
@@ -585,14 +585,7 @@ export const SCENES: Scene[] = [
           type: 'updateSettings',
           settings: {
             ...SETTINGS,
-            order: [
-              'sessions',
-              'projects',
-              'deck',
-              'servers',
-              'mcp',
-              'environment',
-            ],
+            order: ['deck', 'sessions', 'servers', 'mcp', 'environment'],
             hidden: ['mcp'],
           },
         },

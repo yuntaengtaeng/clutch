@@ -29,6 +29,7 @@ export const tokens = {
     '3': { value: '12px' },
     '4': { value: '16px' },
     '6': { value: '24px' },
+    '12': { value: '48px' },
     '16': { value: '64px' },
   },
   sizes: {
@@ -87,10 +88,13 @@ export const tokens = {
   },
   zIndex: {
     sticky: { value: '1' },
+    // 프로젝트 목록, 떠 있는 기어처럼 패널 내용 위에 뜨는 것
+    float: { value: '2' },
     sheet: { value: '10' },
   },
   shadows: {
     sheet: { value: '0 -16px 32px #000000' },
+    float: { value: '0 16px 32px #000000' },
   },
   animations: {
     pulse: { value: 'skeleton-pulse 1.2s ease-in-out infinite' },

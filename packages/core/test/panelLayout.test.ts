@@ -14,7 +14,6 @@ describe('panelOrder', () => {
   it('저장 순서를 따르고 모르는 값과 중복은 빼고 빠진 섹션은 뒤에', () => {
     expect(panelOrder(['deck', 'old', 'projects', 'deck'])).toEqual([
       'deck',
-      'projects',
       'gear',
       'sessions',
       'servers',

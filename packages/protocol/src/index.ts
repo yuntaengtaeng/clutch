@@ -71,6 +71,7 @@ export interface EnvGroupCard {
 }
 
 export interface PanelState {
+  /** 설정의 카테고리 목록, 프로젝트 필터용 */
   categories: string[];
   projects: ProjectCard[];
   /** Git 모드 중에는 덱의 Git 모드 버튼이 돌아가기 */

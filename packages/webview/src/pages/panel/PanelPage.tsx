@@ -24,7 +24,7 @@ import {
 } from '../../widgets/gear/GearSection';
 import { McpSection } from '../../widgets/mcp/McpSection';
 import { PanelHeader } from '../../widgets/panel-header/PanelHeader';
-import { ProjectsSection } from '../../widgets/projects/ProjectsSection';
+import { ProjectWidget } from '../../widgets/projects/ProjectWidget';
 import { ServersSection } from '../../widgets/servers/ServersSection';
 import { SessionsSection } from '../../widgets/sessions/SessionsSection';
 import { SettingsView } from '../../widgets/settings/SettingsView';
@@ -101,7 +101,6 @@ export const PanelPage = () => {
   };
 
   const sections: Record<PanelSettings['order'][number], ReactNode> = {
-    projects: state !== undefined && <ProjectsSection state={state} />,
     gear: gear !== undefined && (
       <GearSection
         gear={gear}
@@ -126,6 +125,11 @@ export const PanelPage = () => {
   return (
     <>
       <PanelHeader
+        project={
+          state !== undefined && (
+            <ProjectWidget state={state} others={sessions?.others ?? []} />
+          )
+        }
         action={
           settings !== undefined && (
             <button
