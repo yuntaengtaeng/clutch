@@ -76,7 +76,7 @@ const OTHERS: OtherSessionCard[] = [
 ];
 
 const SETTINGS: PanelSettings = {
-  order: ['sessions', 'deck', 'servers', 'mcp', 'environment'],
+  order: ['sessions', 'servers', 'mcp', 'environment'],
   hidden: [],
   notifyWaiting: true,
   reverseCodeLens: true,
@@ -549,13 +549,13 @@ export const SCENES: Scene[] = [
         type: 'settings',
         settings: {
           ...SETTINGS,
-          order: ['deck', 'sessions', 'servers', 'mcp', 'environment'],
+          order: ['servers', 'sessions', 'mcp', 'environment'],
           hidden: ['mcp'],
         },
       },
     ],
     expect: {
-      text: { 'section h2': '덱' },
+      text: { 'section h2': '서버' },
       count: { "::-p-xpath(//h2[text()='MCP'])": 0 },
     },
   },
@@ -574,7 +574,7 @@ export const SCENES: Scene[] = [
       '.settings-row::-p-text(패널)',
       "[aria-label='MCP 보이기']",
     ],
-    drags: [["[aria-label='덱 옮기기']", "[aria-label='세션 옮기기']"]],
+    drags: [["[aria-label='서버 옮기기']", "[aria-label='세션 옮기기']"]],
     expect: {
       posted: [
         {
@@ -585,7 +585,7 @@ export const SCENES: Scene[] = [
           type: 'updateSettings',
           settings: {
             ...SETTINGS,
-            order: ['deck', 'sessions', 'servers', 'mcp', 'environment'],
+            order: ['servers', 'sessions', 'mcp', 'environment'],
             hidden: ['mcp'],
           },
         },
@@ -631,10 +631,10 @@ export const SCENES: Scene[] = [
         },
       },
     ],
-    clicks: ['.gear-row', 'button::-p-text(확인했어요)'],
+    clicks: ['.gear-fab', 'button::-p-text(확인했어요)'],
     expect: {
       visible: ['.gear-sheet'],
-      text: { '.gear-row': '테이블 메모 계획이 지난 결정과 부딪혀요' },
+      text: { '.gear-fab': '테이블 메모 계획이 지난 결정과 부딪혀요' },
       count: { '.gear-record': 1, '.gear-chat': 2, '.gear-attach': 0 },
       posted: [{ type: 'gearCloseRecord', id: 'conflict:s-a:2' }],
     },
@@ -684,9 +684,9 @@ export const SCENES: Scene[] = [
         },
       },
     ],
-    clicks: ['.gear-row', "button[title='닫기']"],
+    clicks: ['.gear-fab', "button[title='닫기']"],
     expect: {
-      text: { '.gear-row': 'PR 리뷰 요청 2건' },
+      text: { '.gear-fab': 'PR 리뷰 요청 2건' },
       posted: [{ type: 'gearSeen' }],
     },
   },
@@ -725,7 +725,7 @@ export const SCENES: Scene[] = [
       },
     ],
     clicks: [
-      '.gear-row',
+      '.gear-fab',
       "[aria-label='기록']",
       '[role=tab]::-p-text(일)',
       'button::-p-text(터미널 열기)',
@@ -758,7 +758,7 @@ export const SCENES: Scene[] = [
       },
     ],
     clicks: [
-      '.gear-row',
+      '.gear-fab',
       { type: "[aria-label='기어에게 말하기']", text: '이 간격 왜 이래?' },
       "button[aria-label='보내기']",
     ],
@@ -780,7 +780,7 @@ export const SCENES: Scene[] = [
     width: 360,
     messages: [{ type: 'gear', gear: gearCard({}) }],
     clicks: [
-      '.gear-row',
+      '.gear-fab',
       '.gear-attach',
       { type: "[aria-label='기어에게 말하기']", text: '오늘 뭐 했지?' },
       "button[aria-label='보내기']",
@@ -864,7 +864,7 @@ export const SCENES: Scene[] = [
         }),
       },
     ],
-    clicks: ['.gear-row', '.gear-proposal button::-p-text(기록)'],
+    clicks: ['.gear-fab', '.gear-proposal button::-p-text(기록)'],
     expect: {
       count: { '.gear-proposal': 2 },
       text: {
@@ -918,7 +918,7 @@ export const SCENES: Scene[] = [
         }),
       },
     ],
-    clicks: ['.gear-row'],
+    clicks: ['.gear-fab'],
     expect: {
       count: { '.gear-proposal button': 0, '.gear-chat': 4 },
       text: {
@@ -971,7 +971,7 @@ export const SCENES: Scene[] = [
       },
     ],
     clicks: [
-      '.gear-row',
+      '.gear-fab',
       "[aria-label='기록']",
       '[role=tab]::-p-text(지식)',
       '.gear-decision',
@@ -995,7 +995,7 @@ export const SCENES: Scene[] = [
     width: 360,
     messages: [{ type: 'gear', gear: gearCard({ chat: EVENT_CHAT }) }],
     clicks: [
-      '.gear-row',
+      '.gear-fab',
       '.gear-event[data-kind=reverse]',
       '.gear-event[data-kind=shift]',
     ],
@@ -1028,7 +1028,7 @@ export const SCENES: Scene[] = [
     width: 360,
     messages: [{ type: 'gear', gear: gearCard({ chat: EVENT_CHAT }) }],
     clicks: [
-      '.gear-row',
+      '.gear-fab',
       '.gear-event[data-kind=task]',
       '[role=tab][aria-selected=true]::-p-text(일)',
       "[aria-label='대화로']",
@@ -1055,7 +1055,7 @@ export const SCENES: Scene[] = [
         gear: gearCard({ chat: GROUPED_CHAT, busy: true, mood: 'thinking' }),
       },
     ],
-    clicks: ['.gear-row'],
+    clicks: ['.gear-fab'],
     expect: {
       visible: ['.gear-typing'],
       count: {
@@ -1076,7 +1076,7 @@ export const SCENES: Scene[] = [
     width: 360,
     messages: [{ type: 'gear', gear: gearCard({}) }],
     clicks: [
-      '.gear-row',
+      '.gear-fab',
       { type: "[aria-label='기어에게 말하기']", text: '첫 줄' },
       { press: 'Shift+Enter' },
       { type: "[aria-label='기어에게 말하기']", text: '둘째 줄' },
@@ -1095,7 +1095,7 @@ export const SCENES: Scene[] = [
     width: 360,
     messages: [{ type: 'gear', gear: gearCard({}) }],
     clicks: [
-      '.gear-row',
+      '.gear-fab',
       { type: "[aria-label='기어에게 말하기']", text: '한 줄' },
       { press: 'Shift+Enter' },
       { type: "[aria-label='기어에게 말하기']", text: '두 줄' },
@@ -1214,13 +1214,15 @@ export const SCENES: Scene[] = [
   },
   {
     name: 'deck-git-mode',
-    feature: 'Git 모드 중에는 Git 모드 버튼이 돌아가기로 바뀜',
+    feature:
+      '아래 버튼 줄: Git 모드 중에는 Git 모드 버튼이 라임으로 채워진 돌아가기로 바뀜',
     page: 'panel',
     width: 360,
     messages: [{ type: 'state', state: { ...PANEL_STATE, gitMode: true } }],
     expect: {
       count: { '.deck-button': 2 },
       text: { '.deck-button:nth-child(2)': '돌아가기' },
+      visible: ['.deck-button[aria-pressed=true]'],
     },
   },
   {

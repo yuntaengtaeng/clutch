@@ -1,8 +1,6 @@
 /** 패널 섹션, 배열 순서가 기본 순서 */
 export const PANEL_SECTIONS = [
-  'gear',
   'sessions',
-  'deck',
   'servers',
   'mcp',
   'environment',

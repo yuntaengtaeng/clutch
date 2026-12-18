@@ -42,7 +42,10 @@ export const tokens = {
     '6': { value: '24px' },
     '8': { value: '32px' },
     '12': { value: '48px' },
+    '16': { value: '64px' },
     full: { value: '100%' },
+    // 떠 있는 기어 알약의 최대 폭, 오른쪽 16px과 왼쪽 여유 8px
+    fab: { value: 'calc(100% - 24px)' },
     cardMin: { value: '96px' },
     port: { value: '48px' },
     status: { value: '64px' },

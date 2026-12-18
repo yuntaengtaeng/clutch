@@ -89,7 +89,7 @@ try {
   await step(panel, '.project-widget', 800);
   await step(panel, '.deck-button::-p-text(Git 모드)', 1600);
   await step(panel, '.deck-button::-p-text(돌아가기)', 1200);
-  await step(panel, '.gear-row', 2600);
+  await step(panel, '.gear-fab', 2600);
   await step(panel, '[aria-label="기록"]', 2000);
   await step(panel, '[aria-label="닫기"]', 1200);
 } finally {

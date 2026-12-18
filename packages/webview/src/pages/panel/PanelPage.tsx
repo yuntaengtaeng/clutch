@@ -12,11 +12,11 @@ import type {
   ToWebview,
 } from '@clutch/protocol';
 import { Fragment, type ReactNode, useState } from 'react';
-import { cx } from 'styled-system/css';
+import { css, cx } from 'styled-system/css';
 
 import { useHostMessages, vscode } from '../../shared/api/host';
 import { iconButton } from '../../shared/ui/Section';
-import { DeckSection } from '../../widgets/deck/DeckSection';
+import { ActionBar } from '../../widgets/deck/ActionBar';
 import { EnvironmentSection } from '../../widgets/environment/EnvironmentSection';
 import {
   GearSection,
@@ -101,14 +101,6 @@ export const PanelPage = () => {
   };
 
   const sections: Record<PanelSettings['order'][number], ReactNode> = {
-    gear: gear !== undefined && (
-      <GearSection
-        gear={gear}
-        open={gearSheet}
-        sheetKey={gearSheetKey}
-        onOpenChange={setGearSheet}
-      />
-    ),
     sessions: sessions !== undefined && (
       <SessionsSection
         sessions={sessions.list}
@@ -116,7 +108,6 @@ export const PanelPage = () => {
         hooksInstalled={sessions.hooksInstalled}
       />
     ),
-    deck: state !== undefined && <DeckSection gitMode={state.gitMode} />,
     servers: <ServersSection servers={servers.list} failed={servers.failed} />,
     mcp: <McpSection servers={mcp} />,
     environment: <EnvironmentSection groups={environment} />,
@@ -158,6 +149,18 @@ export const PanelPage = () => {
         (settings?.order ?? PANEL_SECTIONS)
           .filter((key) => !settings?.hidden.includes(key))
           .map((key) => <Fragment key={key}>{sections[key]}</Fragment>)
+      )}
+      {/* 아래 버튼 줄과 떠 있는 기어에 가려지지 않게 마지막 내용 아래 여백 */}
+      <div className={css({ h: '16' })} />
+      {gear?.enabled === true && <div className={css({ h: '16' })} />}
+      {state !== undefined && <ActionBar gitMode={state.gitMode} />}
+      {gear !== undefined && (
+        <GearSection
+          gear={gear}
+          open={gearSheet}
+          sheetKey={gearSheetKey}
+          onOpenChange={setGearSheet}
+        />
       )}
     </>
   );
